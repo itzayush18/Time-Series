@@ -1,0 +1,15 @@
+from .health import router as health_router
+from .models import router as models_router
+from .datasets import router as datasets_router
+from .tasks import router as tasks_router
+from .results import router as results_router
+from .leaderboard import router as leaderboard_router
+
+__all__ = [
+    "health_router",
+    "models_router",
+    "datasets_router",
+    "tasks_router",
+    "results_router",
+    "leaderboard_router",
+]

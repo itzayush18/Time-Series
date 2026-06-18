@@ -1,0 +1,29 @@
+from typing import List
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from app.schemas import LeaderboardEntry
+from app.services import RankingService
+
+router = APIRouter(prefix="/leaderboard", tags=["Leaderboard"])
+
+def get_ranking_service() -> RankingService:
+    return RankingService()
+
+@router.get("", response_model=List[LeaderboardEntry])
+async def get_leaderboard(
+    task: str = Query(..., description="Name of the task to filter by"),
+    dataset: str = Query(..., description="Name of the dataset to filter by"),
+    metric: str = Query(..., description="Name of the metric to filter by"),
+    service: RankingService = Depends(get_ranking_service),
+):
+    """Retrieve the model leaderboard ranked by score for a specific task, dataset, and metric."""
+    try:
+        return await service.get_leaderboard(
+            task_name=task,
+            dataset_name=dataset,
+            metric_name=metric,
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e)
+        )
