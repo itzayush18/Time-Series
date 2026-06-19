@@ -50,8 +50,8 @@ The system tracks 5 main entities:
 When you start the application, the database is **automatically pre-populated** with mock data:
 - **Tasks & Metrics**: Full default categories (MSE, MAE, Accuracy, F1, etc.).
 - **Models**: `PatchTST`, `Informer`, and `DLinear` are pre-registered.
-- **Datasets**: `ETTh1` (Electricity) and `Weather` (Climate) are pre-registered.
-- **Benchmark Results**: Seeded baseline results for forecasting (`MSE` on `ETTh1`) and classification (`Accuracy` on `Weather`).
+- **Datasets**: `ETTh1` (Electricity) is pre-registered.
+- **Benchmark Results**: Seeded baseline results for forecasting (`MSE` on `ETTh1`) and classification (`Accuracy` on `ETTh1`).
 
 This means you can instantly query the leaderboard endpoint and view live results without executing any manual registration steps first!
 

@@ -51,10 +51,10 @@ async def run_showcase():
         print(json.dumps(res.json(), indent=2))
 
         # Route 5: Submit New Result
-        print("\n[POST] /results (Submitting new result for DLinear on Weather)")
+        print("\n[POST] /results (Submitting new result for DLinear on ETTh1)")
         new_result_payload = {
             "model_name": "DLinear",
-            "dataset_name": "Weather",
+            "dataset_name": "ETTh1",
             "task_name": "classification",
             "metric_name": "Accuracy",
             "value": 0.925  # Beats PatchTST's 0.885!
@@ -73,11 +73,11 @@ async def run_showcase():
         print(f"Status: {res.status_code}")
         print(json.dumps(res.json(), indent=2))
 
-        # Route 7: Leaderboard (Accuracy on Weather - Descending Sort, should show DLinear rank 1 now!)
-        print("\n[GET] /leaderboard (Task: classification, Dataset: Weather, Metric: Accuracy)")
+        # Route 7: Leaderboard (Accuracy on ETTh1 - Descending Sort, should show DLinear rank 1 now!)
+        print("\n[GET] /leaderboard (Task: classification, Dataset: ETTh1, Metric: Accuracy)")
         res = await client.get("/leaderboard", params={
             "task": "classification",
-            "dataset": "Weather",
+            "dataset": "ETTh1",
             "metric": "Accuracy"
         })
         print(f"Status: {res.status_code}")

@@ -91,12 +91,6 @@ async def seed_mock_data() -> None:
             description="Electricity Transformer Temperature (1h)",
             time_series_count=7
         ),
-        "Weather": DatasetCreate(
-            name="Weather",
-            domain="Climate",
-            description="Local weather attributes",
-            time_series_count=21
-        )
     }
     datasets = {}
     for name, ds_in in datasets_to_seed.items():
@@ -111,7 +105,6 @@ async def seed_mock_data() -> None:
     mse_metric = await MetricRepository.get_by_name("MSE")
     acc_metric = await MetricRepository.get_by_name("Accuracy")
     etth1_ds = datasets["ETTh1"]
-    weather_ds = datasets["Weather"]
 
     if lt_task and class_task and mse_metric and acc_metric:
         from app.models.models import Result as ORMResult
@@ -149,21 +142,21 @@ async def seed_mock_data() -> None:
             # Add classification Accuracy results
             await ResultRepository.create(
                 model_id=models["PatchTST"].id,
-                dataset_id=weather_ds.id,
+                dataset_id=etth1_ds.id,
                 task_id=class_task.id,
                 metric_id=acc_metric.id,
                 value=0.885
             )
             await ResultRepository.create(
                 model_id=models["Informer"].id,
-                dataset_id=weather_ds.id,
+                dataset_id=etth1_ds.id,
                 task_id=class_task.id,
                 metric_id=acc_metric.id,
                 value=0.843
             )
             await ResultRepository.create(
                 model_id=models["DLinear"].id,
-                dataset_id=weather_ds.id,
+                dataset_id=etth1_ds.id,
                 task_id=class_task.id,
                 metric_id=acc_metric.id,
                 value=0.812
