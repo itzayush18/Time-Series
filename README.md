@@ -1,170 +1,152 @@
-# ⚡ Time Series Model Leaderboard API
+# ⚡ Time Series Model Leaderboard & Evaluation Platform
 
-An asynchronous FastAPI backend system for managing, indexing, and ranking the performance of machine learning models on time series benchmarks (e.g., forecasting, imputation, classification, and anomaly detection).
+A comprehensive, high-performance platform for managing, indexing, and ranking the performance of deep learning architectures on time series benchmarks (including forecasting, imputation, classification, and anomaly detection).
 
-This project uses **PostgreSQL** as the database, **Tortoise ORM** as the async Object-Relational Mapper, and **Aerich** for database schema migrations.
+This repository is organized as a monorepo consisting of:
+1. **Asynchronous Backend API**: A FastAPI backend utilizing **PostgreSQL** as the database, **Tortoise ORM** for query operations, and **Aerich** for database schema migrations.
+2. **Premium Interactive Frontend**: A Next.js 16 (App Router) web application featuring visual analytics, LaTeX-rendered mathematical formulas (via KaTeX), a comprehensive educational guide, an interactive horizon simulator, and a searchable index of 274 landmark time series research papers.
 
 ---
 
-## 🏛️ Architecture & Patterns (Simplified)
+## 🏛️ Repository Structure
 
-To keep the database and business logic extremely simple to showcase and explain, the codebase is consolidated into singular, high-cohesion files within each layer:
+The project consolidates code into clean, highly cohesive architecture layers:
 
 ```text
-app/
-├── main.py             ← FastAPI app, lifespan setup, and auto-seeding
-├── database.py         ← Tortoise ORM database configuration
-├── models/
-│   ├── __init__.py     ← Exports all ORM models
-│   └── models.py       ← [Consolidated] All Tortoise ORM model declarations
-├── schemas/
-│   ├── __init__.py     ← Exports all Pydantic schemas
-│   └── schemas.py      ← [Consolidated] All Pydantic v2 schemas
-├── repositories/
-│   ├── __init__.py     ← Exports all repositories
-│   └── repos.py        ← [Consolidated] All database query logic
-├── services/
-│   ├── __init__.py     ← Exports all services
-│   └── services.py     ← [Consolidated] All business logic
-└── routes/             ← FastAPI APIRouters (models, datasets, results, etc.)
+Time-Series/
+├── app/                      ← FastAPI backend application
+│   ├── main.py               ← App entry point, lifespan hooks, and auto-seeding
+│   ├── database.py           ← Tortoise ORM connection config
+│   ├── models/               ← Database ORM models (models.py)
+│   ├── schemas/              ← Pydantic schemas & validators (schemas.py)
+│   ├── repositories/         ← Consolidated database query logic (repos.py)
+│   ├── services/             ← Core business and scoring logic (services.py)
+│   └── routes/               ← APIRouters (models, datasets, results, leaderboards)
+├── frontend/                 ← Next.js frontend web application
+│   ├── public/               ← Static assets
+│   ├── src/
+│   │   ├── app/              ← App Router pages
+│   │   │   ├── page.tsx      ← Dashboard overview & charts
+│   │   │   ├── guide/        ← Time series educational manual
+│   │   │   ├── leaderboard/  ← Leaderboards (overall & task-specific)
+│   │   │   ├── metrics/      ← LaTeX metrics glossary (KaTeX)
+│   │   │   ├── papers/       ← Searchable database of 274 literature papers
+│   │   │   └── globals.css   ← Stylesheet using Tailwind CSS v4 variables
+│   │   ├── components/       ← Reusable UI (Sidebar layout, tables, charts)
+│   │   └── services/         ← API connectors
+├── tests/                    ← Pytest test suite for backend API routers
+└── pyproject.toml            ← Poetry dependencies & project configuration
 ```
-
-This ensures that developers only need to check **one file per layer** to understand the entire database structure, query operations, and business rules!
 
 ---
 
 ## 💾 Database Schema
 
-The system tracks 5 main entities:
+The backend database maps 5 key entities:
 
-1. **Model**: A machine learning model (e.g., `PatchTST`, `Informer`, `DLinear`).
-2. **Dataset**: A time series benchmark dataset (e.g., `ETTh1`, `Weather`, `Electricity`).
-3. **Task**: Seeding categories like `long_term_forecasting`, `short_term_forecasting`, `imputation`, `anomaly_detection`, and `classification`.
-4. **Metric**: Seeding metrics like `MSE`, `MAE`, `SMAPE` (lower is better) and `F1`, `Accuracy`, `Precision`, `Recall` (higher is better).
-5. **Result**: Evaluated score `value` associating a Model, Dataset, Task, and Metric, with optional configuration parameters like `prediction_horizon` and `lookback_window`.
-
----
-
-## 🎁 Zero-Config Showcasing (Auto-Seeding)
-
-When you start the application, the database is **automatically pre-populated** with mock data:
-- **Tasks & Metrics**: Full default categories (MSE, MAE, Accuracy, F1, etc.).
-- **Models**: `PatchTST`, `Informer`, and `DLinear` are pre-registered.
-- **Datasets**: `ETTh1` (Electricity) is pre-registered.
-- **Benchmark Results**: Seeded baseline results for forecasting (`MSE` on `ETTh1`) and classification (`Accuracy` on `ETTh1`).
-
-This means you can instantly query the leaderboard endpoint and view live results without executing any manual registration steps first!
+1. **Model**: Represents a machine learning architecture (e.g., `PatchTST`, `TimesNet`, `DLinear`).
+2. **Dataset**: Represents a time series benchmark (e.g., `ETTh1`, `ECL`, `Weather`, `Traffic`, `Exchange`).
+3. **Task**: Represents evaluation tasks (`long_term_forecasting`, `short_term_forecasting`, `imputation`, `classification`, `anomaly_detection`).
+4. **Metric**: Holds evaluation metrics:
+   - *Lower is better*: `MSE`, `MAE`, `SMAPE`, `MASE`, `OWA`.
+   - *Higher is better*: `Accuracy`, `F1`, `Precision`, `Recall`.
+5. **Result**: Links a Model, Dataset, Task, and Metric, tracking the evaluated `value` along with optional attributes like `lookback_window` and `prediction_horizon`.
 
 ---
 
 ## 🚀 Setup & Execution
 
-### Prerequisites
+### Backend API Setup
+
+#### Prerequisites
 - Python 3.11+
 - [Poetry](https://python-poetry.org/)
 - Running PostgreSQL database instance
 
-### 1. Install Dependencies
+#### 1. Install Dependencies
 ```bash
 poetry install
 ```
 
-### 2. Configure Environment Variables
-Create a `.env` file in the root directory (one is already initialized for you) and configure the `DATABASE_URL`:
+#### 2. Configure Environment Variables
+Create a `.env` file in the root directory (a template is initialized for you) and configure the database link:
 ```env
 DATABASE_URL=postgres://postgres:postgres@localhost:5432/ts_leaderboard
 ```
 
-### 3. Initialize & Run Database Migrations
-We use **Aerich** to manage schema migrations. Run the following command to apply migrations to your database:
+#### 3. Initialize & Run Database Migrations
+Aerich handles migrations. Run this command to create and update database tables:
 ```bash
-# Run migrations to build the tables
 poetry run aerich upgrade
 ```
 
-### 4. Run the API Server
+#### 4. Run the API Server
 Start the development server with live reload:
 ```bash
 poetry run uvicorn app.main:app --reload
 ```
-Once started, the interactive API documentation (Swagger UI) is available at:
+Once running, the interactive API documentation is available at:
 👉 **[http://localhost:8000/docs](http://localhost:8000/docs)**
 
 ---
 
-## 🧪 Seeding & Test Suite
+### Frontend Web Setup
 
-### Running Automated Tests
-We use `pytest` and `httpx` to test all API routers and business services against a test database `ts_leaderboard_test` (automatically isolated from the showcase database):
+#### Prerequisites
+- Node.js 18+
+- npm (Node Package Manager)
+
+#### 1. Install Dependencies
+Navigate to the `frontend` directory and install the packages:
 ```bash
-poetry run pytest
+cd frontend
+npm install
+```
+
+#### 2. Configure Environment
+By default, the frontend is configured to call the local FastAPI backend at `http://localhost:8000`.
+
+#### 3. Run Frontend Development Server
+```bash
+npm run dev
+```
+Open your browser and navigate to:
+👉 **[http://localhost:3000](http://localhost:3000)**
+
+#### 4. Build Production Bundle
+To compile and test static page generation:
+```bash
+npm run build
 ```
 
 ---
 
-## 📡 API Endpoints Summary
+## 🎁 Zero-Config Showcasing (Auto-Seeding)
 
-### 1. Health Check
-* **GET** `/health`
-  * Response: `{"status": "healthy"}`
+When starting the FastAPI backend for the first time, the database is **automatically pre-populated** with baseline benchmarks:
+- **Default Tasks**: Forecasting, imputation, anomaly detection, and classification.
+- **Seeded Metrics**: Standard indices (MSE, MAE, SMAPE, MASE, OWA, F1, Accuracy, etc.).
+- **Pre-registered Models**: `PatchTST`, `TimesNET`, `DLinear`, and `Informer` are initialized.
+- **Benchmark Datasets**: `ETTh1` and `Weather` are pre-registered.
+- **Leaderboard Results**: Baseline forecasting, classification, and imputation scores are pre-seeded so you can interact with tables and charts immediately.
 
-### 2. Models
-* **GET** `/models` - Lists all registered models.
-* **POST** `/models` - Registers a new model.
-  * Payload:
-    ```json
-    {
-      "name": "PatchTST",
-      "description": "An effective design of sub-series level patch representation for forecasting.",
-      "paper_url": "https://arxiv.org/abs/2211.14730",
-      "github_url": "https://github.com/yuqinie98/PatchTST"
-    }
-    ```
+---
 
-### 3. Datasets
-* **GET** `/datasets` - Lists all datasets.
-* **POST** `/datasets` - Registers a new dataset.
-  * Payload:
-    ```json
-    {
-      "name": "ETTh1",
-      "domain": "Electricity",
-      "description": "Electricity Transformer Temperature 1 hour interval.",
-      "time_series_count": 7
-    }
-    ```
+## 🎨 Frontend Features
 
-### 4. Tasks
-* **GET** `/tasks` - Lists seeded tasks.
+- **Dynamic Interactive Dashboard**: Includes a summary of literature sizes and repository counts, alongside task distribution charts built using Recharts that dynamically align with task themes.
+- **Collapsible Sidebar Layout**: Minimalist layout featuring a desktop-collapsible sidebar with transition animations. Clicking on the collapsed tasks icon automatically expands the panel to show sub-tasks.
+- **LaTeX Math Glossary**: An interactive metrics manual using KaTeX to render clean, readable equations for metrics like MSE, MAE, SMAPE, MASE, and OWA (Overall Weighted Average).
+- **Time Series Guide**: A comprehensive learning path outlining trend, seasonality, and autocorrelation, detailing task inputs/outputs (e.g. $X \in \mathbb{R}^{L \times D} \to \hat{Y} \in \mathbb{R}^{H \times D}$), use cases, and benchmark properties.
+- **Interactive Horizon Simulator**: Allows developers to adjust lookback length ($L$) and forecast horizon ($H$) via sliders to visually see sequence cuts and obtain difficulty analyses and model recommendations.
+- **Research Literature Database**: Searchable index containing **274 landmark time-series papers** compiled from top venues (ICLR, NeurIPS, AAAI, ICML, KDD, etc.) with quick-links to PDFs, source code, and key paper badges.
 
-### 5. Results
-* **POST** `/results` - Submits a new benchmark result.
-  * Payload:
-    ```json
-    {
-      "model_name": "PatchTST",
-      "dataset_name": "ETTh1",
-      "task_name": "long_term_forecasting",
-      "metric_name": "MSE",
-      "value": 0.354,
-      "prediction_horizon": 96,
-      "lookback_window": 512
-    }
-    ```
+---
 
-### 6. Leaderboard
-* **GET** `/leaderboard` - Ranks models filtered by task, dataset, and metric.
-  * Query Parameters: `?task=long_term_forecasting&dataset=ETTh1&metric=MSE`
-  * Response:
-    ```json
-    [
-      {
-        "rank": 1,
-        "model_name": "PatchTST",
-        "score": 0.354,
-        "dataset_name": "ETTh1",
-        "prediction_horizon": 96,
-        "lookback_window": 512
-      }
-    ]
-    ```
+## 🧪 Testing
+
+Automated tests check all routers and services against a separate database (`ts_leaderboard_test`) to ensure safe state changes:
+```bash
+# Run backend test suite
+poetry run pytest
+```
