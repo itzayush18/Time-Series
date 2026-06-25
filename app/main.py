@@ -55,25 +55,33 @@ async def seed_mock_data() -> None:
             name="TimesNET",
             description="Temporal 2D-Variation Modeling for General Time Series Analysis.",
             paper_url="https://arxiv.org/abs/2210.02186",
-            github_url="https://github.com/thuml/Time-Series-Library"
+            github_url="https://github.com/thuml/Time-Series-Library",
+            publication_year=2022,
+            paper_title="TimesNet: Temporal 2D-Variation Modeling for General Time Series Analysis"
         ),
         "PatchTST": ModelCreate(
             name="PatchTST",
             description="Channel-independence patch-based transformer.",
             paper_url="https://arxiv.org/abs/2211.14730",
-            github_url="https://github.com/yuqinie98/PatchTST"
+            github_url="https://github.com/yuqinie98/PatchTST",
+            publication_year=2022,
+            paper_title="A Time Series is Worth 64 Words: Long-term Forecasting with Transformers"
         ),
         "Informer": ModelCreate(
             name="Informer",
             description="Efficient transformer variant with ProbSparse attention.",
             paper_url="https://arxiv.org/abs/2012.07436",
-            github_url="https://github.com/zhouhaoyi/Informer2020"
+            github_url="https://github.com/zhouhaoyi/Informer2020",
+            publication_year=2020,
+            paper_title="Informer: Beyond Efficient Transformer for Long-Sequence Time-Series Forecasting"
         ),
         "DLinear": ModelCreate(
             name="DLinear",
             description="Simple linear decomposition model.",
             paper_url="https://arxiv.org/abs/2205.13504",
-            github_url="https://github.com/cure-lab/LTSF-Linear"
+            github_url="https://github.com/cure-lab/LTSF-Linear",
+            publication_year=2022,
+            paper_title="Are Transformers Effective for Time Series Forecasting?"
         )
     }
     models = {}
@@ -81,6 +89,15 @@ async def seed_mock_data() -> None:
         m = await ModelRepository.get_by_name(name)
         if not m:
             m = await ModelRepository.create(model_in)
+        else:
+            # Force update of new fields for existing models
+            from app.models.models import Model as ORMModel
+            orm_m = await ORMModel.filter(name=name).first()
+            if orm_m:
+                orm_m.publication_year = model_in.publication_year
+                orm_m.paper_title = model_in.paper_title
+                await orm_m.save()
+            m = await ModelRepository.get_by_name(name)
         models[name] = m
 
     # Seed Datasets
@@ -89,78 +106,190 @@ async def seed_mock_data() -> None:
             name="ETTh1",
             domain="Electricity",
             description="Electricity Transformer Temperature (1h)",
-            time_series_count=7
+            time_series_count=7,
+            frequency="Hourly",
+            variables_count=7
         ),
+        "Weather": DatasetCreate(
+            name="Weather",
+            domain="Weather",
+            description="Weather dataset containing 21 meteorological features.",
+            time_series_count=21,
+            frequency="10 min",
+            variables_count=21
+        ),
+        "ECL": DatasetCreate(
+            name="ECL",
+            domain="Electricity",
+            description="Electricity Consumption Load dataset.",
+            time_series_count=321,
+            frequency="15 min",
+            variables_count=321
+        )
     }
     datasets = {}
     for name, ds_in in datasets_to_seed.items():
         d = await DatasetRepository.get_by_name(name)
         if not d:
             d = await DatasetRepository.create(ds_in)
+        else:
+            # Force update of new fields for existing datasets
+            from app.models.models import Dataset as ORMDataset
+            orm_d = await ORMDataset.filter(name=name).first()
+            if orm_d:
+                orm_d.frequency = ds_in.frequency
+                orm_d.variables_count = ds_in.variables_count
+                await orm_d.save()
+            d = await DatasetRepository.get_by_name(name)
         datasets[name] = d
 
     # Seed Sample Results (only if no results exist)
-    lt_task = await TaskRepository.get_by_name("long_term_forecasting")
-    class_task = await TaskRepository.get_by_name("classification")
-    mse_metric = await MetricRepository.get_by_name("MSE")
-    acc_metric = await MetricRepository.get_by_name("Accuracy")
-    etth1_ds = datasets["ETTh1"]
+    from app.models.models import Result as ORMResult
+    cnt = await ORMResult.all().count()
+    if cnt == 0:
+        tasks = {t: await TaskRepository.get_by_name(t) for t in [
+            "long_term_forecasting", "short_term_forecasting", "imputation", "classification", "anomaly_detection"
+        ]}
+        metrics = {m: await MetricRepository.get_by_name(m) for m in [
+            "MSE", "MAE", "SMAPE", "MASE", "Accuracy", "F1", "Precision", "Recall", "OWA"
+        ]}
 
-    if lt_task and class_task and mse_metric and acc_metric:
-        from app.models.models import Result as ORMResult
-        cnt = await ORMResult.all().count()
-        if cnt == 0:
-            # Add long-term forecasting MSE results
-            await ResultRepository.create(
-                model_id=models["PatchTST"].id,
-                dataset_id=etth1_ds.id,
-                task_id=lt_task.id,
-                metric_id=mse_metric.id,
-                value=0.354,
-                prediction_horizon=96,
-                lookback_window=512
-            )
-            await ResultRepository.create(
-                model_id=models["DLinear"].id,
-                dataset_id=etth1_ds.id,
-                task_id=lt_task.id,
-                metric_id=mse_metric.id,
-                value=0.382,
-                prediction_horizon=96,
-                lookback_window=512
-            )
-            await ResultRepository.create(
-                model_id=models["Informer"].id,
-                dataset_id=etth1_ds.id,
-                task_id=lt_task.id,
-                metric_id=mse_metric.id,
-                value=0.418,
-                prediction_horizon=96,
-                lookback_window=512
-            )
+        # (model, dataset, task, metric, value, horizon, lookback)
+        results_data = [
+            # Long-Term Forecasting (ETTh1)
+            ("PatchTST", "ETTh1", "long_term_forecasting", "MSE", 0.354, 96, 512),
+            ("PatchTST", "ETTh1", "long_term_forecasting", "MAE", 0.395, 96, 512),
+            ("TimesNET", "ETTh1", "long_term_forecasting", "MSE", 0.372, 96, 512),
+            ("TimesNET", "ETTh1", "long_term_forecasting", "MAE", 0.412, 96, 512),
+            ("DLinear", "ETTh1", "long_term_forecasting", "MSE", 0.382, 96, 512),
+            ("DLinear", "ETTh1", "long_term_forecasting", "MAE", 0.428, 96, 512),
+            ("Informer", "ETTh1", "long_term_forecasting", "MSE", 0.418, 96, 512),
+            ("Informer", "ETTh1", "long_term_forecasting", "MAE", 0.453, 96, 512),
 
-            # Add classification Accuracy results
-            await ResultRepository.create(
-                model_id=models["PatchTST"].id,
-                dataset_id=etth1_ds.id,
-                task_id=class_task.id,
-                metric_id=acc_metric.id,
-                value=0.885
-            )
-            await ResultRepository.create(
-                model_id=models["Informer"].id,
-                dataset_id=etth1_ds.id,
-                task_id=class_task.id,
-                metric_id=acc_metric.id,
-                value=0.843
-            )
-            await ResultRepository.create(
-                model_id=models["DLinear"].id,
-                dataset_id=etth1_ds.id,
-                task_id=class_task.id,
-                metric_id=acc_metric.id,
-                value=0.812
-            )
+            # Long-Term Forecasting (Weather)
+            ("PatchTST", "Weather", "long_term_forecasting", "MSE", 0.228, 96, 512),
+            ("PatchTST", "Weather", "long_term_forecasting", "MAE", 0.276, 96, 512),
+            ("TimesNET", "Weather", "long_term_forecasting", "MSE", 0.245, 96, 512),
+            ("TimesNET", "Weather", "long_term_forecasting", "MAE", 0.298, 96, 512),
+            ("DLinear", "Weather", "long_term_forecasting", "MSE", 0.258, 96, 512),
+            ("DLinear", "Weather", "long_term_forecasting", "MAE", 0.312, 96, 512),
+            ("Informer", "Weather", "long_term_forecasting", "MSE", 0.315, 96, 512),
+            ("Informer", "Weather", "long_term_forecasting", "MAE", 0.365, 96, 512),
+
+            # Long-Term Forecasting (ECL)
+            ("PatchTST", "ECL", "long_term_forecasting", "MSE", 0.185, 96, 512),
+            ("PatchTST", "ECL", "long_term_forecasting", "MAE", 0.242, 96, 512),
+            ("TimesNET", "ECL", "long_term_forecasting", "MSE", 0.198, 96, 512),
+            ("TimesNET", "ECL", "long_term_forecasting", "MAE", 0.265, 96, 512),
+            ("DLinear", "ECL", "long_term_forecasting", "MSE", 0.212, 96, 512),
+            ("DLinear", "ECL", "long_term_forecasting", "MAE", 0.285, 96, 512),
+            ("Informer", "ECL", "long_term_forecasting", "MSE", 0.274, 96, 512),
+            ("Informer", "ECL", "long_term_forecasting", "MAE", 0.332, 96, 512),
+
+            # Short-Term Forecasting (ETTh1)
+            ("PatchTST", "ETTh1", "short_term_forecasting", "SMAPE", 0.115, 24, 96),
+            ("PatchTST", "ETTh1", "short_term_forecasting", "MASE", 0.885, 24, 96),
+            ("PatchTST", "ETTh1", "short_term_forecasting", "OWA", 0.812, 24, 96),
+            ("TimesNET", "ETTh1", "short_term_forecasting", "SMAPE", 0.125, 24, 96),
+            ("TimesNET", "ETTh1", "short_term_forecasting", "MASE", 0.912, 24, 96),
+            ("TimesNET", "ETTh1", "short_term_forecasting", "OWA", 0.835, 24, 96),
+            ("DLinear", "ETTh1", "short_term_forecasting", "SMAPE", 0.138, 24, 96),
+            ("DLinear", "ETTh1", "short_term_forecasting", "MASE", 0.942, 24, 96),
+            ("DLinear", "ETTh1", "short_term_forecasting", "OWA", 0.865, 24, 96),
+            ("Informer", "ETTh1", "short_term_forecasting", "SMAPE", 0.158, 24, 96),
+            ("Informer", "ETTh1", "short_term_forecasting", "MASE", 1.054, 24, 96),
+            ("Informer", "ETTh1", "short_term_forecasting", "OWA", 0.958, 24, 96),
+
+            # Short-Term Forecasting (Weather)
+            ("PatchTST", "Weather", "short_term_forecasting", "SMAPE", 0.088, 24, 96),
+            ("PatchTST", "Weather", "short_term_forecasting", "MASE", 0.712, 24, 96),
+            ("PatchTST", "Weather", "short_term_forecasting", "OWA", 0.745, 24, 96),
+            ("TimesNET", "Weather", "short_term_forecasting", "SMAPE", 0.095, 24, 96),
+            ("TimesNET", "Weather", "short_term_forecasting", "MASE", 0.756, 24, 96),
+            ("TimesNET", "Weather", "short_term_forecasting", "OWA", 0.782, 24, 96),
+            ("DLinear", "Weather", "short_term_forecasting", "SMAPE", 0.105, 24, 96),
+            ("DLinear", "Weather", "short_term_forecasting", "MASE", 0.812, 24, 96),
+            ("DLinear", "Weather", "short_term_forecasting", "OWA", 0.834, 24, 96),
+            ("Informer", "Weather", "short_term_forecasting", "SMAPE", 0.128, 24, 96),
+            ("Informer", "Weather", "short_term_forecasting", "MASE", 0.945, 24, 96),
+            ("Informer", "Weather", "short_term_forecasting", "OWA", 0.962, 24, 96),
+
+            # Imputation (ETTh1)
+            ("PatchTST", "ETTh1", "imputation", "MSE", 0.225, None, None),
+            ("PatchTST", "ETTh1", "imputation", "MAE", 0.295, None, None),
+            ("TimesNET", "ETTh1", "imputation", "MSE", 0.243, None, None),
+            ("TimesNET", "ETTh1", "imputation", "MAE", 0.312, None, None),
+            ("DLinear", "ETTh1", "imputation", "MSE", 0.268, None, None),
+            ("DLinear", "ETTh1", "imputation", "MAE", 0.335, None, None),
+            ("Informer", "ETTh1", "imputation", "MSE", 0.315, None, None),
+            ("Informer", "ETTh1", "imputation", "MAE", 0.382, None, None),
+
+            # Imputation (Weather)
+            ("PatchTST", "Weather", "imputation", "MSE", 0.168, None, None),
+            ("PatchTST", "Weather", "imputation", "MAE", 0.208, None, None),
+            ("TimesNET", "Weather", "imputation", "MSE", 0.185, None, None),
+            ("TimesNET", "Weather", "imputation", "MAE", 0.224, None, None),
+            ("DLinear", "Weather", "imputation", "MSE", 0.205, None, None),
+            ("DLinear", "Weather", "imputation", "MAE", 0.248, None, None),
+            ("Informer", "Weather", "imputation", "MSE", 0.264, None, None),
+            ("Informer", "Weather", "imputation", "MAE", 0.312, None, None),
+
+            # Classification (ECL)
+            ("PatchTST", "ECL", "classification", "Accuracy", 0.885, None, None),
+            ("TimesNET", "ECL", "classification", "Accuracy", 0.865, None, None),
+            ("Informer", "ECL", "classification", "Accuracy", 0.843, None, None),
+            ("DLinear", "ECL", "classification", "Accuracy", 0.812, None, None),
+
+            # Anomaly Detection (ETTh1)
+            ("PatchTST", "ETTh1", "anomaly_detection", "F1", 0.852, None, None),
+            ("PatchTST", "ETTh1", "anomaly_detection", "Precision", 0.865, None, None),
+            ("PatchTST", "ETTh1", "anomaly_detection", "Recall", 0.840, None, None),
+            
+            ("TimesNET", "ETTh1", "anomaly_detection", "F1", 0.835, None, None),
+            ("TimesNET", "ETTh1", "anomaly_detection", "Precision", 0.842, None, None),
+            ("TimesNET", "ETTh1", "anomaly_detection", "Recall", 0.828, None, None),
+
+            ("Informer", "ETTh1", "anomaly_detection", "F1", 0.805, None, None),
+            ("Informer", "ETTh1", "anomaly_detection", "Precision", 0.815, None, None),
+            ("Informer", "ETTh1", "anomaly_detection", "Recall", 0.795, None, None),
+
+            ("DLinear", "ETTh1", "anomaly_detection", "F1", 0.785, None, None),
+            ("DLinear", "ETTh1", "anomaly_detection", "Precision", 0.792, None, None),
+            ("DLinear", "ETTh1", "anomaly_detection", "Recall", 0.778, None, None),
+
+            # Anomaly Detection (Weather)
+            ("PatchTST", "Weather", "anomaly_detection", "F1", 0.812, None, None),
+            ("PatchTST", "Weather", "anomaly_detection", "Precision", 0.835, None, None),
+            ("PatchTST", "Weather", "anomaly_detection", "Recall", 0.790, None, None),
+
+            ("TimesNET", "Weather", "anomaly_detection", "F1", 0.795, None, None),
+            ("TimesNET", "Weather", "anomaly_detection", "Precision", 0.812, None, None),
+            ("TimesNET", "Weather", "anomaly_detection", "Recall", 0.779, None, None),
+
+            ("Informer", "Weather", "anomaly_detection", "F1", 0.765, None, None),
+            ("Informer", "Weather", "anomaly_detection", "Precision", 0.778, None, None),
+            ("Informer", "Weather", "anomaly_detection", "Recall", 0.753, None, None),
+
+            ("DLinear", "Weather", "anomaly_detection", "F1", 0.742, None, None),
+            ("DLinear", "Weather", "anomaly_detection", "Precision", 0.758, None, None),
+            ("DLinear", "Weather", "anomaly_detection", "Recall", 0.727, None, None),
+        ]
+
+        for m_name, ds_name, t_name, met_name, val, horizon, lookback in results_data:
+            m_orm = models[m_name]
+            ds_orm = datasets[ds_name]
+            t_orm = tasks[t_name]
+            met_orm = metrics[met_name]
+            if m_orm and ds_orm and t_orm and met_orm:
+                await ResultRepository.create(
+                    model_id=m_orm.id,
+                    dataset_id=ds_orm.id,
+                    task_id=t_orm.id,
+                    metric_id=met_orm.id,
+                    value=val,
+                    prediction_horizon=horizon,
+                    lookback_window=lookback
+                )
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

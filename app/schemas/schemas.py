@@ -8,6 +8,8 @@ class ModelBase(BaseModel):
     description: Optional[str] = None
     paper_url: Optional[str] = None
     github_url: Optional[str] = None
+    publication_year: Optional[int] = None
+    paper_title: Optional[str] = None
 
     @field_validator("name")
     @classmethod
@@ -31,6 +33,8 @@ class DatasetBase(BaseModel):
     domain: str
     description: Optional[str] = None
     time_series_count: int = Field(..., ge=0)
+    frequency: str = "Hourly"
+    variables_count: int = Field(1, ge=0)
 
     @field_validator("name", "domain")
     @classmethod
@@ -155,3 +159,41 @@ class LeaderboardEntry(BaseModel):
     dataset_name: str
     prediction_horizon: Optional[int] = None
     lookback_window: Optional[int] = None
+
+# ----------------- Custom Detail & Summary Schemas -----------------
+from typing import List, Dict, Any
+
+class ModelPerformanceEntry(BaseModel):
+    task_name: str
+    dataset_name: str
+    metric_name: str
+    value: float
+    rank: int
+
+class ModelDetailRead(BaseModel):
+    model: ModelRead
+    supported_tasks: List[str]
+    benchmark_scores: List[ModelPerformanceEntry]
+    dataset_performance: List[Dict[str, Any]] # e.g. [{"dataset": "ETTh1", "MSE": 0.35}]
+
+class DatasetDetailRead(BaseModel):
+    dataset: DatasetRead
+    supported_models: List[str]
+    leaderboard: List[LeaderboardEntry]
+
+class TaskSummaryEntry(BaseModel):
+    task_name: str
+    description: str
+    model_count: int
+    dataset_count: int
+    primary_metric: str
+
+class OverallLeaderboardEntry(BaseModel):
+    rank: int
+    model_name: str
+    long_term: Optional[float] = None
+    short_term: Optional[float] = None
+    imputation: Optional[float] = None
+    classification: Optional[float] = None
+    anomaly_detection: Optional[float] = None
+    overall_score: float

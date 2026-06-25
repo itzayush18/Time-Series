@@ -1,6 +1,6 @@
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
-from app.schemas import ModelCreate, ModelRead
+from app.schemas import ModelCreate, ModelRead, ModelDetailRead
 from app.services import ModelService
 
 router = APIRouter(prefix="/models", tags=["Models"])
@@ -26,3 +26,17 @@ async def register_model(
 async def list_models(service: ModelService = Depends(get_model_service)):
     """List all registered models."""
     return await service.list_models()
+
+@router.get("/{name}/details", response_model=ModelDetailRead)
+async def get_model_details(
+    name: str,
+    service: ModelService = Depends(get_model_service)
+):
+    """Retrieve detailed metadata, supported tasks, and benchmark scores for a model."""
+    try:
+        return await service.get_model_details(name)
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(e)
+        )

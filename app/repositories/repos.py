@@ -136,3 +136,22 @@ class ResultRepository:
             metric_id=metric_id,
         ).prefetch_related("model", "dataset", "task", "metric")
         return [ResultRead.model_validate(r) for r in orm_models]
+
+    @staticmethod
+    async def get_all(
+        model_id: Optional[int] = None,
+        dataset_id: Optional[int] = None,
+        task_id: Optional[int] = None,
+        metric_id: Optional[int] = None,
+    ) -> List[ResultRead]:
+        filters = {}
+        if model_id is not None:
+            filters["model_id"] = model_id
+        if dataset_id is not None:
+            filters["dataset_id"] = dataset_id
+        if task_id is not None:
+            filters["task_id"] = task_id
+        if metric_id is not None:
+            filters["metric_id"] = metric_id
+        orm_models = await ORMResult.filter(**filters).prefetch_related("model", "dataset", "task", "metric")
+        return [ResultRead.model_validate(r) for r in orm_models]

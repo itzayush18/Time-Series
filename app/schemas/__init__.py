@@ -5,7 +5,10 @@ from .schemas import (
     MetricBase, MetricCreate, MetricRead,
     ResultCreate, ResultRead,
     LeaderboardEntry,
-    TASK_METRIC_MAPPING
+    TASK_METRIC_MAPPING,
+    ModelDetailRead, DatasetDetailRead,
+    TaskSummaryEntry, OverallLeaderboardEntry,
+    ModelPerformanceEntry
 )
 
 __all__ = [
@@ -15,5 +18,10 @@ __all__ = [
     "MetricBase", "MetricCreate", "MetricRead",
     "ResultCreate", "ResultRead",
     "LeaderboardEntry",
-    "TASK_METRIC_MAPPING"
+    "TASK_METRIC_MAPPING",
+    "ModelDetailRead",
+    "DatasetDetailRead",
+    "TaskSummaryEntry",
+    "OverallLeaderboardEntry",
+    "ModelPerformanceEntry"
 ]

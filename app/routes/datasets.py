@@ -1,6 +1,6 @@
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
-from app.schemas import DatasetCreate, DatasetRead
+from app.schemas import DatasetCreate, DatasetRead, DatasetDetailRead
 from app.services import DatasetService
 
 router = APIRouter(prefix="/datasets", tags=["Datasets"])
@@ -26,3 +26,17 @@ async def register_dataset(
 async def list_datasets(service: DatasetService = Depends(get_dataset_service)):
     """List all registered datasets."""
     return await service.list_datasets()
+
+@router.get("/{name}/details", response_model=DatasetDetailRead)
+async def get_dataset_details(
+    name: str,
+    service: DatasetService = Depends(get_dataset_service)
+):
+    """Retrieve detailed metadata and localized leaderboard for a dataset."""
+    try:
+        return await service.get_dataset_details(name)
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(e)
+        )

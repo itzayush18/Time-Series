@@ -13,6 +13,16 @@ from app.main import seed_tasks_and_metrics
 async def clean_database():
     """Initialize Tortoise, clean the database tables, and re-seed static values for each test case."""
     await init_db()
+    
+    from tortoise.connection import connections
+    conn = connections.get("default")
+    await conn.execute_query("DROP TABLE IF EXISTS results CASCADE;")
+    await conn.execute_query("DROP TABLE IF EXISTS models CASCADE;")
+    await conn.execute_query("DROP TABLE IF EXISTS datasets CASCADE;")
+    await conn.execute_query("DROP TABLE IF EXISTS tasks CASCADE;")
+    await conn.execute_query("DROP TABLE IF EXISTS metrics CASCADE;")
+    await conn.execute_query("DROP TABLE IF EXISTS aerich CASCADE;")
+    
     await Tortoise.generate_schemas()
 
     await Result.all().delete()

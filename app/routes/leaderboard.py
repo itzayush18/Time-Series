@@ -1,12 +1,25 @@
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from app.schemas import LeaderboardEntry
+from app.schemas import LeaderboardEntry, OverallLeaderboardEntry
 from app.services import RankingService
 
 router = APIRouter(prefix="/leaderboard", tags=["Leaderboard"])
 
 def get_ranking_service() -> RankingService:
     return RankingService()
+
+@router.get("/overall", response_model=List[OverallLeaderboardEntry])
+async def get_overall_leaderboard(
+    service: RankingService = Depends(get_ranking_service),
+):
+    """Retrieve the overall model leaderboard ranking models across all tasks."""
+    try:
+        return await service.get_overall_leaderboard()
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e)
+        )
 
 @router.get("", response_model=List[LeaderboardEntry])
 async def get_leaderboard(

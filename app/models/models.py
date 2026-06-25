@@ -7,9 +7,11 @@ class Model(TortoiseModel):
     description = fields.TextField(null=True)
     paper_url = fields.CharField(max_length=512, null=True)
     github_url = fields.CharField(max_length=512, null=True)
+    publication_year = fields.IntField(null=True)
+    paper_title = fields.CharField(max_length=512, null=True)
     created_at = fields.DatetimeField(auto_now_add=True)
 
-    class Meta:\
+    class Meta:
 
         table = "models"
 
@@ -22,6 +24,8 @@ class Dataset(TortoiseModel):
     domain = fields.CharField(max_length=255)
     description = fields.TextField(null=True)
     time_series_count = fields.IntField()
+    frequency = fields.CharField(max_length=50, default="Hourly")
+    variables_count = fields.IntField(default=1)
 
     class Meta:
         table = "datasets"

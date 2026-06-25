@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import List, Optional
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from app.schemas import ResultCreate, ResultRead
 from app.services import ResultService
 
@@ -20,3 +21,19 @@ async def submit_result(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+
+@router.get("", response_model=List[ResultRead])
+async def list_results(
+    model: Optional[str] = Query(None, description="Filter by model name"),
+    dataset: Optional[str] = Query(None, description="Filter by dataset name"),
+    task: Optional[str] = Query(None, description="Filter by task name"),
+    metric: Optional[str] = Query(None, description="Filter by metric name"),
+    service: ResultService = Depends(get_result_service)
+):
+    """Retrieve raw benchmark results with optional filters."""
+    return await service.list_results(
+        model_name=model,
+        dataset_name=dataset,
+        task_name=task,
+        metric_name=metric
+    )
