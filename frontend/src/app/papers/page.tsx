@@ -2218,6 +2218,14 @@ const PAPERS_DATA: Paper[] = [
   }
 ];
 
+const CATEGORY_COLOR_MAP: Record<string, string> = {
+  'Time Series Forecasting': '--color-task-ltf',
+  'Time Series Anomaly Detection': '--color-task-ad',
+  'Time Series Foundation Model': '--color-task-stf',
+  'Time Series Early Classification': '--color-task-cls',
+  'Irregular Time Series Learning': '--color-task-imp'
+};
+
 const CATEGORY_DISPLAY_NAMES: Record<string, string> = {
   'Time Series Forecasting': 'Forecasting',
   'Time Series Anomaly Detection': 'Anomaly Detection',
@@ -2281,28 +2289,25 @@ export default function ResearchPapers() {
   }, [filteredPapers]);
 
   return (
-    <div className="space-y-8 max-w-5xl mx-auto pb-16">
-      
-      {/* Header */}
-      <div className="flex flex-col md:flex-row gap-6 items-start md:items-center justify-between border-b border-border pb-6">
-        <div>
-          <h1 className="text-2xl font-black text-foreground flex items-center gap-2.5">
-            <BookOpen className="h-6.5 w-6.5 text-primary" />
-            <span>Awesome Time Series Papers</span>
-          </h1>
-          <p className="text-muted-foreground mt-1 text-sm max-w-2xl">
-            A curated, searchable index of state-of-the-art time series research papers, code repositories, and references compiled from top AI venues.
-          </p>
-        </div>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-xl font-bold flex items-center gap-2">
+          <BookOpen className="h-5 w-5 text-[var(--accent)]" />
+          <span>Research Papers</span>
+        </h1>
+        <p className="text-[var(--muted)] mt-1 text-sm">
+          A searchable index of time series research papers from top AI venues.
+        </p>
+      </div>
 
-        {/* Search Bar */}
+      <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
         <div className="relative w-full md:max-w-xs">
           <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-            <Search className="h-4 w-4 text-muted-foreground" />
+            <Search className="h-3.5 w-3.5 text-[var(--muted)]" />
           </div>
           <input
             type="text"
-            className="block w-full rounded-lg border border-border bg-card py-2.5 pl-10 pr-3 text-xs placeholder-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition-all shadow-sm"
+            className="block w-full rounded-md border border-[var(--line)] bg-[var(--surface)] py-1.5 pl-9 pr-3 text-xs placeholder-[var(--muted)] focus:border-[var(--accent)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] transition-colors"
             placeholder="Search papers, venues, topics..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -2310,142 +2315,127 @@ export default function ResearchPapers() {
         </div>
       </div>
 
-      {/* Stats and Badges */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-card border border-border/80 rounded-xl p-4 flex items-center justify-between shadow-sm">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="bg-[var(--surface)] border border-[var(--line)] rounded-lg p-4 flex items-center justify-between">
           <div>
-            <span className="text-[10px] text-muted-foreground uppercase font-black tracking-wider">Total Literature</span>
-            <h3 className="text-xl font-black text-foreground mt-1">{stats.total} Papers</h3>
+            <span className="text-xs text-[var(--muted)]">Papers</span>
+            <p className="text-lg font-bold mt-0.5">{stats.total}</p>
           </div>
-          <Layers className="h-5 w-5 text-primary/70" />
+          <Layers className="h-5 w-5" style={{ color: 'var(--color-task-ltf)' }} />
         </div>
-        <div className="bg-card border border-border/80 rounded-xl p-4 flex items-center justify-between shadow-sm">
+        <div className="bg-[var(--surface)] border border-[var(--line)] rounded-lg p-4 flex items-center justify-between">
           <div>
-            <span className="text-[10px] text-muted-foreground uppercase font-black tracking-wider">Open Source Code</span>
-            <h3 className="text-xl font-black text-foreground mt-1">{stats.withCode} Repositories</h3>
+            <span className="text-xs text-[var(--muted)]">Open Source</span>
+            <p className="text-lg font-bold mt-0.5">{stats.withCode}</p>
           </div>
-          <GitBranch className="h-5 w-5 text-emerald-500/70" />
+          <GitBranch className="h-5 w-5" style={{ color: 'var(--color-task-stf)' }} />
         </div>
-        <div className="bg-card border border-border/80 rounded-xl p-4 flex items-center justify-between shadow-sm">
+        <div className="bg-[var(--surface)] border border-[var(--line)] rounded-lg p-4 flex items-center justify-between">
           <div>
-            <span className="text-[10px] text-muted-foreground uppercase font-black tracking-wider">Active Search Matches</span>
-            <h3 className="text-xl font-black text-foreground mt-1">{stats.filteredCount} Found</h3>
+            <span className="text-xs text-[var(--muted)]">Matches</span>
+            <p className="text-lg font-bold mt-0.5">{stats.filteredCount}</p>
           </div>
-          <CheckCircle2 className="h-5 w-5 text-indigo-500/70" />
+          <CheckCircle2 className="h-5 w-5" style={{ color: 'var(--color-task-imp)' }} />
         </div>
       </div>
 
-      {/* Filters Box */}
-      <div className="bg-card/45 border border-border/80 p-5 rounded-2xl shadow-sm space-y-4">
-        <div className="flex flex-col md:flex-row gap-6">
-          {/* Category Filter */}
+      <div className="bg-[var(--surface)] border border-[var(--line)] rounded-lg p-4 space-y-4">
+        <div className="flex flex-col md:flex-row gap-4">
           <div className="space-y-2 flex-1">
-            <label className="text-[10px] uppercase font-black tracking-widest text-muted-foreground block flex items-center gap-1.5">
-              <Filter className="h-3 w-3 text-primary" />
-              <span>Filter by Research Area</span>
-            </label>
-            <div className="flex flex-wrap gap-1.5">
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all duration-200 cursor-pointer border ${
-                    selectedCategory === cat
-                      ? 'bg-primary text-primary-foreground border-transparent shadow-sm'
-                      : 'text-muted-foreground bg-muted hover:text-foreground border-border/30 hover:border-border/80'
-                  }`}
-                >
-                  {CATEGORY_DISPLAY_NAMES[cat] || cat}
-                </button>
-              ))}
+            <span className="text-xs text-[var(--muted)] font-medium">Research Area</span>
+            <div className="flex flex-wrap gap-1">
+                  {categories.map((cat) => {
+                    const catColorVar = CATEGORY_COLOR_MAP[cat] || '--color-task-ltf';
+                    return (
+                      <button
+                        key={cat}
+                        onClick={() => setSelectedCategory(cat)}
+                        className={`px-2.5 py-1 text-[11px] font-medium rounded-md border transition-colors ${
+                          selectedCategory === cat
+                            ? 'text-white'
+                            : 'text-[var(--muted)] bg-[var(--line)]/50 border-[var(--line)] hover:text-[var(--text)]'
+                        }`}
+                        style={selectedCategory === cat ? {
+                          backgroundColor: `var(${catColorVar})`,
+                          borderColor: `var(${catColorVar})`
+                        } : undefined}
+                      >
+                        {CATEGORY_DISPLAY_NAMES[cat] || cat}
+                      </button>
+                    );
+                  })}
             </div>
           </div>
 
-          {/* Venue filter */}
-          <div className="space-y-2 md:w-56 shrink-0">
-            <label className="text-[10px] uppercase font-black tracking-widest text-muted-foreground block flex items-center gap-1.5">
-              <Calendar className="h-3 w-3 text-primary" />
-              <span>Publication Venue</span>
-            </label>
+          <div className="space-y-2 md:w-48 shrink-0">
+            <span className="text-xs text-[var(--muted)] font-medium">Venue</span>
             <select
               value={selectedVenue}
               onChange={(e) => setSelectedVenue(e.target.value)}
-              className="block w-full rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition-all shadow-sm cursor-pointer"
+              className="block w-full rounded-md border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1.5 text-xs focus:border-[var(--accent)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] transition-colors"
             >
               <option value="All">All Venues</option>
               {venues.filter(v => v !== 'All').map((v) => (
-                <option key={v} value={v}>
-                  {v}
-                </option>
+                <option key={v} value={v}>{v}</option>
               ))}
             </select>
           </div>
         </div>
       </div>
 
-      {/* Papers Listing */}
       {filteredPapers.length === 0 ? (
-        <div className="text-center py-20 text-sm text-muted-foreground bg-card border border-border rounded-2xl shadow-inner">
-          No papers match your active search queries or filter choices.
+        <div className="text-center py-12 text-sm text-[var(--muted)] bg-[var(--surface)] border border-[var(--line)] rounded-lg">
+          No papers match your search.
         </div>
       ) : (
-        <div className="bg-card border border-border/80 rounded-2xl overflow-hidden shadow-md animate-fade-in">
+        <div className="bg-[var(--surface)] border border-[var(--line)] rounded-lg overflow-hidden animate-fade-in">
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-border/60">
-              <thead className="bg-muted/40">
+            <table className="min-w-full">
+              <thead className="bg-[var(--line)]/30 border-b border-[var(--line)]">
                 <tr>
-                  <th className="px-6 py-4.5 text-left text-[10px] font-black text-muted-foreground uppercase tracking-widest">
-                    Method & Title
-                  </th>
-                  <th className="px-6 py-4.5 text-left text-[10px] font-black text-muted-foreground uppercase tracking-widest w-40">
-                    Source Venue
-                  </th>
-                  <th className="px-6 py-4.5 text-right text-[10px] font-black text-muted-foreground uppercase tracking-widest w-48">
-                    Actions & Links
-                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-[var(--muted)]">Paper</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-[var(--muted)] w-36">Venue</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-[var(--muted)] w-40">Links</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/40 bg-card">
+              <tbody className="divide-y divide-[var(--line)]/60">
                 {filteredPapers.map((paper, idx) => (
-                  <tr key={idx} className="hover:bg-muted/10 transition-colors">
-                    <td className="px-6 py-4">
-                      <div className="space-y-1.5">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-bold text-sm text-foreground leading-snug">
-                            {paper.title}
+                  <tr key={idx} className="hover:bg-[var(--line)]/20 transition-colors" style={{ borderLeft: `3px solid var(${CATEGORY_COLOR_MAP[paper.category] || '--color-task-ltf'})` }}>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-sm font-medium leading-snug">
+                          {paper.title}
+                        </span>
+                        {paper.starred && (
+                          <span className="text-[9px] font-medium px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-500 border border-amber-500/20">
+                            Key Paper
                           </span>
-                          {paper.starred && (
-                            <span className="inline-flex items-center gap-0.5 text-[9px] font-black px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-500 border border-amber-500/20">
-                              <Star className="h-2.5 w-2.5 fill-amber-500 text-amber-500" />
-                              <span>Key Paper</span>
-                            </span>
-                          )}
-                          <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border/50">
-                            {CATEGORY_DISPLAY_NAMES[paper.category] || paper.category}
-                          </span>
-                        </div>
+                        )}
+                        <span className="text-[9px] font-medium px-1.5 py-0.5 rounded" style={{ backgroundColor: `color-mix(in srgb, var(${CATEGORY_COLOR_MAP[paper.category] || '--color-task-ltf'}) 15%, transparent)`, color: `var(${CATEGORY_COLOR_MAP[paper.category] || '--color-task-ltf'})` }}>
+                          {CATEGORY_DISPLAY_NAMES[paper.category] || paper.category}
+                        </span>
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-xs font-mono text-muted-foreground">
-                      <span className="inline-flex items-center rounded-md bg-primary/5 px-2.5 py-1 text-xs font-medium text-primary ring-1 ring-inset ring-primary/20">
+                    <td className="px-4 py-3 whitespace-nowrap text-xs text-[var(--muted)]">
+                      <span className="inline-flex items-center rounded px-2 py-0.5 text-[10px] font-medium" style={{ backgroundColor: `color-mix(in srgb, var(${CATEGORY_COLOR_MAP[paper.category] || '--color-task-ltf'}) 10%, transparent)`, color: `var(${CATEGORY_COLOR_MAP[paper.category] || '--color-task-ltf'})` }}>
                         {paper.venue}
                       </span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-right text-xs font-medium space-x-2.5">
+                    <td className="px-4 py-3 whitespace-nowrap text-right text-xs space-x-1.5">
                       {paper.url ? (
                         <a
                           href={paper.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-secondary text-secondary-foreground hover:bg-primary hover:text-white border border-border hover:border-transparent transition-all duration-200 cursor-pointer font-bold"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--line)]/50 hover:bg-[var(--accent)] hover:text-white border border-[var(--line)] transition-colors"
                         >
-                          <FileText className="h-3.5 w-3.5" />
+                          <FileText className="h-3 w-3" />
                           <span>Paper</span>
                           <ExternalLink className="h-2.5 w-2.5 opacity-50" />
                         </a>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-muted text-muted-foreground/30 border border-border/10 cursor-not-allowed select-none font-bold">
-                          <FileText className="h-3.5 w-3.5" />
+                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--line)]/30 text-[var(--muted)]/30 border border-[var(--line)]/50">
+                          <FileText className="h-3 w-3" />
                           <span>No PDF</span>
                         </span>
                       )}
@@ -2454,15 +2444,15 @@ export default function ResearchPapers() {
                           href={paper.code}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-secondary text-secondary-foreground hover:bg-emerald-500 hover:text-white border border-border hover:border-transparent transition-all duration-200 cursor-pointer font-bold"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--line)]/50 hover:bg-emerald-600 hover:text-white border border-[var(--line)] transition-colors"
                         >
-                          <GitBranch className="h-3.5 w-3.5" />
+                          <GitBranch className="h-3 w-3" />
                           <span>Code</span>
                           <ExternalLink className="h-2.5 w-2.5 opacity-50" />
                         </a>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-muted text-muted-foreground/30 border border-border/10 cursor-not-allowed select-none font-bold">
-                          <GitBranch className="h-3.5 w-3.5" />
+                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--line)]/30 text-[var(--muted)]/30 border border-[var(--line)]/50">
+                          <GitBranch className="h-3 w-3" />
                           <span>No Code</span>
                         </span>
                       )}

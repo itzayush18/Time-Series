@@ -1,21 +1,16 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import ThemeLayout from "@/components/ThemeLayout";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
-  title: "⚡ Time Series Leaderboard Platform",
-  description: "A premium research platform ranking Time Series models across Forecasting, Imputation, Classification, and Anomaly Detection benchmarks.",
+  title: "Time Series Leaderboard — Model Benchmarking Platform",
+  description: "Ranking time series models across forecasting, imputation, classification, and anomaly detection benchmarks.",
 };
 
 export default function RootLayout({
@@ -26,9 +21,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${inter.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-background text-foreground">
+      <body className="min-h-full flex flex-col">
         <ThemeLayout>{children}</ThemeLayout>
       </body>
     </html>

@@ -22,27 +22,27 @@ import {
   Line
 } from 'recharts';
 
-// Global Chart Color Palette
-const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#3b82f6'];
+const COLORS = ['#60a5fa', '#34d399', '#fbbf24', '#a78bfa', '#fb7185', '#60a5fa'];
 
-// 1. Model Comparison Bar Chart
+const tooltipStyle = {
+  backgroundColor: 'var(--surface)',
+  borderColor: 'var(--line)',
+  borderRadius: '6px',
+  color: 'var(--text)',
+  fontSize: '12px',
+  border: '1px solid var(--line)'
+};
+
 export function ModelComparisonBarChart({ data }: { data: { model: string; score: number }[] }) {
   return (
-    <div className="h-80 w-full">
+    <div className="h-72 w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.3} />
-          <XAxis dataKey="model" stroke="var(--muted-foreground)" fontSize={12} />
-          <YAxis stroke="var(--muted-foreground)" fontSize={12} domain={[0, 100]} />
-          <Tooltip
-            contentStyle={{
-              backgroundColor: 'var(--card)',
-              borderColor: 'var(--border)',
-              borderRadius: '8px',
-              color: 'var(--foreground)'
-            }}
-          />
-          <Bar dataKey="score" fill="#3b82f6" radius={[4, 4, 0, 0]}>
+        <BarChart data={data} margin={{ top: 20, right: 20, left: 10, bottom: 5 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="#27272a" opacity={0.5} />
+           <XAxis dataKey="model" stroke="#a1a1aa" fontSize={12} />
+           <YAxis stroke="#a1a1aa" fontSize={12} domain={[0, 100]} />
+          <Tooltip contentStyle={tooltipStyle} />
+          <Bar dataKey="score" fill="#3b82f6" radius={[3, 3, 0, 0]}>
             {data.map((entry, index) => (
               <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
             ))}
@@ -54,26 +54,25 @@ export function ModelComparisonBarChart({ data }: { data: { model: string; score
 }
 
 const TASK_COLOR_MAP: Record<string, string> = {
-  'Long-Term Forecasting': '#3b82f6',
-  'Short-Term Forecasting': '#10b981',
-  'Imputation': '#f59e0b',
-  'Classification': '#8b5cf6',
-  'Anomaly Detection': '#f43f5e',
+  'Long-Term Forecasting': '#60a5fa',
+  'Short-Term Forecasting': '#34d399',
+  'Imputation': '#fbbf24',
+  'Classification': '#a78bfa',
+  'Anomaly Detection': '#fb7185',
 };
 
-// 2. Task Distribution Pie Chart
 export function TaskDistributionPieChart({ data }: { data: { name: string; value: number }[] }) {
   return (
-    <div className="h-80 w-full flex items-center justify-center">
+    <div className="h-72 w-full flex items-center justify-center">
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
           <Pie
             data={data}
             cx="50%"
             cy="50%"
-            innerRadius={60}
-            outerRadius={90}
-            paddingAngle={5}
+            innerRadius={55}
+            outerRadius={85}
+            paddingAngle={4}
             dataKey="value"
           >
             {data.map((entry, index) => {
@@ -81,22 +80,14 @@ export function TaskDistributionPieChart({ data }: { data: { name: string; value
               return <Cell key={`cell-${index}`} fill={fillColor} />;
             })}
           </Pie>
-          <Tooltip
-            contentStyle={{
-              backgroundColor: 'var(--card)',
-              borderColor: 'var(--border)',
-              borderRadius: '8px',
-              color: 'var(--foreground)'
-            }}
-          />
-          <Legend formatter={(value) => <span className="text-sm text-foreground">{value}</span>} />
+          <Tooltip contentStyle={tooltipStyle} />
+          <Legend formatter={(value) => <span className="text-xs" style={{ color: 'var(--text)' }}>{value}</span>} />
         </PieChart>
       </ResponsiveContainer>
     </div>
   );
 }
 
-// 3. Metric Comparison Radar Chart
 export function MetricComparisonRadarChart({
   data,
   models
@@ -105,12 +96,12 @@ export function MetricComparisonRadarChart({
   models: string[];
 }) {
   return (
-    <div className="h-80 w-full">
+    <div className="h-72 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <RadarChart cx="50%" cy="50%" outerRadius="70%" data={data}>
-          <PolarGrid stroke="var(--border)" opacity={0.5} />
-          <PolarAngleAxis dataKey="task" stroke="var(--muted-foreground)" fontSize={11} />
-          <PolarRadiusAxis angle={30} domain={[0, 100]} stroke="var(--muted-foreground)" fontSize={10} />
+          <PolarGrid stroke="#27272a" opacity={0.5} />
+           <PolarAngleAxis dataKey="task" stroke="#a1a1aa" fontSize={11} />
+           <PolarRadiusAxis angle={30} domain={[0, 100]} stroke="#a1a1aa" fontSize={10} />
           {models.map((model, index) => (
             <Radar
               key={model}
@@ -118,25 +109,17 @@ export function MetricComparisonRadarChart({
               dataKey={model}
               stroke={COLORS[index % COLORS.length]}
               fill={COLORS[index % COLORS.length]}
-              fillOpacity={0.2}
+              fillOpacity={0.15}
             />
           ))}
-          <Tooltip
-            contentStyle={{
-              backgroundColor: 'var(--card)',
-              borderColor: 'var(--border)',
-              borderRadius: '8px',
-              color: 'var(--foreground)'
-            }}
-          />
-          <Legend formatter={(value) => <span className="text-xs text-foreground">{value}</span>} />
-        </RadarChart>
+          <Tooltip contentStyle={tooltipStyle} />
+          <Legend formatter={(value) => <span className="text-xs" style={{ color: 'var(--text)' }}>{value}</span>} />
+         </RadarChart>
       </ResponsiveContainer>
     </div>
   );
 }
 
-// 4. Leaderboard Trend Line Chart
 export function LeaderboardTrendLineChart({
   data,
   models
@@ -145,29 +128,22 @@ export function LeaderboardTrendLineChart({
   models: string[];
 }) {
   return (
-    <div className="h-80 w-full">
+    <div className="h-72 w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.3} />
-          <XAxis dataKey="date" stroke="var(--muted-foreground)" fontSize={12} />
-          <YAxis stroke="var(--muted-foreground)" fontSize={12} />
-          <Tooltip
-            contentStyle={{
-              backgroundColor: 'var(--card)',
-              borderColor: 'var(--border)',
-              borderRadius: '8px',
-              color: 'var(--foreground)'
-            }}
-          />
-          <Legend formatter={(value) => <span className="text-xs text-foreground">{value}</span>} />
-          {models.map((model, index) => (
-            <Line
+        <LineChart data={data} margin={{ top: 20, right: 20, left: 10, bottom: 5 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="#27272a" opacity={0.5} />
+           <XAxis dataKey="date" stroke="#a1a1aa" fontSize={12} />
+           <YAxis stroke="#a1a1aa" fontSize={12} />
+          <Tooltip contentStyle={tooltipStyle} />
+          <Legend formatter={(value) => <span className="text-xs" style={{ color: 'var(--text)' }}>{value}</span>} />
+           {models.map((model, index) => (
+             <Line
               key={model}
               type="monotone"
               dataKey={model}
               stroke={COLORS[index % COLORS.length]}
               strokeWidth={2}
-              activeDot={{ r: 6 }}
+              activeDot={{ r: 5 }}
             />
           ))}
         </LineChart>
@@ -176,9 +152,7 @@ export function LeaderboardTrendLineChart({
   );
 }
 
-// 5. Overall Score Distribution Histogram
 export function OverallScoreDistributionHistogram({ scores }: { scores: number[] }) {
-  // Compute histogram bins (e.g. [70-75, 75-80, 80-85, 85-90, 90-95, 95-100])
   const binsData = React.useMemo(() => {
     const bins = [
       { range: '0-50', count: 0 },
@@ -202,29 +176,20 @@ export function OverallScoreDistributionHistogram({ scores }: { scores: number[]
   }, [scores]);
 
   return (
-    <div className="h-80 w-full">
+    <div className="h-72 w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={binsData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.3} />
-          <XAxis dataKey="range" stroke="var(--muted-foreground)" fontSize={12} />
-          <YAxis stroke="var(--muted-foreground)" fontSize={12} allowDecimals={false} />
-          <Tooltip
-            contentStyle={{
-              backgroundColor: 'var(--card)',
-              borderColor: 'var(--border)',
-              borderRadius: '8px',
-              color: 'var(--foreground)'
-            }}
-          />
-          <Bar dataKey="count" fill="#8b5cf6" radius={[4, 4, 0, 0]} />
+        <BarChart data={binsData} margin={{ top: 20, right: 20, left: 10, bottom: 5 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="#27272a" opacity={0.5} />
+           <XAxis dataKey="range" stroke="#a1a1aa" fontSize={12} />
+           <YAxis stroke="#a1a1aa" fontSize={12} allowDecimals={false} />
+          <Tooltip contentStyle={tooltipStyle} />
+          <Bar dataKey="count" fill="#60a5fa" radius={[3, 3, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>
   );
 }
 
-// 6. Dataset Performance Heatmap (Custom React CSS Grid component)
-// Models as rows, datasets as columns, grid cells colored by value.
 export function DatasetPerformanceHeatmap({
   models,
   datasets,
@@ -232,45 +197,39 @@ export function DatasetPerformanceHeatmap({
 }: {
   models: string[];
   datasets: string[];
-  values: Record<string, Record<string, number>>; // values[model][dataset] = score (normalized to 0-1)
+  values: Record<string, Record<string, number>>;
 }) {
   return (
-    <div className="w-full overflow-x-auto p-4 bg-card border border-border rounded-xl">
+    <div className="w-full overflow-x-auto p-4 bg-[var(--surface)] border border-[var(--line)] rounded-lg">
       <div className="min-w-[500px]">
-        {/* Heatmap Header */}
-        <div className="grid grid-cols-[150px_1fr] border-b border-border pb-2 mb-2 font-semibold text-sm">
-          <div className="text-muted-foreground">Model / Dataset</div>
+        <div className="grid grid-cols-[150px_1fr] border-b border-[var(--line)] pb-2 mb-2 font-medium text-xs">
+          <div className="text-[var(--muted)]">Model / Dataset</div>
           <div className="grid" style={{ gridTemplateColumns: `repeat(${datasets.length}, minmax(0, 1fr))` }}>
             {datasets.map((dataset) => (
-              <div key={dataset} className="text-center text-muted-foreground">
-                {dataset}
-              </div>
+              <div key={dataset} className="text-center text-[var(--muted)]">{dataset}</div>
             ))}
           </div>
         </div>
 
-        {/* Heatmap Rows */}
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           {models.map((model) => (
-            <div key={model} className="grid grid-cols-[150px_1fr] items-center text-sm">
-              <div className="font-semibold text-foreground truncate pr-2">{model}</div>
-              <div className="grid gap-1.5 h-10" style={{ gridTemplateColumns: `repeat(${datasets.length}, minmax(0, 1fr))` }}>
+            <div key={model} className="grid grid-cols-[150px_1fr] items-center text-xs">
+              <div className="font-medium text-[var(--text)] truncate pr-2">{model}</div>
+              <div className="grid gap-1 h-9" style={{ gridTemplateColumns: `repeat(${datasets.length}, minmax(0, 1fr))` }}>
                 {datasets.map((dataset) => {
                   const val = values[model]?.[dataset];
                   const hasVal = val !== undefined;
-                  
-                  // Heatmap shade calculation
-                  const opacity = hasVal ? Math.min(0.9, Math.max(0.1, val)) : 0;
+                  const opacity = hasVal ? Math.min(0.85, Math.max(0.1, val)) : 0;
                   const displayScore = hasVal ? (val * 100).toFixed(1) : '-';
 
                   return (
                     <div
                       key={dataset}
-                      className="flex items-center justify-center rounded font-medium transition-all hover:scale-102 border"
+                      className="flex items-center justify-center rounded font-medium text-[10px] border"
                       style={{
-                        backgroundColor: hasVal ? `rgba(59, 130, 246, ${opacity})` : 'rgba(30, 41, 59, 0.2)',
-                        borderColor: hasVal ? `rgba(59, 130, 246, ${opacity + 0.1})` : 'var(--border)',
-                        color: hasVal && opacity > 0.5 ? '#ffffff' : 'var(--foreground)'
+                        backgroundColor: hasVal ? `rgba(96, 165, 250, ${opacity})` : 'rgba(39, 39, 42, 0.2)',
+                        borderColor: hasVal ? `rgba(96, 165, 250, ${opacity + 0.1})` : 'var(--line)',
+                        color: hasVal && opacity > 0.5 ? '#ffffff' : 'var(--text)'
                       }}
                       title={`${model} on ${dataset}: ${displayScore}%`}
                     >
@@ -283,17 +242,16 @@ export function DatasetPerformanceHeatmap({
           ))}
         </div>
 
-        {/* Heatmap Legend */}
-        <div className="flex items-center justify-end gap-2 mt-4 text-xs text-muted-foreground">
-          <span>Lower Performance</span>
-          <div className="flex gap-0.5">
-            <div className="h-3 w-4 rounded bg-blue-500/10 border border-blue-500/20" />
-            <div className="h-3 w-4 rounded bg-blue-500/30 border border-blue-500/40" />
-            <div className="h-3 w-4 rounded bg-blue-500/50 border border-blue-500/60" />
-            <div className="h-3 w-4 rounded bg-blue-500/70 border border-blue-500/80" />
-            <div className="h-3 w-4 rounded bg-blue-500/90 border border-blue-500/100" />
-          </div>
-          <span>Higher Performance</span>
+        <div className="flex items-center justify-end gap-2 mt-3 text-[10px] text-[var(--muted)]">
+          <span>Lower</span>
+            <div className="flex gap-0.5">
+             <div className="h-2.5 w-3 rounded" style={{ backgroundColor: 'rgba(96,165,250,0.1)', border: '1px solid rgba(96,165,250,0.2)' }} />
+             <div className="h-2.5 w-3 rounded" style={{ backgroundColor: 'rgba(96,165,250,0.3)', border: '1px solid rgba(96,165,250,0.4)' }} />
+             <div className="h-2.5 w-3 rounded" style={{ backgroundColor: 'rgba(96,165,250,0.5)', border: '1px solid rgba(96,165,250,0.6)' }} />
+             <div className="h-2.5 w-3 rounded" style={{ backgroundColor: 'rgba(96,165,250,0.7)', border: '1px solid rgba(96,165,250,0.8)' }} />
+             <div className="h-2.5 w-3 rounded" style={{ backgroundColor: 'rgba(96,165,250,0.9)', border: '1px solid rgba(96,165,250,1.0)' }} />
+           </div>
+          <span>Higher</span>
         </div>
       </div>
     </div>

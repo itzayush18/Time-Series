@@ -6,8 +6,6 @@ import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
   TrendingUp,
-  BarChart3,
-  Database,
   BookOpen,
   Sun,
   Moon,
@@ -33,7 +31,6 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
 
-  // Initialize sidebar collapsed state from localStorage
   useEffect(() => {
     const saved = localStorage.getItem('sidebar-collapsed');
     if (saved === 'true') {
@@ -52,7 +49,6 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
     localStorage.setItem('sidebar-collapsed', 'false');
   };
 
-  // Initialize theme
   useEffect(() => {
     const savedTheme = localStorage.getItem('theme') as 'dark' | 'light' | null;
     const initialTheme = savedTheme || 'dark';
@@ -77,6 +73,7 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
 
   const menuItems: SidebarItem[] = [
     { name: 'Dashboard', href: '/', icon: LayoutDashboard },
+    { name: 'Time Series Guide', href: '/guide', icon: Compass },
     { name: 'Overall Leaderboard', href: '/leaderboard', icon: TrendingUp },
     {
       name: 'Benchmark Tasks',
@@ -91,7 +88,6 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
       ]
     },
     { name: 'Metrics Glossary', href: '/metrics', icon: BookOpen },
-    { name: 'Time Series Guide', href: '/guide', icon: Compass },
     { name: 'Research Papers', href: '/papers', icon: FileText }
   ];
 
@@ -108,26 +104,24 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
   };
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between border-r border-border bg-card text-card-foreground">
+    <div className="flex h-full flex-col justify-between border-r border-[var(--line)] bg-[var(--surface)]">
       <div className="flex flex-col overflow-y-auto pt-5 pb-4">
-        {/* Logo */}
         <div className={`flex items-center mb-8 gap-2.5 transition-all duration-300 ${isCollapsed ? 'justify-center px-2' : 'px-6'}`}>
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-tr from-blue-600 to-violet-600 text-white font-black shadow-md shadow-blue-500/10 shrink-0">
-            ⚡
+          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--accent)] text-white text-sm font-bold shrink-0">
+            T
           </div>
           {!isCollapsed && (
             <div className="transition-opacity duration-200">
-              <h1 className="font-black text-lg leading-none tracking-tight text-foreground">
-                Leaderboard
+              <h1 className="font-bold text-sm leading-none text-[var(--text)]">
+                Time Series
               </h1>
-              <span className="text-[9px] text-muted-foreground tracking-widest uppercase font-black">
-                Time Series Evaluation
+              <span className="text-[10px] text-[var(--muted)]">
+                Leaderboard
               </span>
             </div>
           )}
         </div>
 
-        {/* Navigation Items */}
         <nav className={`mt-2 flex-1 space-y-1 ${isCollapsed ? 'px-2' : 'px-4'}`}>
           {menuItems.map((item) => {
             const active = isRouteActive(item.href);
@@ -140,22 +134,22 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
                     key={item.name}
                     type="button"
                     onClick={expandSidebar}
-                    className={`w-full group flex items-center justify-center rounded-lg py-2.5 text-sm font-semibold transition-all duration-200 cursor-pointer ${
-                      active ? 'bg-primary/10 text-primary border-l-2 border-primary font-bold shadow-sm shadow-primary/5' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                    className={`w-full group flex items-center justify-center rounded-md py-2 text-sm font-medium transition-colors ${
+                      active ? 'bg-[var(--accent)]/10 text-[var(--accent)]' : 'text-[var(--muted)] hover:bg-[var(--line)]/50 hover:text-[var(--text)]'
                     }`}
                     title={item.name}
                   >
-                    <Icon className="h-4.5 w-4.5" />
+                    <Icon className="h-4 w-4" />
                   </button>
                 );
               }
               return (
-                <div key={item.name} className="space-y-1.5 pt-1">
-                  <div className="flex items-center gap-3 px-3 py-1.5 text-xs font-black uppercase tracking-wider text-muted-foreground/80">
-                    <Icon className="h-4 w-4 flex-shrink-0" />
+                <div key={item.name} className="space-y-1 pt-1">
+                  <div className="flex items-center gap-2 px-3 py-1 text-xs font-medium text-[var(--muted)]">
+                    <Icon className="h-3.5 w-3.5 flex-shrink-0" />
                     <span>{item.name}</span>
                   </div>
-                  <div className="pl-3 space-y-1 border-l border-border/40 ml-5">
+                  <div className="ml-5 space-y-0.5 border-l border-[var(--line)] pl-2">
                     {item.subItems.map((sub) => {
                       const subActive = pathname === sub.href;
                       return (
@@ -163,14 +157,13 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
                           key={sub.name}
                           href={sub.href}
                           onClick={handleLinkClick}
-                          className={`group flex items-center justify-between rounded-md px-3 py-1.5 text-xs font-semibold transition-all duration-200 ${
+                          className={`group flex items-center rounded px-3 py-1.5 text-xs font-medium transition-colors ${
                             subActive
-                              ? 'bg-primary/10 text-primary border-l-2 border-primary pl-2.5 font-bold shadow-sm shadow-primary/5'
-                              : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                              ? 'bg-[var(--accent)]/10 text-[var(--accent)]'
+                              : 'text-[var(--muted)] hover:bg-[var(--line)]/50 hover:text-[var(--text)]'
                           }`}
                         >
                           <span>{sub.name}</span>
-                          <ChevronRight className={`h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity duration-200 ${subActive ? 'opacity-100 text-primary' : ''}`} />
                         </Link>
                       );
                     })}
@@ -184,16 +177,16 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
                 key={item.name}
                 href={item.href}
                 onClick={handleLinkClick}
-                className={`group flex items-center rounded-lg py-2.5 text-sm font-semibold transition-all duration-200 ${
+                className={`group flex items-center rounded-md py-2 text-sm font-medium transition-colors ${
                   isCollapsed ? 'justify-center px-2' : 'px-3 gap-3'
                 } ${
                   active
-                    ? 'bg-primary/10 text-primary border-l-2 border-primary pl-2.5 font-bold shadow-sm shadow-primary/5'
-                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                    ? 'bg-[var(--accent)]/10 text-[var(--accent)]'
+                    : 'text-[var(--muted)] hover:bg-[var(--line)]/50 hover:text-[var(--text)]'
                 }`}
                 title={isCollapsed ? item.name : undefined}
               >
-                <Icon className={`h-4.5 w-4.5 flex-shrink-0 ${active ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground'}`} />
+                <Icon className={`h-4 w-4 flex-shrink-0`} />
                 {!isCollapsed && <span>{item.name}</span>}
               </Link>
             );
@@ -201,93 +194,71 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
         </nav>
       </div>
 
-      {/* Footer Info */}
-      <div className={`border-t border-border p-4 text-xs text-muted-foreground transition-all duration-300 ${isCollapsed ? 'text-center px-1' : 'px-4'}`}>
+      <div className={`border-t border-[var(--line)] p-4 text-xs text-[var(--muted)] transition-all duration-300 ${isCollapsed ? 'text-center px-1' : 'px-4'}`}>
         {isCollapsed ? (
-          <span className="font-bold text-foreground">v1.0</span>
+          <span className="text-xs">AI Lab</span>
         ) : (
-          <>
-            <p className="font-semibold text-foreground">Leaderboard Platform</p>
-            <p className="mt-0.5">Time Series Evaluation v1.0</p>
-          </>
+          <span className="text-xs">Made in AI Lab, IIT Indore</span>
         )}
       </div>
     </div>
   );
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background text-foreground">
-      {/* Sidebar for Desktop */}
-      <div className={`hidden md:flex ${isCollapsed ? 'md:w-16' : 'md:w-64'} md:flex-col md:flex-shrink-0 transition-all duration-300`}>
+    <div className="flex h-screen overflow-hidden bg-[var(--bg)] text-[var(--text)]">
+      <div className={`hidden md:flex ${isCollapsed ? 'md:w-16' : 'md:w-60'} md:flex-col md:flex-shrink-0 transition-all duration-300`}>
         {sidebarContent}
       </div>
 
-      {/* Main Content Area */}
       <div className="flex flex-1 flex-col overflow-hidden">
-        {/* Top Header */}
-        <header className="flex h-16 items-center justify-between border-b border-border bg-card px-4 md:px-8 text-card-foreground">
-          {/* Mobile hamburger menu / Desktop Collapse toggle */}
+        <header className="flex h-14 items-center justify-between border-b border-[var(--line)] bg-[var(--surface)] px-4 md:px-6">
           <div className="flex items-center gap-2">
             <button
               type="button"
-              className="md:hidden rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground focus:outline-none"
+              className="md:hidden rounded-md p-1.5 text-[var(--muted)] hover:bg-[var(--line)]/50"
               onClick={() => setMobileMenuOpen(true)}
             >
-              <Menu className="h-6 w-6" />
+              <Menu className="h-5 w-5" />
             </button>
 
-            {/* Sidebar toggle button for Desktop */}
             <button
               type="button"
               onClick={toggleSidebar}
-              className="hidden md:flex rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground focus:outline-none transition-colors border border-border"
+              className="hidden md:flex rounded-md p-1.5 text-[var(--muted)] hover:bg-[var(--line)]/50 transition-colors border border-[var(--line)]"
               title={isCollapsed ? "Expand Sidebar" : "Minimize Sidebar"}
               aria-label="Toggle Sidebar"
             >
-              {isCollapsed ? <ChevronRight className="h-4.5 w-4.5" /> : <ChevronLeft className="h-4.5 w-4.5" />}
+              {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
             </button>
           </div>
 
-          {/* Title or Breadcrumb (Client-side Page Details) */}
-          <div className="flex items-center gap-4">
-            <span className="hidden md:inline-flex items-center rounded-full bg-emerald-500/10 px-2 py-1 text-xs font-medium text-emerald-500 ring-1 ring-inset ring-emerald-500/20">
-              Live API Connected
-            </span>
-          </div>
-
-          {/* Right Header Actions */}
-          <div className="flex items-center gap-4">
-            {/* Theme Toggle Button */}
+          <div className="flex items-center gap-2">
             <button
               onClick={toggleTheme}
-              className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground focus:outline-none transition-colors border border-border"
+              className="rounded-md p-1.5 text-[var(--muted)] hover:bg-[var(--line)]/50 transition-colors border border-[var(--line)]"
               aria-label="Toggle Theme"
             >
-              {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
           </div>
         </header>
 
-        {/* Page Content View */}
-        <main className="flex-1 overflow-y-auto px-4 py-8 md:px-8 bg-background">
-          <div className="mx-auto max-w-7xl animate-fade-in">{children}</div>
+        <main className="flex-1 overflow-y-auto px-4 py-6 md:px-8 bg-[var(--bg)]">
+          <div className="mx-auto max-w-5xl animate-fade-in">{children}</div>
         </main>
       </div>
 
-      {/* Mobile Drawer Sidebar overlay */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 flex md:hidden">
-          {/* Backdrop mask */}
-          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setMobileMenuOpen(false)} />
-          {/* Sidebar Drawer container */}
-          <div className="relative flex w-64 max-w-xs flex-1 flex-col bg-card animate-fade-in">
+          <div className="fixed inset-0 bg-black/60" onClick={() => setMobileMenuOpen(false)} />
+          <div className="relative flex w-64 max-w-xs flex-1 flex-col bg-[var(--surface)] animate-fade-in">
             <div className="absolute top-0 right-0 -mr-12 pt-2">
               <button
                 type="button"
-                className="ml-1 flex h-10 w-10 items-center justify-center rounded-full focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white bg-slate-900/30 text-white"
+                className="ml-1 flex h-10 w-10 items-center justify-center rounded-full bg-black/30 text-white"
                 onClick={() => setMobileMenuOpen(false)}
               >
-                <X className="h-6 w-6" />
+                <X className="h-5 w-5" />
               </button>
             </div>
             {sidebarContent}
