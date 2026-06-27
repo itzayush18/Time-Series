@@ -2218,34 +2218,100 @@ const PAPERS_DATA: Paper[] = [
   }
 ];
 
+function getNormalizedCategory(paper: Paper): string {
+  const cat = paper.category;
+  if (cat === 'Time Series Anomaly Detection') {
+    return 'Anomaly Detection';
+  }
+  if (cat === 'Time Series Early Classification') {
+    return 'Classification';
+  }
+  if (cat === 'Irregular Time Series Learning') {
+    return 'Imputation';
+  }
+  if (cat === 'Time Series Foundation Model') {
+    return 'Others';
+  }
+  if (cat === 'Time Series Forecasting') {
+    const title = paper.title.toLowerCase();
+    if (title.includes('short') || title.includes('st-') || title.includes('near-term') || title.includes('real-time')) {
+      return 'Short-Term Forecasting';
+    }
+    return 'Long-Term Forecasting';
+  }
+  return 'Others';
+}
+
 const CATEGORY_COLOR_MAP: Record<string, string> = {
-  'Time Series Forecasting': '--color-task-ltf',
-  'Time Series Anomaly Detection': '--color-task-ad',
-  'Time Series Foundation Model': '--color-task-stf',
-  'Time Series Early Classification': '--color-task-cls',
-  'Irregular Time Series Learning': '--color-task-imp'
+  'Long-Term Forecasting': '--color-task-ltf',
+  'Short-Term Forecasting': '--color-task-stf',
+  'Imputation': '--color-task-imp',
+  'Classification': '--color-task-cls',
+  'Anomaly Detection': '--color-task-ad',
+  'Others': '--color-muted-foreground'
 };
 
-const CATEGORY_DISPLAY_NAMES: Record<string, string> = {
-  'Time Series Forecasting': 'Forecasting',
-  'Time Series Anomaly Detection': 'Anomaly Detection',
-  'Time Series Foundation Model': 'Foundation Models',
-  'Time Series Early Classification': 'Early Classification',
-  'Irregular Time Series Learning': 'Irregular Learning',
-  'Other': 'Other'
+const CATEGORY_STYLE_MAP: Record<string, { activeBg: string, hoverBg: string, hoverBorder: string, hoverText: string }> = {
+  'All': {
+    activeBg: '#1d4ed8',
+    hoverBg: '#eff6ff',
+    hoverBorder: '#bfdbfe',
+    hoverText: '#1e40af'
+  },
+  'Long-Term Forecasting': {
+    activeBg: '#2563eb',
+    hoverBg: '#eff6ff',
+    hoverBorder: '#bfdbfe',
+    hoverText: '#1d4ed8'
+  },
+  'Short-Term Forecasting': {
+    activeBg: '#0ea5e9',
+    hoverBg: '#f0f9ff',
+    hoverBorder: '#bae6fd',
+    hoverText: '#0369a1'
+  },
+  'Imputation': {
+    activeBg: '#f59e0b',
+    hoverBg: '#fffbeb',
+    hoverBorder: '#fde68a',
+    hoverText: '#b45309'
+  },
+  'Classification': {
+    activeBg: '#7c3aed',
+    hoverBg: '#f5f3ff',
+    hoverBorder: '#ddd6fe',
+    hoverText: '#6d28d9'
+  },
+  'Anomaly Detection': {
+    activeBg: '#ef4444',
+    hoverBg: '#fef2f2',
+    hoverBorder: '#fecaca',
+    hoverText: '#b91c1c'
+  },
+  'Others': {
+    activeBg: '#64748b',
+    hoverBg: '#f8fafc',
+    hoverBorder: '#cbd5e1',
+    hoverText: '#334155'
+  }
 };
 
 export default function ResearchPapers() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedVenue, setSelectedVenue] = useState<string>('All');
+  const [hoveredCategory, setHoveredCategory] = useState<string | null>(null);
 
-  // Available Categories
-  const categories = useMemo(() => {
-    const set = new Set<string>();
-    PAPERS_DATA.forEach(p => set.add(p.category));
-    return ['All', ...Array.from(set)];
-  }, []);
+  // Available Categories (5 main + Others)
+  const categories = [
+    'All',
+    'Long-Term Forecasting',
+    'Short-Term Forecasting',
+    'Imputation',
+    'Classification',
+    'Anomaly Detection',
+    'Others'
+  ];
 
   // Major Venues for filtering (e.g. KDD, ICLR, NeurIPS, AAAI, IJCAI)
   const venues = useMemo(() => {
@@ -2260,8 +2326,10 @@ export default function ResearchPapers() {
   // Filter papers based on search and filters
   const filteredPapers = useMemo(() => {
     return PAPERS_DATA.filter((p) => {
+      const normalizedCat = getNormalizedCategory(p);
+      
       // Category filter
-      if (selectedCategory !== 'All' && p.category !== selectedCategory) return false;
+      if (selectedCategory !== 'All' && normalizedCat !== selectedCategory) return false;
       
       // Venue filter
       if (selectedVenue !== 'All') {
@@ -2275,7 +2343,7 @@ export default function ResearchPapers() {
       return (
         p.title.toLowerCase().includes(q) ||
         p.venue.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q)
+        normalizedCat.toLowerCase().includes(q)
       );
     });
   }, [searchQuery, selectedCategory, selectedVenue]);
@@ -2289,14 +2357,14 @@ export default function ResearchPapers() {
   }, [filteredPapers]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
-        <h1 className="text-xl font-bold flex items-center gap-2">
-          <BookOpen className="h-5 w-5 text-[var(--accent)]" />
-          <span>Research Papers</span>
+        <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 leading-none flex items-center gap-2">
+          <BookOpen className="h-6 w-6 text-[#1d4ed8]" />
+          <span>Research <span className="text-[#e28a2b] bg-gradient-to-r from-[#e28a2b] to-[#c27829] bg-clip-text text-transparent">Papers</span></span>
         </h1>
-        <p className="text-[var(--muted)] mt-1 text-sm">
-          A searchable index of time series research papers from top AI venues.
+        <p className="text-[var(--muted)] mt-2 text-sm">
+          A searchable index of time-series research papers from top AI venues.
         </p>
       </div>
 
@@ -2307,7 +2375,7 @@ export default function ResearchPapers() {
           </div>
           <input
             type="text"
-            className="block w-full rounded-md border border-[var(--line)] bg-[var(--surface)] py-1.5 pl-9 pr-3 text-xs placeholder-[var(--muted)] focus:border-[var(--accent)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] transition-colors"
+            className="block w-full rounded-md border border-slate-200 bg-white py-1.5 pl-9 pr-3 text-xs text-black placeholder-slate-400 focus:border-[var(--accent)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] transition-all shadow-sm"
             placeholder="Search papers, venues, topics..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -2316,69 +2384,87 @@ export default function ResearchPapers() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="bg-[var(--surface)] border border-[var(--line)] rounded-lg p-4 flex items-center justify-between">
+        <div className="premium-card flex items-center justify-between">
           <div>
-            <span className="text-xs text-[var(--muted)]">Papers</span>
-            <p className="text-lg font-bold mt-0.5">{stats.total}</p>
+            <span className="text-xs text-[var(--muted)] font-semibold uppercase tracking-wider">Papers</span>
+            <p className="text-2xl font-extrabold tracking-tight mt-1">{stats.total}</p>
           </div>
-          <Layers className="h-5 w-5" style={{ color: 'var(--color-task-ltf)' }} />
+          <div className="p-2.5 rounded-lg bg-blue-50 text-blue-600">
+            <Layers className="h-5 w-5" />
+          </div>
         </div>
-        <div className="bg-[var(--surface)] border border-[var(--line)] rounded-lg p-4 flex items-center justify-between">
+        <div className="premium-card flex items-center justify-between">
           <div>
-            <span className="text-xs text-[var(--muted)]">Open Source</span>
-            <p className="text-lg font-bold mt-0.5">{stats.withCode}</p>
+            <span className="text-xs text-[var(--muted)] font-semibold uppercase tracking-wider">Open Source</span>
+            <p className="text-2xl font-extrabold tracking-tight mt-1">{stats.withCode}</p>
           </div>
-          <GitBranch className="h-5 w-5" style={{ color: 'var(--color-task-stf)' }} />
+          <div className="p-2.5 rounded-lg bg-emerald-50 text-emerald-600">
+            <GitBranch className="h-5 w-5" />
+          </div>
         </div>
-        <div className="bg-[var(--surface)] border border-[var(--line)] rounded-lg p-4 flex items-center justify-between">
+        <div className="premium-card flex items-center justify-between">
           <div>
-            <span className="text-xs text-[var(--muted)]">Matches</span>
-            <p className="text-lg font-bold mt-0.5">{stats.filteredCount}</p>
+            <span className="text-xs text-[var(--muted)] font-semibold uppercase tracking-wider">Matches</span>
+            <p className="text-2xl font-extrabold tracking-tight mt-1">{stats.filteredCount}</p>
           </div>
-          <CheckCircle2 className="h-5 w-5" style={{ color: 'var(--color-task-imp)' }} />
+          <div className="p-2.5 rounded-lg bg-amber-50 text-amber-600">
+            <CheckCircle2 className="h-5 w-5" />
+          </div>
         </div>
       </div>
 
-      <div className="bg-[var(--surface)] border border-[var(--line)] rounded-lg p-4 space-y-4">
-        <div className="flex flex-col md:flex-row gap-4">
+      <div className="premium-card space-y-4">
+        <div className="flex flex-col lg:flex-row gap-4">
           <div className="space-y-2 flex-1">
-            <span className="text-xs text-[var(--muted)] font-medium">Research Area</span>
-            <div className="flex flex-wrap gap-1">
-                  {categories.map((cat) => {
-                    const catColorVar = CATEGORY_COLOR_MAP[cat] || '--color-task-ltf';
-                    return (
-                      <button
-                        key={cat}
-                        onClick={() => setSelectedCategory(cat)}
-                        className={`px-2.5 py-1 text-[11px] font-medium rounded-md border transition-colors ${
-                          selectedCategory === cat
-                            ? 'text-white'
-                            : 'text-[var(--muted)] bg-[var(--line)]/50 border-[var(--line)] hover:text-[var(--text)]'
-                        }`}
-                        style={selectedCategory === cat ? {
-                          backgroundColor: `var(${catColorVar})`,
-                          borderColor: `var(${catColorVar})`
-                        } : undefined}
-                      >
-                        {CATEGORY_DISPLAY_NAMES[cat] || cat}
-                      </button>
-                    );
-                  })}
+            <span className="text-xs text-slate-900 font-semibold uppercase tracking-wider">Research Area</span>
+            <div className="flex flex-wrap gap-1.5">
+              {categories.map((cat) => {
+                const styles = CATEGORY_STYLE_MAP[cat] || CATEGORY_STYLE_MAP['Others'];
+                const isActive = selectedCategory === cat;
+                const isHovered = hoveredCategory === cat;
+
+                const buttonStyle: React.CSSProperties = {};
+                if (isActive) {
+                  buttonStyle.backgroundColor = styles.activeBg;
+                  buttonStyle.borderColor = styles.activeBg;
+                } else if (isHovered) {
+                  buttonStyle.backgroundColor = styles.hoverBg;
+                  buttonStyle.borderColor = styles.hoverBorder;
+                  buttonStyle.color = styles.hoverText;
+                }
+
+                return (
+                  <button
+                    key={cat}
+                    onClick={() => setSelectedCategory(cat)}
+                    onMouseEnter={() => setHoveredCategory(cat)}
+                    onMouseLeave={() => setHoveredCategory(null)}
+                    className={`px-3.5 py-1.5 text-[11px] font-bold rounded-full border transition-all duration-200 btn-interactive shadow-sm ${
+                      isActive
+                        ? 'text-white border-transparent'
+                        : 'text-slate-700 bg-white border-slate-200'
+                    }`}
+                    style={buttonStyle}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          <div className="space-y-2 md:w-48 shrink-0">
-            <span className="text-xs text-[var(--muted)] font-medium">Venue</span>
+          <div className="space-y-2 lg:w-48 shrink-0">
+            <span className="text-xs text-slate-900 font-semibold uppercase tracking-wider">Venue</span>
             <select
               value={selectedVenue}
               onChange={(e) => setSelectedVenue(e.target.value)}
-              className="block w-full rounded-md border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1.5 text-xs focus:border-[var(--accent)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] transition-colors"
+              className="block w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-black focus:border-[var(--accent)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] transition-all shadow-sm cursor-pointer"
             >
-              <option value="All">All Venues</option>
-              {venues.filter(v => v !== 'All').map((v) => (
-                <option key={v} value={v}>{v}</option>
-              ))}
-            </select>
+               <option value="All">All Venues</option>
+               {venues.filter(v => v !== 'All').map((v) => (
+                 <option key={v} value={v}>{v}</option>
+               ))}
+             </select>
           </div>
         </div>
       </div>
@@ -2388,77 +2474,81 @@ export default function ResearchPapers() {
           No papers match your search.
         </div>
       ) : (
-        <div className="bg-[var(--surface)] border border-[var(--line)] rounded-lg overflow-hidden animate-fade-in">
+        <div className="premium-card !p-0 overflow-hidden animate-fade-in">
           <div className="overflow-x-auto">
             <table className="min-w-full">
-              <thead className="bg-[var(--line)]/30 border-b border-[var(--line)]">
+              <thead className="bg-[#f8fafc] border-b border-[var(--line)]">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-[var(--muted)]">Paper</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-[var(--muted)] w-36">Venue</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-[var(--muted)] w-40">Links</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-700">Paper Title</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-700 w-36">Venue</th>
+                  <th className="px-4 py-3 text-right text-xs font-semibold text-slate-700 w-48">Links</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--line)]/60">
-                {filteredPapers.map((paper, idx) => (
-                  <tr key={idx} className="hover:bg-[var(--line)]/20 transition-colors" style={{ borderLeft: `3px solid var(${CATEGORY_COLOR_MAP[paper.category] || '--color-task-ltf'})` }}>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm font-medium leading-snug">
-                          {paper.title}
+              <tbody className="divide-y divide-[var(--line)]/60 bg-white">
+                {filteredPapers.map((paper, idx) => {
+                  const normalizedCat = getNormalizedCategory(paper);
+                  const catColorVar = CATEGORY_COLOR_MAP[normalizedCat] || '--color-task-ltf';
+                  return (
+                    <tr key={idx} className="hover:bg-slate-50/50 transition-colors" style={{ borderLeft: `4px solid var(${catColorVar})` }}>
+                      <td className="px-4 py-4.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-sm font-bold text-black leading-snug">
+                            {paper.title}
+                          </span>
+                          {paper.starred && (
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200 shadow-sm">
+                              Key Paper
+                            </span>
+                          )}
+                          <span className="text-[9px] font-bold px-2 py-0.5 rounded" style={{ backgroundColor: `color-mix(in srgb, var(${catColorVar}) 15%, transparent)`, color: `var(${catColorVar})` }}>
+                            {normalizedCat}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-4.5 whitespace-nowrap text-xs text-[var(--muted)]">
+                        <span className="inline-flex items-center rounded-md px-2 py-1 text-[10px] font-bold border" style={{ backgroundColor: `color-mix(in srgb, var(${catColorVar}) 10%, transparent)`, color: `var(${catColorVar})`, borderColor: `color-mix(in srgb, var(${catColorVar}) 20%, transparent)` }}>
+                          {paper.venue}
                         </span>
-                        {paper.starred && (
-                          <span className="text-[9px] font-medium px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-500 border border-amber-500/20">
-                            Key Paper
+                      </td>
+                      <td className="px-4 py-4.5 whitespace-nowrap text-right text-xs space-x-1.5">
+                        {paper.url ? (
+                          <a
+                            href={paper.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-[var(--accent)] hover:text-white hover:border-[var(--accent)] text-xs font-bold text-slate-800 transition-all btn-interactive shadow-sm hover:shadow"
+                          >
+                            <FileText className="h-3 w-3" />
+                            <span>Paper</span>
+                            <ExternalLink className="h-2.5 w-2.5 opacity-50" />
+                          </a>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-slate-50 text-slate-300 border border-slate-100 text-xs font-bold select-none">
+                            <FileText className="h-3 w-3" />
+                            <span>No PDF</span>
                           </span>
                         )}
-                        <span className="text-[9px] font-medium px-1.5 py-0.5 rounded" style={{ backgroundColor: `color-mix(in srgb, var(${CATEGORY_COLOR_MAP[paper.category] || '--color-task-ltf'}) 15%, transparent)`, color: `var(${CATEGORY_COLOR_MAP[paper.category] || '--color-task-ltf'})` }}>
-                          {CATEGORY_DISPLAY_NAMES[paper.category] || paper.category}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-xs text-[var(--muted)]">
-                      <span className="inline-flex items-center rounded px-2 py-0.5 text-[10px] font-medium" style={{ backgroundColor: `color-mix(in srgb, var(${CATEGORY_COLOR_MAP[paper.category] || '--color-task-ltf'}) 10%, transparent)`, color: `var(${CATEGORY_COLOR_MAP[paper.category] || '--color-task-ltf'})` }}>
-                        {paper.venue}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-right text-xs space-x-1.5">
-                      {paper.url ? (
-                        <a
-                          href={paper.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--line)]/50 hover:bg-[var(--accent)] hover:text-white border border-[var(--line)] transition-colors"
-                        >
-                          <FileText className="h-3 w-3" />
-                          <span>Paper</span>
-                          <ExternalLink className="h-2.5 w-2.5 opacity-50" />
-                        </a>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--line)]/30 text-[var(--muted)]/30 border border-[var(--line)]/50">
-                          <FileText className="h-3 w-3" />
-                          <span>No PDF</span>
-                        </span>
-                      )}
-                      {paper.code ? (
-                        <a
-                          href={paper.code}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--line)]/50 hover:bg-emerald-600 hover:text-white border border-[var(--line)] transition-colors"
-                        >
-                          <GitBranch className="h-3 w-3" />
-                          <span>Code</span>
-                          <ExternalLink className="h-2.5 w-2.5 opacity-50" />
-                        </a>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--line)]/30 text-[var(--muted)]/30 border border-[var(--line)]/50">
-                          <GitBranch className="h-3 w-3" />
-                          <span>No Code</span>
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                        {paper.code ? (
+                          <a
+                            href={paper.code}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-emerald-600 hover:text-white hover:border-emerald-600 text-xs font-bold text-slate-800 transition-all btn-interactive shadow-sm hover:shadow"
+                          >
+                            <GitBranch className="h-3 w-3" />
+                            <span>Code</span>
+                            <ExternalLink className="h-2.5 w-2.5 opacity-50" />
+                          </a>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-slate-50 text-slate-300 border border-slate-100 text-xs font-bold select-none">
+                            <GitBranch className="h-3 w-3" />
+                            <span>No Code</span>
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

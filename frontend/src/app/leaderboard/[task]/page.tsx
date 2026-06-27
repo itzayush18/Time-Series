@@ -152,11 +152,11 @@ export default function TaskDetails() {
         sortable: true,
         align: 'center',
         render: (item) => (
-          <span className={`inline-flex items-center justify-center h-6 w-6 rounded text-xs font-bold ${
-            item.rank === 1 ? 'bg-amber-500/15 text-amber-400' :
-            item.rank === 2 ? 'bg-slate-400/15 text-slate-300' :
-            item.rank === 3 ? 'bg-orange-600/15 text-orange-500' :
-            'bg-[var(--line)]/50 text-[var(--muted)]'
+          <span className={`inline-flex items-center justify-center h-6 w-6 rounded text-xs font-bold border ${
+            item.rank === 1 ? 'bg-amber-100 text-amber-900 border-amber-200' :
+            item.rank === 2 ? 'bg-slate-100 text-slate-900 border-slate-200' :
+            item.rank === 3 ? 'bg-orange-100 text-orange-950 border-orange-200' :
+            'bg-zinc-100 text-zinc-800 border-zinc-200'
           }`}>
             {item.rank}
           </span>
@@ -229,7 +229,7 @@ export default function TaskDetails() {
   return (
     <div className="space-y-8">
       <div className="space-y-4">
-        <Link href="/" className="inline-flex items-center gap-1 text-xs text-[var(--muted)] hover:text-[var(--text)] transition-colors">
+        <Link href="/" className="inline-flex items-center gap-1 text-xs text-[var(--muted)] hover:text-[var(--text)] transition-all btn-interactive">
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>Back to Dashboard</span>
         </Link>
@@ -252,14 +252,14 @@ export default function TaskDetails() {
               No active benchmark datasets found for this task.
             </div>
           ) : (
-            <div className="flex gap-1 bg-[var(--line)]/50 p-0.5 rounded-md border border-[var(--line)] w-fit flex-wrap">
+            <div className="flex gap-1.5 bg-zinc-100 p-1 rounded-lg border border-zinc-200 w-fit flex-wrap">
               {datasets.map((ds) => (
                 <button
                   key={ds}
                   onClick={() => setSelectedDataset(ds)}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                  className={`px-3.5 py-1.5 text-xs font-semibold rounded-md transition-all btn-interactive ${
                     selectedDataset === ds
-                      ? 'bg-[var(--surface)] text-[var(--text)] border border-[var(--line)]'
+                      ? 'bg-white text-black shadow-sm border border-zinc-200'
                       : 'text-[var(--muted)] hover:text-[var(--text)]'
                   }`}
                 >

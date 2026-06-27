@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { api, OverallLeaderboardEntry } from '@/services/api';
 import Table, { Column } from '@/components/Table';
-import { ModelComparisonBarChart } from '@/components/Charts';
+
 import { AlertCircle, TrendingUp } from 'lucide-react';
 
 export default function OverallLeaderboard() {
@@ -35,11 +35,11 @@ export default function OverallLeaderboard() {
       sortable: true,
       align: 'center',
       render: (item) => (
-        <span className={`inline-flex items-center justify-center h-7 w-7 rounded-md text-xs font-bold ${
-          item.rank === 1 ? 'bg-amber-500/15 text-amber-400' :
-          item.rank === 2 ? 'bg-slate-400/15 text-slate-300' :
-          item.rank === 3 ? 'bg-orange-600/15 text-orange-500' :
-          'bg-[var(--line)]/50 text-[var(--muted)]'
+        <span className={`inline-flex items-center justify-center h-7 w-7 rounded-md text-xs font-bold border ${
+          item.rank === 1 ? 'bg-amber-100 text-amber-900 border-amber-200' :
+          item.rank === 2 ? 'bg-slate-100 text-slate-900 border-slate-200' :
+          item.rank === 3 ? 'bg-orange-100 text-orange-950 border-orange-200' :
+          'bg-zinc-100 text-zinc-800 border-zinc-200'
         }`}>
           {item.rank}
         </span>
@@ -98,12 +98,7 @@ export default function OverallLeaderboard() {
     }
   ];
 
-  const barChartData = React.useMemo(() => {
-    return data.map((item) => ({
-      model: item.model_name,
-      score: item.overall_score
-    }));
-  }, [data]);
+
 
   if (error) {
     return (
@@ -133,15 +128,7 @@ export default function OverallLeaderboard() {
         </p>
       </div>
 
-      {!loading && barChartData.length > 0 && (
-        <div className="bg-[var(--surface)] border border-[var(--line)] rounded-lg p-5">
-          <h3 className="text-sm font-bold mb-1">Score Comparison</h3>
-          <p className="text-xs text-[var(--muted)] mb-4">
-            Normalized benchmark index across models.
-          </p>
-          <ModelComparisonBarChart data={barChartData} />
-        </div>
-      )}
+
 
       <div>
         <h3 className="text-sm font-bold mb-3">Rankings</h3>

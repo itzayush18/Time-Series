@@ -128,7 +128,7 @@ export default function Table<T extends Record<string, any>>({
             </div>
             <input
               type="text"
-              className="block w-full rounded-md border border-[var(--line)] bg-[var(--bg)] py-1.5 pl-9 pr-3 text-xs placeholder-[var(--muted)] focus:border-[var(--accent)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] transition-colors"
+              className="block w-full rounded-md border border-[var(--line)] bg-[var(--surface)] py-1.5 pl-9 pr-3 text-xs placeholder-[var(--muted)] text-[var(--text)] focus:border-[var(--accent)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] transition-all"
               placeholder={searchPlaceholder}
               value={searchQuery}
               onChange={(e) => {
@@ -142,7 +142,7 @@ export default function Table<T extends Record<string, any>>({
         <button
           onClick={handleExportCSV}
           disabled={loading || sortedData.length === 0}
-          className="flex items-center gap-1.5 rounded-md border border-[var(--line)] bg-[var(--bg)] hover:bg-[var(--surface)] px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none self-end sm:self-auto"
+          className="flex items-center gap-1.5 rounded-md border border-[var(--accent)] text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white px-3.5 py-1.5 text-xs font-bold transition-all btn-interactive shadow-sm hover:shadow disabled:opacity-50 disabled:pointer-events-none self-end sm:self-auto"
         >
           <Download className="h-3.5 w-3.5" />
           <span>Export CSV</span>
@@ -152,7 +152,7 @@ export default function Table<T extends Record<string, any>>({
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-[var(--line)] bg-[var(--line)]/30">
+            <tr className="border-b border-[var(--line)] bg-[var(--bg)]">
               {columns.map((col) => (
                 <th
                   key={col.key}
@@ -234,17 +234,17 @@ export default function Table<T extends Record<string, any>>({
             <button
               onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
               disabled={currentPage === 1}
-              className="flex items-center justify-center h-7 w-7 rounded border border-[var(--line)] bg-[var(--bg)] hover:bg-[var(--line)]/50 disabled:opacity-30 transition-colors"
+              className="flex items-center justify-center h-7 w-7 rounded border border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--accent)] hover:text-white hover:border-[var(--accent)] disabled:opacity-30 transition-all btn-interactive"
             >
               <ChevronLeft className="h-3 w-3" />
             </button>
-            <span className="flex items-center px-2 font-medium">
+            <span className="flex items-center px-2 font-semibold">
               {currentPage} / {totalPages}
             </span>
             <button
               onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
               disabled={currentPage === totalPages}
-              className="flex items-center justify-center h-7 w-7 rounded border border-[var(--line)] bg-[var(--bg)] hover:bg-[var(--line)]/50 disabled:opacity-30 transition-colors"
+              className="flex items-center justify-center h-7 w-7 rounded border border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--accent)] hover:text-white hover:border-[var(--accent)] disabled:opacity-30 transition-all btn-interactive"
             >
               <ChevronRight className="h-3 w-3" />
             </button>
