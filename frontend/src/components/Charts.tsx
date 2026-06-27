@@ -38,9 +38,9 @@ export function ModelComparisonBarChart({ data }: { data: { model: string; score
     <div className="h-72 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 20, right: 20, left: 10, bottom: 5 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#27272a" opacity={0.5} />
-           <XAxis dataKey="model" stroke="#a1a1aa" fontSize={12} />
-           <YAxis stroke="#a1a1aa" fontSize={12} domain={[0, 100]} />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" opacity={0.5} />
+           <XAxis dataKey="model" stroke="var(--muted)" fontSize={12} />
+           <YAxis stroke="var(--muted)" fontSize={12} domain={[0, 100]} />
           <Tooltip contentStyle={tooltipStyle} />
           <Bar dataKey="score" fill="#3b82f6" radius={[3, 3, 0, 0]}>
             {data.map((entry, index) => (
@@ -99,9 +99,9 @@ export function MetricComparisonRadarChart({
     <div className="h-72 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <RadarChart cx="50%" cy="50%" outerRadius="70%" data={data}>
-          <PolarGrid stroke="#27272a" opacity={0.5} />
-           <PolarAngleAxis dataKey="task" stroke="#a1a1aa" fontSize={11} />
-           <PolarRadiusAxis angle={30} domain={[0, 100]} stroke="#a1a1aa" fontSize={10} />
+          <PolarGrid stroke="var(--line)" opacity={0.5} />
+           <PolarAngleAxis dataKey="task" stroke="var(--muted)" fontSize={11} />
+           <PolarRadiusAxis angle={30} domain={[0, 100]} stroke="var(--muted)" fontSize={10} />
           {models.map((model, index) => (
             <Radar
               key={model}
@@ -131,9 +131,9 @@ export function LeaderboardTrendLineChart({
     <div className="h-72 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 20, right: 20, left: 10, bottom: 5 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#27272a" opacity={0.5} />
-           <XAxis dataKey="date" stroke="#a1a1aa" fontSize={12} />
-           <YAxis stroke="#a1a1aa" fontSize={12} />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" opacity={0.5} />
+           <XAxis dataKey="date" stroke="var(--muted)" fontSize={12} />
+           <YAxis stroke="var(--muted)" fontSize={12} />
           <Tooltip contentStyle={tooltipStyle} />
           <Legend formatter={(value) => <span className="text-xs" style={{ color: 'var(--text)' }}>{value}</span>} />
            {models.map((model, index) => (
@@ -179,9 +179,9 @@ export function OverallScoreDistributionHistogram({ scores }: { scores: number[]
     <div className="h-72 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={binsData} margin={{ top: 20, right: 20, left: 10, bottom: 5 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#27272a" opacity={0.5} />
-           <XAxis dataKey="range" stroke="#a1a1aa" fontSize={12} />
-           <YAxis stroke="#a1a1aa" fontSize={12} allowDecimals={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" opacity={0.5} />
+           <XAxis dataKey="range" stroke="var(--muted)" fontSize={12} />
+           <YAxis stroke="var(--muted)" fontSize={12} allowDecimals={false} />
           <Tooltip contentStyle={tooltipStyle} />
           <Bar dataKey="count" fill="#60a5fa" radius={[3, 3, 0, 0]} />
         </BarChart>
@@ -227,7 +227,7 @@ export function DatasetPerformanceHeatmap({
                       key={dataset}
                       className="flex items-center justify-center rounded font-medium text-[10px] border"
                       style={{
-                        backgroundColor: hasVal ? `rgba(96, 165, 250, ${opacity})` : 'rgba(39, 39, 42, 0.2)',
+                        backgroundColor: hasVal ? `rgba(96, 165, 250, ${opacity})` : 'rgba(113, 113, 122, 0.1)',
                         borderColor: hasVal ? `rgba(96, 165, 250, ${opacity + 0.1})` : 'var(--line)',
                         color: hasVal && opacity > 0.5 ? '#ffffff' : 'var(--text)'
                       }}

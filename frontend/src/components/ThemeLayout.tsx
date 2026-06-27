@@ -7,8 +7,6 @@ import {
   LayoutDashboard,
   TrendingUp,
   BookOpen,
-  Sun,
-  Moon,
   Menu,
   X,
   ChevronRight,
@@ -27,7 +25,6 @@ interface SidebarItem {
 
 export default function ThemeLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
 
@@ -47,28 +44,6 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
   const expandSidebar = () => {
     setIsCollapsed(false);
     localStorage.setItem('sidebar-collapsed', 'false');
-  };
-
-  useEffect(() => {
-    const savedTheme = localStorage.getItem('theme') as 'dark' | 'light' | null;
-    const initialTheme = savedTheme || 'dark';
-    setTheme(initialTheme);
-    if (initialTheme === 'light') {
-      document.documentElement.classList.add('light');
-    } else {
-      document.documentElement.classList.remove('light');
-    }
-  }, []);
-
-  const toggleTheme = () => {
-    const newTheme = theme === 'dark' ? 'light' : 'dark';
-    setTheme(newTheme);
-    localStorage.setItem('theme', newTheme);
-    if (newTheme === 'light') {
-      document.documentElement.classList.add('light');
-    } else {
-      document.documentElement.classList.remove('light');
-    }
   };
 
   const menuItems: SidebarItem[] = [
@@ -232,15 +207,6 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={toggleTheme}
-              className="rounded-md p-1.5 text-[var(--muted)] hover:bg-[var(--line)]/50 transition-colors border border-[var(--line)]"
-              aria-label="Toggle Theme"
-            >
-              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
-          </div>
         </header>
 
         <main className="flex-1 overflow-y-auto px-4 py-6 md:px-8 bg-[var(--bg)]">

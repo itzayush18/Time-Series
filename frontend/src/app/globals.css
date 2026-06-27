@@ -2,16 +2,6 @@
 @import "katex/dist/katex.min.css";
 
 :root {
-  --bg: #09090b;
-  --surface: #18181b;
-  --text: #fafafa;
-  --accent: #3b82f6;
-  --muted: #a1a1aa;
-  --line: #27272a;
-  --destructive: #ef4444;
-}
-
-.light {
   --bg: #fafafa;
   --surface: #ffffff;
   --text: #18181b;

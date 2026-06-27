@@ -3,10 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { api, TaskSummary, OverallLeaderboardEntry } from '@/services/api';
-import {
-  TaskDistributionPieChart,
-  OverallScoreDistributionHistogram
-} from '@/components/Charts';
+
 import {
   TrendingUp,
   Database,
@@ -79,16 +76,7 @@ export default function Dashboard() {
     loadDashboardData();
   }, []);
 
-  const pieChartData = React.useMemo(() => {
-    return tasks.map((t) => ({
-      name: TASK_DISPLAY_NAMES[t.task_name] || t.task_name,
-      value: t.model_count + t.dataset_count || 1
-    }));
-  }, [tasks]);
 
-  const scoresData = React.useMemo(() => {
-    return leaderboard.map((l) => l.overall_score);
-  }, [leaderboard]);
 
   if (loading) {
     return (
@@ -232,29 +220,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
-        <div className="bg-[var(--surface)] border border-[var(--line)] rounded-lg p-5 outline-none">
-          <h3 className="text-sm font-bold mb-1">Benchmark Task Share</h3>
-          <p className="text-xs text-[var(--muted)] mb-4">
-            Model and dataset distribution across evaluation tasks.
-          </p>
-          <TaskDistributionPieChart data={pieChartData} />
-        </div>
 
-        <div className="bg-[var(--surface)] border border-[var(--line)] rounded-lg p-5 outline-none">
-          <h3 className="text-sm font-bold mb-1">Overall Score Distribution</h3>
-          <p className="text-xs text-[var(--muted)] mb-4">
-            Spread of aggregated scores across evaluated models.
-          </p>
-          {scoresData.length > 0 ? (
-            <OverallScoreDistributionHistogram scores={scoresData} />
-          ) : (
-            <div className="h-80 flex items-center justify-center text-sm text-[var(--muted)]">
-              No scoring data available
-            </div>
-          )}
-        </div>
-      </div>
     </div>
   );
 }
