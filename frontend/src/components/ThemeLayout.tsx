@@ -26,6 +26,8 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [guideExpanded, setGuideExpanded] = useState(true);
+  const [tasksExpanded, setTasksExpanded] = useState(true);
 
   useEffect(() => {
     const saved = localStorage.getItem('sidebar-collapsed');
@@ -33,6 +35,16 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
       setIsCollapsed(true);
     }
   }, []);
+
+  // Auto-expand sections on route change
+  useEffect(() => {
+    if (pathname.startsWith('/guide')) {
+      setGuideExpanded(true);
+    }
+    if (pathname.startsWith('/leaderboard/') && pathname !== '/leaderboard') {
+      setTasksExpanded(true);
+    }
+  }, [pathname]);
 
   const toggleSidebar = () => {
     const nextVal = !isCollapsed;
@@ -47,7 +59,19 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
 
   const menuItems: SidebarItem[] = [
     { name: 'Dashboard', href: '/', icon: LayoutDashboard },
-    { name: 'Time Series Guide', href: '/guide', icon: Compass },
+    {
+      name: 'Time Series Guide',
+      href: '#guide',
+      icon: Compass,
+      subItems: [
+        { name: 'Introduction', href: '/guide/introduction' },
+        { name: 'Long-Term Forecasting', href: '/guide/long-term-forecasting' },
+        { name: 'Short-Term Forecasting', href: '/guide/short-term-forecasting' },
+        { name: 'Imputation', href: '/guide/imputation' },
+        { name: 'Classification', href: '/guide/classification' },
+        { name: 'Anomaly Detection', href: '/guide/anomaly-detection' }
+      ]
+    },
     { name: 'Overall Leaderboard', href: '/leaderboard', icon: TrendingUp },
     {
       name: 'Benchmark Tasks',
@@ -61,7 +85,6 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
         { name: 'Anomaly Detection', href: '/leaderboard/anomaly_detection' }
       ]
     },
-
     { name: 'Research Papers', href: '/papers', icon: FileText }
   ];
 
@@ -69,6 +92,9 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
     if (href === '/') return pathname === '/';
     if (href === '#tasks') {
       return pathname.startsWith('/leaderboard/') && pathname !== '/leaderboard';
+    }
+    if (href === '#guide') {
+      return pathname.startsWith('/guide');
     }
     return pathname === href || pathname.startsWith(href + '/');
   };
@@ -86,7 +112,7 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
           </div>
           {!isCollapsed && (
             <div className="transition-opacity duration-200">
-              <h1 className="font-extrabold text-sm leading-none tracking-tight text-white">
+              <h1 className="font-extrabold text-sm leading-none tracking-tight text-white" style={{ color: '#ffffff' }}>
                 Time Series
               </h1>
               <span className="text-[10px] font-bold text-amber-400 tracking-wider uppercase block mt-0.5">
@@ -119,31 +145,46 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
                   </button>
                 );
               }
+              const isExpanded = item.href === '#guide' ? guideExpanded : tasksExpanded;
+              const toggleExpanded = () => {
+                if (item.href === '#guide') setGuideExpanded(!guideExpanded);
+                if (item.href === '#tasks') setTasksExpanded(!tasksExpanded);
+              };
+
               return (
                 <div key={item.name} className="space-y-1 pt-1">
-                  <div className="flex items-center gap-2 px-3 py-1.5 text-xs font-bold text-amber-400 uppercase tracking-wider select-none">
-                    <Icon className="h-3.5 w-3.5 flex-shrink-0 text-amber-400" />
-                    <span>{item.name}</span>
-                  </div>
-                  <div className="ml-5 space-y-0.5 border-l border-slate-800 pl-2">
-                    {item.subItems.map((sub) => {
-                      const subActive = pathname === sub.href;
-                      return (
-                        <Link
-                          key={sub.name}
-                          href={sub.href}
-                          onClick={handleLinkClick}
-                          className={`group flex items-center rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
-                            subActive
-                              ? 'bg-blue-950/50 text-[#38bdf8] font-bold border-l-2 border-[#0ea5e9] pl-2'
-                              : 'text-slate-400 hover:bg-slate-800/25 hover:text-white hover:translate-x-0.5'
-                          }`}
-                        >
-                          <span>{sub.name}</span>
-                        </Link>
-                      );
-                    })}
-                  </div>
+                  <button
+                    onClick={toggleExpanded}
+                    type="button"
+                    className="w-full flex items-center justify-between px-3 py-1.5 text-xs font-bold text-amber-400 hover:text-white uppercase tracking-wider select-none cursor-pointer transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Icon className="h-3.5 w-3.5 flex-shrink-0 text-amber-400" />
+                      <span>{item.name}</span>
+                    </div>
+                    <ChevronRight className={`h-3.5 w-3.5 text-slate-500 transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`} />
+                  </button>
+                  {isExpanded && (
+                    <div className="ml-5 space-y-0.5 border-l border-slate-800 pl-2">
+                      {item.subItems.map((sub) => {
+                        const subActive = pathname === sub.href;
+                        return (
+                          <Link
+                            key={sub.name}
+                            href={sub.href}
+                            onClick={handleLinkClick}
+                            className={`group flex items-center rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
+                              subActive
+                                ? 'bg-blue-950/50 text-[#38bdf8] font-bold border-l-2 border-[#0ea5e9] pl-2'
+                                : 'text-slate-400 hover:bg-slate-800/25 hover:text-white hover:translate-x-0.5'
+                            }`}
+                          >
+                            <span>{sub.name}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               );
             }
