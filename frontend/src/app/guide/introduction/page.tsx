@@ -288,9 +288,6 @@ export default function GuidePage() {
 
 <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">4.2 Moving Average for Trend Estimation</h3>
 
-<p className="text-sm text-slate-600 leading-relaxed mb-4">The simplest mathematical tool for estimating the trend is the <strong className="font-extrabold text-slate-900">centered moving average (CMA)</strong>:</p>
-
-<div className="my-6 py-5 px-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center overflow-x-auto min-h-[4rem] text-sm select-all shadow-inner text-slate-800" dangerouslySetInnerHTML={{ __html: `<span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>T</mi><mo stretchy="false">(</mo><mi>t</).mopen>=</mo><mfrac><mn>1</mn><mi>m</mi></mfrac><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mo>−</mo><mfrac><mrow><mi>m</mi><mo>−</mo><mn>1</mn></mrow><mn>2</mn></mfrac></mrow><mfrac><mrow><mi>m</mi><mo>−</mo><mn>1</mn></mrow><mn>2</mn></mfrac></munderover><mi>Y</mi><mo stretchy="false">(</mo><mi>t</<td>+</td><mi>k</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">T(t) = \\frac{1}{m} \\sum_{k=-\\frac{m-1}{2}}^{\\frac{m-1}{2}} Y(t+k)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mopen">(</span><span class="mord mathnormal">t</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:3.7407em;vertical-align:-1.6478em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">m</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:2.0928em;"><span style="top:-1.743em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span><span class="mrel mtight">=</span><span class="mord mtight">−</span><span class="mord mtight"><span class="mopen nulldelimiter sizing reset-size3 size6"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8443em;"><span style="top:-2.656em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord mtight">2</span></span></span></span><span style="top:-3.2255em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line mtight" style="border-bottom-width:0.049em;"></span></span><span style="top:-3.384em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">m</span><span class="mbin mtight">−</span><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.344em;"><span></span></span></span></span></span><span class="mclose nulldelimiter sizing reset-size3 size6"></span></span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span><span style="top:-4.4518em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mopen nulldelimiter sizing reset-size3 size6"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8443em;"><span style="top:-2.656em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord mtight">2</span></span></span></span><span style="top:-3.2255em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line mtight" style="border-bottom-width:0.049em;"></span></span><span style="top:-3.384em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">m</span><span class="mbin mtight">−</span><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.344em;"><span></span></span></span></span></span><span class="mclose nulldelimiter sizing reset-size3 size6"></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.6478em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">Y</span><span class="mopen">(</span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mclose">)</span></span></span></span></span>` }} />
 
 <p className="text-sm text-slate-600 leading-relaxed mb-4"><strong className="font-extrabold text-slate-900">Variable Definitions:</strong></p>
 
@@ -415,28 +412,28 @@ Urban traffic volume has strong daily and weekly <strong className="font-extrabo
 
 <h2 className="text-2xl font-black mb-4 mt-10 text-slate-800 tracking-tight flex items-center gap-2 border-b border-slate-200 pb-2">8. Common Mistakes</h2>
 
-<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">❌ Mistake 1: Confusing Seasonality and Cyclical Variation</h3>
+<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Mistake 1: Confusing Seasonality and Cyclical Variation</h3>
 This is the most common beginner error. Seasonal patterns have a <strong className="font-extrabold text-slate-900">fixed, known period</strong> (e.g., 12 months, 7 days). Cyclical patterns are <strong className="font-extrabold text-slate-900">irregular</strong> in their timing and length. Treating a multi-year economic cycle as a seasonal pattern will produce very poor models.
 
-<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">❌ Mistake 2: Assuming Additive When Multiplicative Is Correct</h3>
+<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Mistake 2: Assuming Additive When Multiplicative Is Correct</h3>
 If the amplitude of seasonal swings is growing over time (as the series grows), an additive model will underfit the peaks and overfit the troughs. Always visually inspect whether the swings grow proportionally with the series level.
 
-<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">❌ Mistake 3: Ignoring the Trend Before Modeling</h3>
+<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Mistake 3: Ignoring the Trend Before Modeling</h3>
 Many classical models (like ARIMA with d=0 or standard regression) assume <strong className="font-extrabold text-slate-900">stationarity</strong> — they assume the mean of the series does not drift over time. Applying these models to a series with a strong trend without removing the trend first will produce unreliable predictions.
 
-<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">❌ Mistake 4: Treating Residuals as Unimportant</h3>
+<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Mistake 4: Treating Residuals as Unimportant</h3>
 The residuals are not "leftovers" to be discarded. They are <strong className="font-extrabold text-slate-900">diagnostic tools</strong>. If your residuals are not white noise (i.e., they still have structure or patterns), your model has missed something. Always plot and test your residuals.
 
-<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">❌ Mistake 5: Fixing the Seasonal Period Without Verifying It</h3>
+<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Mistake 5: Fixing the Seasonal Period Without Verifying It</h3>
 Just because data is monthly does not mean the seasonal period is 12. Some monthly series have no seasonality, while others have multiple overlapping seasonal periods. Always verify the seasonal period using autocorrelation plots or domain knowledge before setting it in your model.
 
-<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">❌ Mistake 6: Using Too Short a Time Series to Detect Cycles</h3>
+<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Mistake 6: Using Too Short a Time Series to Detect Cycles</h3>
 To reliably identify a cyclical pattern, you typically need <strong className="font-extrabold text-slate-900">at least 2–3 complete cycles</strong> of data. Trying to identify a 5-year business cycle with only 4 years of data is unreliable. Trend and seasonality can be identified with less data, but cycles require long histories.
 
-<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">❌ Mistake 7: Thinking Decomposition = Forecasting</h3>
+<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Mistake 7: Thinking Decomposition = Forecasting</h3>
 Decomposition is an <strong className="font-extrabold text-slate-900">analytical and diagnostic</strong> step, not a forecasting method by itself. Decomposing a series helps you understand it, but you still need a separate forecasting model for each component (or for the whole series) to produce predictions.
 
-<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">❌ Mistake 8: Assuming Trend and Seasonality Are Stable</h3>
+<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Mistake 8: Assuming Trend and Seasonality Are Stable</h3>
 Both the trend and the seasonal pattern can change over time. A product's seasonal sales pattern may shift as consumer behavior evolves. A model trained on old seasonal patterns may perform poorly if seasonality has drifted. This is why modern methods like <strong className="font-extrabold text-slate-900">STL (Seasonal-Trend decomposition using LOESS)</strong> allow for time-varying components.
 
 <hr className="border-slate-200 my-8" />
@@ -465,86 +462,8 @@ Both the trend and the seasonal pattern can change over time. A product's season
 
 <hr className="border-slate-200 my-8" />
 
-<h2 className="text-2xl font-black mb-4 mt-10 text-slate-800 tracking-tight flex items-center gap-2 border-b border-slate-200 pb-2">10. Recommended Research Papers</h2>
 
-<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Paper 1</h3>
-<strong className="font-extrabold text-slate-900">Title</strong>: Autoformer: Decomposition Transformers with Auto-Correlation for Long-Term Series Forecasting
-<strong className="font-extrabold text-slate-900">Authors</strong>: Haixu Wu, Jiehui Xu, Jianmin Wang, Mingsheng Long
-<strong className="font-extrabold text-slate-900">Year</strong>: 2021
-<strong className="font-extrabold text-slate-900">Venue</strong>: NeurIPS 2021
-<strong className="font-extrabold text-slate-900">Why Important</strong>: Introduced decomposition as a first-class architectural principle inside a deep learning model, replacing the traditional Transformer attention mechanism with an Auto-Correlation mechanism and an explicit series decomposition block.
-<strong className="font-extrabold text-slate-900">Key Contribution</strong>: Series decomposition blocks are placed at every layer of the encoder-decoder Transformer, progressively separating trend and seasonal components during learning rather than as a pre-processing step.
-<strong className="font-extrabold text-slate-900">Link</strong>: https://arxiv.org/abs/2106.13008
-
-<hr className="border-slate-200 my-8" />
-
-<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Paper 2</h3>
-<strong className="font-extrabold text-slate-900">Title</strong>: FEDformer: Frequency Enhanced Decomposed Transformer for Long-term Series Forecasting
-<strong className="font-extrabold text-slate-900">Authors</strong>: Tian Zhou, Ziqing Ma, Qingsong Wen, Xue Wang, Liang Sun, Rong Jin
-<strong className="font-extrabold text-slate-900">Year</strong>: 2022
-<strong className="font-extrabold text-slate-900">Venue</strong>: ICML 2022
-<strong className="font-extrabold text-slate-900">Why Important</strong>: Combined series decomposition with frequency-domain (Fourier and Wavelet) processing, achieving better long-horizon forecasting by processing seasonal components in the frequency domain.
-<strong className="font-extrabold text-slate-900">Key Contribution</strong>: Decomposition-based architecture that operates on the frequency representation of the seasonal sub-series, enabling global view of temporal patterns.
-<strong className="font-extrabold text-slate-900">Link</strong>: https://arxiv.org/abs/2201.12740
-
-<hr className="border-slate-200 my-8" />
-
-<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Paper 3</h3>
-<strong className="font-extrabold text-slate-900">Title</strong>: Are Transformers Effective for Time Series Forecasting? (DLinear)
-<strong className="font-extrabold text-slate-900">Authors</strong>: Ailing Zeng, Muxi Chen, Lei Zhang, Qiang Xu
-<strong className="font-extrabold text-slate-900">Year</strong>: 2023
-<strong className="font-extrabold text-slate-900">Venue</strong>: AAAI 2023
-<strong className="font-extrabold text-slate-900">Why Important</strong>: Challenged the necessity of complex Transformer architectures by showing that a simple linear model applied to decomposed components (DLinear) could match or outperform Transformer-based models on standard benchmarks.
-<strong className="font-extrabold text-slate-900">Key Contribution</strong>: DLinear — a simple, parameter-efficient model using a single linear layer on the trend component and another on the de-trended (seasonal) component.
-<strong className="font-extrabold text-slate-900">Link</strong>: https://arxiv.org/abs/2205.13504
-
-<hr className="border-slate-200 my-8" />
-
-<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Paper 4</h3>
-<strong className="font-extrabold text-slate-900">Title</strong>: TimesNet: Temporal 2D-Variation Modeling for General Time Series Analysis
-<strong className="font-extrabold text-slate-900">Authors</strong>: Haixu Wu, Tengge Hu, Yong Liu, Hang Zhou, Jianmin Wang, Mingsheng Long
-<strong className="font-extrabold text-slate-900">Year</strong>: 2023
-<strong className="font-extrabold text-slate-900">Venue</strong>: ICLR 2023
-<strong className="font-extrabold text-slate-900">Why Important</strong>: Proposed transforming 1D time series into 2D space based on multiple detected periodicities, enabling CNNs to simultaneously capture intraperiod (seasonal) and interperiod (trend-like) variations.
-<strong className="font-extrabold text-slate-900">Key Contribution</strong>: Period detection via Fast Fourier Transform (FFT) to identify dominant seasonal periods, followed by 2D temporal modeling.
-<strong className="font-extrabold text-slate-900">Link</strong>: https://arxiv.org/abs/2210.02186
-
-<hr className="border-slate-200 my-8" />
-
-<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Paper 5</h3>
-<strong className="font-extrabold text-slate-900">Title</strong>: STL: A Seasonal-Trend Decomposition Procedure Based on Loess
-<strong className="font-extrabold text-slate-900">Authors</strong>: Robert B. Cleveland, William S. Cleveland, Jean E. McRae, Irma Terpenning
-<strong className="font-extrabold text-slate-900">Year</strong>: 1990
-<strong className="font-extrabold text-slate-900">Venue</strong>: Journal of Official Statistics (Vol. 6, No. 1)
-<strong className="font-extrabold text-slate-900">Why Important</strong>: The foundational paper for STL decomposition — the most widely used classical decomposition method in practice. STL remains a competitive baseline for modern time series models.
-<strong className="font-extrabold text-slate-900">Key Contribution</strong>: A robust, flexible decomposition method using locally weighted regression (LOESS), capable of handling changing seasonality and resistant to outliers.
-<strong className="font-extrabold text-slate-900">Link</strong>: https://www.scb.se/contentassets/ca21efb41fee47d293bbee5bf7be7fb3/stl-a-seasonal-trend-decomposition-procedure-based-on-loess.pdf
-
-<hr className="border-slate-200 my-8" />
-
-<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Paper 6</h3>
-<strong className="font-extrabold text-slate-900">Title</strong>: N-BEATS: Neural Basis Expansion Analysis for Interpretable Time Series Forecasting
-<strong className="font-extrabold text-slate-900">Authors</strong>: Boris N. Oreshkin, Dmitri Carpov, Nicolas Chapados, Yoshua Bengio
-<strong className="font-extrabold text-slate-900">Year</strong>: 2020
-<strong className="font-extrabold text-slate-900">Venue</strong>: ICLR 2020
-<strong className="font-extrabold text-slate-900">Why Important</strong>: Introduced interpretable deep learning blocks for time series that learn to separate trend and seasonality via neural basis expansions, blending classical decomposition ideas with deep learning.
-<strong className="font-extrabold text-slate-900">Key Contribution</strong>: Doubly residual stacking architecture with trend and seasonality stacks, achieving state-of-the-art on the M4 competition dataset.
-<strong className="font-extrabold text-slate-900">Link</strong>: https://arxiv.org/abs/1905.10437
-
-<hr className="border-slate-200 my-8" />
-
-<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Paper 7</h3>
-<strong className="font-extrabold text-slate-900">Title</strong>: Chronos: Learning the Language of Time Series
-<strong className="font-extrabold text-slate-900">Authors</strong>: Abdul Fatir Ansari, Lorenzo Stella, Caner Turkmen, et al. (Amazon Science)
-<strong className="font-extrabold text-slate-900">Year</strong>: 2024
-<strong className="font-extrabold text-slate-900">Venue</strong>: arXiv preprint / TMLR (under review at time of writing)
-<strong className="font-extrabold text-slate-900">Why Important</strong>: Pre-trained language model approach to time series forecasting that implicitly learns decomposition-like representations across a large corpus of diverse series without explicit decomposition.
-<strong className="font-extrabold text-slate-900">Key Contribution</strong>: Tokenization of time series values and pre-training on a massive, heterogeneous collection of real and synthetic series.
-<strong className="font-extrabold text-slate-900">Link</strong>: https://arxiv.org/abs/2403.07815
-
-<hr className="border-slate-200 my-8" />
-
-<h2 className="text-2xl font-black mb-4 mt-10 text-slate-800 tracking-tight flex items-center gap-2 border-b border-slate-200 pb-2">11. References</h2>
+<h2 className="text-2xl font-black mb-4 mt-10 text-slate-800 tracking-tight flex items-center gap-2 border-b border-slate-200 pb-2">10.References</h2>
 <ol className="my-4 space-y-1"><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm">Cleveland, R. B., Cleveland, W. S., McRae, J. E., & Terpenning, I. (1990). STL: A Seasonal-Trend Decomposition Procedure Based on Loess. <em className="italic text-slate-800">Journal of Official Statistics</em>, 6(1), 3–73.</li><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm">Hyndman, R. J., & Athanasopoulos, G. (2021). <em className="italic text-slate-800">Forecasting: Principles and Practice</em> (3rd ed.). OTexts. https://otexts.com/fpp3/</li><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm">Hamilton, J. D. (1994). <em className="italic text-slate-800">Time Series Analysis</em>. Princeton University Press.</li><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm">Box, G. E. P., Jenkins, G. M., Reinsel, G. C., & Ljung, G. M. (2015). <em className="italic text-slate-800">Time Series Analysis: Forecasting and Control</em> (5th ed.). Wiley.</li><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm">Wu, H., Xu, J., Wang, J., & Long, M. (2021). Autoformer: Decomposition Transformers with Auto-Correlation for Long-Term Series Forecasting. <em className="italic text-slate-800">Advances in Neural Information Processing Systems (NeurIPS 2021)</em>. https://arxiv.org/abs/2106.13008</li><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm">Zhou, T., Ma, Z., Wen, Q., Wang, X., Sun, L., & Jin, R. (2022). FEDformer: Frequency Enhanced Decomposed Transformer for Long-term Series Forecasting. <em className="italic text-slate-800">Proceedings of the 39th International Conference on Machine Learning (ICML 2022)</em>. https://arxiv.org/abs/2201.12740</li><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm">Zeng, A., Chen, M., Zhang, L., & Xu, Q. (2023). Are Transformers Effective for Time Series Forecasting? <em className="italic text-slate-800">Proceedings of the AAAI Conference on Artificial Intelligence (AAAI 2023)</em>. https://arxiv.org/abs/2205.13504</li><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm">Wu, H., Hu, T., Liu, Y., Zhou, H., Wang, J., & Long, M. (2023). TimesNet: Temporal 2D-Variation Modeling for General Time Series Analysis. <em className="italic text-slate-800">International Conference on Learning Representations (ICLR 2023)</em>. https://arxiv.org/abs/2210.02186</li><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm">Oreshkin, B. N., Carpov, D., Chapados, N., & Bengio, Y. (2020). N-BEATS: Neural Basis Expansion Analysis for Interpretable Time Series Forecasting. <em className="italic text-slate-800">International Conference on Learning Representations (ICLR 2020)</em>. https://arxiv.org/abs/1905.10437</li><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm">Ansari, A. F., Stella, L., Turkmen, C., et al. (2024). Chronos: Learning the Language of Time Series. <em className="italic text-slate-800">arXiv preprint</em>. https://arxiv.org/abs/2403.07815</li><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm">Makridakis, S., Spiliotis, E., & Assimakopoulos, V. (2018). The M4 Competition: Results, Findings, Conclusion and Way Forward. <em className="italic text-slate-800">International Journal of Forecasting</em>, 34(4), 802–808. https://doi.org/10.1016/j.ijforecast.2018.06.001</li><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm">U.S. Census Bureau. (2017). <em className="italic text-slate-800">X-13ARIMA-SEATS Reference Manual</em>. U.S. Department of Commerce. https://www.census.gov/data/software/x13as.html</li></ol>
 
 <hr className="border-slate-200 my-8" />

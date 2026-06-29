@@ -446,28 +446,28 @@ export default function GuidePage() {
 
           <h2 className="text-2xl font-black mb-4 mt-10 text-slate-800 tracking-tight flex items-center gap-2 border-b border-slate-200 pb-2">8. Common Mistakes</h2>
 
-          <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">❌ Mistake 1: Using Autoregressive Decoding for Long Horizons</h3>
+          <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Mistake 1: Using Autoregressive Decoding for Long Horizons</h3>
           Blginneres often apply models that predict one step at a time and chain predictions recursively. Over 96 or 720 steps, small errors in early predictions compound dramatically, leading to severe performance degradation. For long horizons, always use <strong className="font-extrabold text-slate-900">direct multi-step (non-autoregressive) decoding</strong>, where the model predicts the entire horizon in a single forward pass.
 
-          <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">❌ Mistake 2: Data Leakage During Normalization</h3>
+          <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Mistake 2: Data Leakage During Normalization</h3>
           One of the most common and consequential errors: normalizing the entire dataset (including test data) using the global mean and standard deviation computed over all data, including the test set. The correct approach is to compute normalization statistics <strong className="font-extrabold text-slate-900">only from the training set</strong> and apply them to validation and test sets. This mistake inflates performance on benchmarks and produces misleadingly good results.
 
-          <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">❌ Mistake 3: Ignoring the Look-Back Window Length</h3>
+          <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Mistake 3: Ignoring the Look-Back Window Length</h3>
           Longer look-back windows give the model more context — but not all models benefit equally from longer inputs. Some models (particularly linear models) perform consistently regardless of L, while Transformer models can degrade if L is too long (due to noise in distant history) or too short (insufficient context). Always tune L as a hyperparameter and do not assume that "more history is always better."
 
-          <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">❌Mistake 4: Evaluating Only on ETTh1 and ETTm1</h3>
+          <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Mistake 4: Evaluating Only on ETTh1 and ETTm1</h3>
           The ETT datasets are the most commonly used benchmarks, but they are relatively small and have been used so extensively that some models may be inadvertently tuned specifically for them. Evaluating only on ETT datasets gives an incomplete picture. A well-validated model should perform consistently across multiple datasets (Weather, Traffic, Electricity, Exchange Rate, ILI) with varying frequencies, dimensionalities, and domains.
 
-          <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">❌ Mistake 5: Comparing Models With Different Look-Back Windows</h3>
+          <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Mistake 5: Comparing Models With Different Look-Back Windows</h3>
           A crucial but often overlooked issue: different papers sometimes report results using different look-back window lengths. A model evaluated with L = 720 has access to far more historical context than a model evaluated with L = 96. Comparing these results directly is misleading. When reproducing or comparing results, always verify that all models use the same L.
 
-          <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">❌ Mistake 6: Assuming Complex = Better</h3>
+          <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Mistake 6: Assuming Complex = Better</h3>
           The linear model debate (DLinear vs. Transformers) revealed that complexity does not guarantee superiority. Many graduate students and practitioners default to the most complex available model. In practice, for time series forecasting, <strong className="font-extrabold text-slate-900">simpler baselines should always be benchmarked first</strong>. If DLinear achieves 0.38 MSE and your complex model achieves 0.36 MSE after extensive tuning, question whether the added complexity is justified.
 
-          <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">❌ Mistake 7: Not Testing Across Multiple Horizons</h3>
+          <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Mistake 7: Not Testing Across Multiple Horizons</h3>
           A model may perform well at H = 96 but degrade badly at H = 720. Only reporting results at a single horizon gives an incomplete picture. Benchmark papers evaluate at H ∈ {"{"}96, 192, 336, 720{"}"} precisely to reveal how models scale with horizon length.
 
-          <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">❌ Mistake 8: Treating All Variables as Equally Important in Multivariate Forecasting</h3>
+          <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Mistake 8: Treating All Variables as Equally Important in Multivariate Forecasting</h3>
           In high-dimensional multivariate datasets (e.g., Traffic with 862 sensors), some variables are highly informative predictors while others are noisy or irrelevant. Feeding all variables naively into a multivariate model can hurt performance. Feature selection or channel importance analysis can be valuable preprocessing steps.
 
           <hr className="border-slate-200 my-8" />
@@ -507,121 +507,12 @@ export default function GuidePage() {
           <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Current Limitations</h3>
           <ul className="my-4 space-y-1"><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm"><strong className="font-extrabold text-slate-900">Benchmark saturation</strong>: Models now achieve very similar MSE/MAE numbers on standard benchmarks. The marginal improvement of new models is becoming smaller and statistically questionable.</li><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm"><strong className="font-extrabold text-slate-900">Real-world gap</strong>: Standard benchmarks do not fully capture real-world challenges: irregular sampling, missing values, extreme non-stationarity, and mixed frequencies.</li><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm"><strong className="font-extrabold text-slate-900">Interpretability</strong>: Most high-performing models (Transformers, foundation models) are black boxes. For safety-critical applications (energy, healthcare, climate), interpretable forecasts are required.</li><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm"><strong className="font-extrabold text-slate-900">Probabilistic forecasting</strong>: Most long-term forecasting benchmarks evaluate only point forecasts. Uncertainty quantification (prediction intervals, conformal prediction, Bayesian approaches) is critical for decision-making but less studied in the long-horizon setting.</li><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm"><strong className="font-extrabold text-slate-900">Computational efficiency</strong>: Foundation models (Chronos, TimesFM) require massive compute for training. Making pre-training efficient for time series is an open problem.</li></ul>
 
+          
+
+  
           <hr className="border-slate-200 my-8" />
 
-          <h2 className="text-2xl font-black mb-4 mt-10 text-slate-800 tracking-tight flex items-center gap-2 border-b border-slate-200 pb-2">10. Recommended Research Papers</h2>
-
-          <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Paper 1</h3>
-          <strong className="font-extrabold text-slate-900">Title</strong>: Informer: Beyond Efficient Transformer for Long Sequence Time-Series Forecasting
-          <strong className="font-extrabold text-slate-900">Authors</strong>: Haoyi Zhou, Shanghang Zhang, Jieqi Peng, Shuai Zhang, Jianxin Li, Hui Xiong, Wancai Zhang
-          <strong className="font-extrabold text-slate-900">Year</strong>: 2021
-          <strong className="font-extrabold text-slate-900">Venue</strong>: AAAI 2021 (Best Paper Award)
-          <strong className="font-extrabold text-slate-900">Why Important</strong>: The paper that launched the modern era of Transformer-based long-term forecasting. Defined the experimental protocol (datasets, horizons, metrics) that has been used by every subsequent paper in this area.
-          <strong className="font-extrabold text-slate-900">Key Contribution</strong>: ProbSparse self-attention (O(L log L) complexity), distilling operation, and generative-style decoder for direct multi-step prediction.
-          <strong className="font-extrabold text-slate-900">Link</strong>: https://arxiv.org/abs/2012.07436
-
-          <hr className="border-slate-200 my-8" />
-
-          <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Paper 2</h3>
-          <strong className="font-extrabold text-slate-900">Title</strong>: Autoformer: Decomposition Transformers with Auto-Correlation for Long-Term Series Forecasting
-          <strong className="font-extrabold text-slate-900">Authors</strong>: Haixu Wu, Jiehui Xu, Jianmin Wang, Mingsheng Long
-          <strong className="font-extrabold text-slate-900">Year</strong>: 2021
-          <strong className="font-extrabold text-slate-900">Venue</strong>: NeurIPS 2021
-          <strong className="font-extrabold text-slate-900">Why Important</strong>: Introduced decomposition-aware Transformer architecture and the Auto-Correlation mechanism based on the series autocorrelation function, significantly outperforming Informer on standard benchmarks.
-          <strong className="font-extrabold text-slate-900">Key Contribution</strong>: Progressive series decomposition blocks inside the Transformer and Auto-Correlation replacing dot-product attention.
-          <strong className="font-extrabold text-slate-900">Link</strong>: https://arxiv.org/abs/2106.13008
-
-          <hr className="border-slate-200 my-8" />
-
-          <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Paper 3</h3>
-          <strong className="font-extrabold text-slate-900">Title</strong>: FEDformer: Frequency Enhanced Decomposed Transformer for Long-term Series Forecasting
-          <strong className="font-extrabold text-slate-900">Authors</strong>: Tian Zhou, Ziqing Ma, Qingsong Wen, Xue Wang, Liang Sun, Rong Jin
-          <strong className="font-extrabold text-slate-900">Year</strong>: 2022
-          <strong className="font-extrabold text-slate-900">Venue</strong>: ICML 2022
-          <strong className="font-extrabold text-slate-900">Why Important</strong>: Extended the decomposition Transformer paradigm to the frequency domain, achieving strong performance by processing seasonal components via sparse Fourier and Wavelet representations.
-          <strong className="font-extrabold text-slate-900">Key Contribution</strong>: Frequency-enhanced attention with random mode selection for linear complexity seasonal modeling.
-          <strong className="font-extrabold text-slate-900">Link</strong>: https://arxiv.org/abs/2201.12740
-
-          <hr className="border-slate-200 my-8" />
-
-          <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Paper 4</h3>
-          <strong className="font-extrabold text-slate-900">Title</strong>: Are Transformers Effective for Time Series Forecasting?
-          <strong className="font-extrabold text-slate-900">Authors</strong>: Ailing Zeng, Muxi Chen, Lei Zhang, Qiang Xu
-          <strong className="font-extrabold text-slate-900">Year</strong>: 2023
-          <strong className="font-extrabold text-slate-900">Venue</strong>: AAAI 2023
-          <strong className="font-extrabold text-slate-900">Why Important</strong>: One of the most cited and controversial papers in recent time series research. Challenged the dominance of Transformer models by demonstrating that simple linear models (DLinear, NLinear) match or exceed Transformer performance.
-          <strong className="font-extrabold text-slate-900">Key Contribution</strong>: DLinear — a decomposition-based two-linear-layer model; NLinear — a single-linear-layer model with last-value subtraction for distribution shift.
-          <strong className="font-extrabold text-slate-900">Link</strong>: https://arxiv.org/abs/2205.13504
-
-          <hr className="border-slate-200 my-8" />
-
-          <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Paper 5</h3>
-          <strong className="font-extrabold text-slate-900">Title</strong>: A Time Series is Worth 64 Words: Long-term Forecasting with Transformers (PatchTST)
-          <strong className="font-extrabold text-slate-900">Authors</strong>: Yuqi Nie, Nam H. Nguyen, Phanwadee Sinthong, Jayant Kalagnanam
-          <strong className="font-extrabold text-slate-900">Year</strong>: 2023
-          <strong className="font-extrabold text-slate-900">Venue</strong>: ICLR 2023
-          <strong className="font-extrabold text-slate-900">Why Important</strong>: Established patch-based tokenization and channel independence as key design principles that significantly improve Transformer-based long-term forecasting, recovering and surpassing the performance of linear baselines.
-          <strong className="font-extrabold text-slate-900">Key Contribution</strong>: Patching of time series into subseries-level tokens and channel-independent Transformer with masked pre-training.
-          <strong className="font-extrabold text-slate-900">Link</strong>: https://arxiv.org/abs/2211.14730
-
-          <hr className="border-slate-200 my-8" />
-
-          <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Paper 6</h3>
-          <strong className="font-extrabold text-slate-900">Title</strong>: iTransformer: Inverted Transformers Are Effective for Time Series Forecasting
-          <strong className="font-extrabold text-slate-900">Authors</strong>: Yong Liu, Tengge Hu, Haoran Zhang, et al.
-          <strong className="font-extrabold text-slate-900">Year</strong>: 2024
-          <strong className="font-extrabold text-slate-900">Venue</strong>: ICLR 2024
-          <strong className="font-extrabold text-slate-900">Why Important</strong>: Proposed inverting the Transformer — applying attention across variables (channels) rather than across time steps — achieving state-of-the-art on high-dimensional multivariate benchmarks.
-          <strong className="font-extrabold text-slate-900">Key Contribution</strong>: Inverted embedding where each variable's entire time series is a single token; attention captures cross-variable correlations.
-          <strong className="font-extrabold text-slate-900">Link</strong>: https://arxiv.org/abs/2310.06625
-
-          <hr className="border-slate-200 my-8" />
-
-          <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Paper 7</h3>
-          <strong className="font-extrabold text-slate-900">Title</strong>: Non-stationary Transformers: Exploring the Stationarity in Time Series Forecasting
-          <strong className="font-extrabold text-slate-900">Authors</strong>: Yong Liu, Haixu Wu, Jianmin Wang, Mingsheng Long
-          <strong className="font-extrabold text-slate-900">Year</strong>: 2022
-          <strong className="font-extrabold text-slate-900">Venue</strong>: NeurIPS 2022
-          <strong className="font-extrabold text-slate-900">Why Important</strong>: Addressed the overlooked problem of non-stationarity in Transformer-based forecasting, showing that over-stationarization through normalization destroys discriminative temporal information.
-          <strong className="font-extrabold text-slate-900">Key Contribution</strong>: Series stationarization module and de-stationary attention that restores expressiveness while maintaining training stability.
-          <strong className="font-extrabold text-slate-900">Link</strong>: https://arxiv.org/abs/2205.14415
-
-          <hr className="border-slate-200 my-8" />
-
-          <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Paper 8</h3>
-          <strong className="font-extrabold text-slate-900">Title</strong>: Reversible Instance Normalization for Accurate Time-Series Forecasting Against Distribution Shift (RevIN)
-          <strong className="font-extrabold text-slate-900">Authors</strong>: Taesung Kim, Jinhee Kim, Yunwon Tae, Cheonbok Park, Jang-Ho Choi, Jaegul Choo
-          <strong className="font-extrabold text-slate-900">Year</strong>: 2022
-          <strong className="font-extrabold text-slate-900">Venue</strong>: ICLR 2022
-          <strong className="font-extrabold text-slate-900">Why Important</strong>: Introduced the simple and highly effective RevIN technique that dramatically reduces distribution shift between training and test periods. Widely adopted as a plug-in component across all model types.
-          <strong className="font-extrabold text-slate-900">Key Contribution</strong>: Per-instance normalization with learnable affine parameters, reversed after prediction to restore the original data scale.
-          <strong className="font-extrabold text-slate-900">Link</strong>: https://openreview.net/forum?id=cGDAkQo1C0p
-
-          <hr className="border-slate-200 my-8" />
-
-          <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Paper 9</h3>
-          <strong className="font-extrabold text-slate-900">Title</strong>: Chronos: Learning the Language of Time Series
-          <strong className="font-extrabold text-slate-900">Authors</strong>: Abdul Fatir Ansari, Lorenzo Stella, Caner Turkmen, et al.
-          <strong className="font-extrabold text-slate-900">Year</strong>: 2024
-          <strong className="font-extrabold text-slate-900">Venue</strong>: arXiv preprint (Amazon Science)
-          <strong className="font-extrabold text-slate-900">Why Important</strong>: Demonstrated that language model pre-training on large corpora of diverse time series enables zero-shot long-horizon forecasting competitive with task-specific models, opening the foundation model paradigm for time series.
-          <strong className="font-extrabold text-slate-900">Key Contribution</strong>: Tokenization via quantization into discrete bins, pre-training T5 architecture on large diverse time series corpus including synthetic data.
-          <strong className="font-extrabold text-slate-900">Link</strong>: https://arxiv.org/abs/2403.07815
-
-          <hr className="border-slate-200 my-8" />
-
-          <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Paper 10</h3>
-          <strong className="font-extrabold text-slate-900">Title</strong>: A decoder-only foundation model for time-series forecasting (TimesFM)
-          <strong className="font-extrabold text-slate-900">Authors</strong>: Abhimanyu Das, Weihao Kong, Rajat Sen, Yichen Zhou
-          <strong className="font-extrabold text-slate-900">Year</strong>: 2024
-          <strong className="font-extrabold text-slate-900">Venue</strong>: ICML 2024 (Google Research)
-          <strong className="font-extrabold text-slate-900">Why Important</strong>: A 200M parameter decoder-only Transformer pre-trained on 100 billion real-world time points, achieving competitive zero-shot performance on standard long-term forecasting benchmarks.
-          <strong className="font-extrabold text-slate-900">Key Contribution</strong>: Patched decoder-only architecture, pre-training on massive real-world corpus (Google Trends, Wikipedia, synthetic), zero-shot long-horizon forecasting.
-          <strong className="font-extrabold text-slate-900">Link</strong>: https://arxiv.org/abs/2310.10688
-
-          <hr className="border-slate-200 my-8" />
-
-          <h2 className="text-2xl font-black mb-4 mt-10 text-slate-800 tracking-tight flex items-center gap-2 border-b border-slate-200 pb-2">11. References</h2>
+          <h2 className="text-2xl font-black mb-4 mt-10 text-slate-800 tracking-tight flex items-center gap-2 border-b border-slate-200 pb-2">10. Core References and Landmark Literature</h2>
           <ol className="my-4 space-y-1"><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm">Zhou, H., Zhang, S., Peng, J., Zhang, S., Li, J., Xiong, H., & Zhang, W. (2021). Informer: Beyond Efficient Transformer for Long Sequence Time-Series Forecasting. <em className="italic text-slate-800">Proceedings of the AAAI Conference on Artificial Intelligence (AAAI 2021)</em>. https://arxiv.org/abs/2012.07436</li><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm">Wu, H., Xu, J., Wang, J., & Long, M. (2021). Autoformer: Decomposition Transformers with Auto-Correlation for Long-Term Series Forecasting. <em className="italic text-slate-800">Advances in Neural Information Processing Systems (NeurIPS 2021)</em>. https://arxiv.org/abs/2106.13008</li><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm">Zhou, T., Ma, Z., Wen, Q., Wang, X., Sun, L., & Jin, R. (2022). FEDformer: Frequency Enhanced Decomposed Transformer for Long-term Series Forecasting. <em className="italic text-slate-800">Proceedings of the 39th International Conference on Machine Learning (ICML 2022)</em>. https://arxiv.org/abs/2201.12740</li><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm">Zeng, A., Chen, M., Zhang, L., & Xu, Q. (2023). Are Transformers Effective for Time Series Forecasting? <em className="italic text-slate-800">Proceedings of the AAAI Conference on Artificial Intelligence (AAAI 2023)</em>. https://arxiv.org/abs/2205.13504</li><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm">Nie, Y., Nguyen, N. H., Sinthong, P., & Kalagnanam, J. (2023). A Time Series is Worth 64 Words: Long-term Forecasting with Transformers. <em className="italic text-slate-800">International Conference on Learning Representations (ICLR 2023)</em>. https://arxiv.org/abs/2211.14730</li><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm">Liu, Y., Hu, T., Zhang, H., et al. (2024). iTransformer: Inverted Transformers Are Effective for Time Series Forecasting. <em className="italic text-slate-800">International Conference on Learning Representations (ICLR 2024)</em>. https://arxiv.org/abs/2310.06625</li><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm">Liu, Y., Wu, H., Wang, J., & Long, M. (2022). Non-stationary Transformers: Exploring the Stationarity in Time Series Forecasting. <em className="italic text-slate-800">Advances in Neural Information Processing Systems (NeurIPS 2022)</em>. https://arxiv.org/abs/2205.14415</li><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm">Kim, T., Kim, J., Tae, Y., Park, C., Choi, J.-H., & Choo, J. (2022). Reversible Instance Normalization for Accurate Time-Series Forecasting Against Distribution Shift. <em className="italic text-slate-800">International Conference on Learning Representations (ICLR 2022)</em>. https://openreview.net/forum?id=cGDAkQo1C0p</li><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm">Ansari, A. F., Stella, L., Turkmen, C., et al. (2024). Chronos: Learning the Language of Time Series. <em className="italic text-slate-800">arXiv preprint</em>. https://arxiv.org/abs/2403.07815</li><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm">Das, A., Kong, W., Sen, R., & Zhou, Y. (2024). A decoder-only foundation model for time-series forecasting. <em className="italic text-slate-800">Proceedings of the 41st International Conference on Machine Learning (ICML 2024)</em>. https://arxiv.org/abs/2310.10688</li><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm">Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, Ł., & Polosukhin, I. (2017). Attention Is All You Need. <em className="italic text-slate-800">Advances in Neural Information Processing Systems (NeurIPS 2017)</em>. https://arxiv.org/abs/1706.03762</li><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm">Wu, H., Hu, T., Liu, Y., Zhou, H., Wang, J., & Long, M. (2023). TimesNet: Temporal 2D-Variation Modeling for General Time Series Analysis. <em className="italic text-slate-800">International Conference on Learning Representations (ICLR 2023)</em>. https://arxiv.org/abs/2210.02186</li><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm">Hyndman, R. J., & Athanasopoulos, G. (2021). <em className="italic text-slate-800">Forecasting: Principles and Practice</em> (3rd ed.). OTexts. https://otexts.com/fpp3/</li><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm">Salinas, D., Flunkert, V., Gasthaus, J., & Januschowski, T. (2020). DeepAR: Probabilistic Forecasting with Autoregressive Recurrent Networks. <em className="italic text-slate-800">International Journal of Forecasting</em>, 36(3), 1181–1191. https://doi.org/10.1016/j.ijforecast.2019.07.001</li><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm">Han, L., Ye, H.-J., & Zhan, D.-C. (2024). The Capacity and Robustness Trade-off: Revisiting Channel Independent Models for Multivariate Time Series Forecasting. <em className="italic text-slate-800">arXiv preprint</em>. https://arxiv.org/abs/2304.05206</li></ol>
 
           <hr className="border-slate-200 my-8" />

@@ -380,19 +380,19 @@ Anomalous Flow:
 
 <h2 className="text-2xl font-black mb-4 mt-10 text-slate-800 tracking-tight flex items-center gap-2 border-b border-slate-200 pb-2">8. Common Mistakes</h2>
 
-<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">❌ Mistake 1: Relying on Rigid Static Thresholds for Seasonal Data</h3>
+<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Mistake 1: Relying on Rigid Static Thresholds for Seasonal Data</h3>
 
 <p className="text-sm text-slate-600 leading-relaxed mb-4">A frequent pitfall is using fixed, static alert thresholds for data streams that exhibit natural daily or weekly cycles. If a server's CPU usage naturally peaks at 90% during business hours and drops to 10% overnight, a fixed threshold set at 85% will generate constant false alarms during the day while missing severe, slow memory leaks that occur at night. Systems should implement <strong className="font-extrabold text-slate-900">learnable dynamic thresholds</strong> that adapt to cyclical baselines.</p>
 
-<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">❌ Mistake 2: Utilizing the Point Adjustment Evaluation Bug Uncritically</h3>
+<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Mistake 2: Utilizing the Point Adjustment Evaluation Bug Uncritically</h3>
 
 <p className="text-sm text-slate-600 leading-relaxed mb-4">A widespread validation error in anomaly detection research is the uncritical use of the "point adjustment" strategy. This evaluation protocol treats an entire anomalous segment as correctly detected if even a single point within that window triggers an alarm. While convenient for inflating benchmark scores, this approach <strong className="font-extrabold text-slate-900">masks high false alarm rates</strong> and overstates a model's true performance, leading to unexpected failures when deployed to live production data.</p>
 
-<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">❌ Mistake 3: Failing to Regularize Models Against High-Frequency Noise</h3>
+<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Mistake 3: Failing to Regularize Models Against High-Frequency Noise</h3>
 
 <p className="text-sm text-slate-600 leading-relaxed mb-4">Using deep, over-parameterized neural networks without structural regularization constraints often leads to model instability. If an architecture lacks proper capacity limits or trend-seasonal decomposition blocks, it can easily overfit and attempt to reconstruct high-frequency background noise, <strong className="font-extrabold text-slate-900">lowering its reconstruction error on anomalous events</strong> and missing true system faults.</p>
 
-<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">❌ Mistake 4: Treating Missing Data Blocks as Systemic Anomalies</h3>
+<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Mistake 4: Treating Missing Data Blocks as Systemic Anomalies</h3>
 
 <p className="text-sm text-slate-600 leading-relaxed mb-4">Practitioners frequently deploy anomaly detection models onto raw sensor streams without setting up dedicated data preprocessing filters. When a sensor node experiences a brief hardware dropout or frame loss, the empty or zeroed records are interpreted by the model as a severe structural deviation, triggering false emergency alerts. Systems should always pair anomaly detection models with an <strong className="font-extrabold text-slate-900">upstream data imputation layer</strong> to handle missing values cleanly.</p>
 

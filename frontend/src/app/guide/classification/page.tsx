@@ -279,19 +279,19 @@ Input → ─────────────────→├── Conv1D
 
 <h2 className="text-2xl font-black mb-4 mt-10 text-slate-800 tracking-tight flex items-center gap-2 border-b border-slate-200 pb-2">8. Common Mistakes</h2>
 
-<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">❌ Mistake 1: Relying on Static Point-to-Point Metrics for Misaligned Data</h3>
+<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Mistake 1: Relying on Static Point-to-Point Metrics for Misaligned Data</h3>
 
 <p className="text-sm text-slate-600 leading-relaxed mb-4">Using rigid distance measures (like Euclidean distance) on sequences that exhibit phase shifts, timeline stretching, or variable operational start times is a frequent pitfall. These metrics evaluate strictly matching time indices, meaning minor temporal misalignments can yield massive distance inflation and degrade classification accuracy.</p>
 
-<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">❌ Mistake 2: Downsampling Critical High-Frequency Transient Features</h3>
+<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Mistake 2: Downsampling Critical High-Frequency Transient Features</h3>
 
 <p className="text-sm text-slate-600 leading-relaxed mb-4">Practitioners often downsample long, high-frequency sequences too aggressively to reduce computational overhead. While this decreases data volume, it can completely erase brief transient signatures — such as micro-vibrations or voltage spikes — that serve as the primary indicators for specific system states or component faults.</p>
 
-<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">❌ Mistake 3: Evaluating Models Without Accounting for Extreme Class Imbalance</h3>
+<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Mistake 3: Evaluating Models Without Accounting for Extreme Class Imbalance</h3>
 
 <p className="text-sm text-slate-600 leading-relaxed mb-4">In real-world diagnostic applications (e.g., industrial failures or sudden cardiac events), anomalous examples are naturally rare, resulting in highly skewed datasets where 99% of samples represent standard operation. A naive model can achieve 99% accuracy while failing to detect any critical faults. Systems should prioritize <strong className="font-extrabold text-slate-900">F1-Scores</strong>, <strong className="font-extrabold text-slate-900">Precision-Recall curves</strong>, and <strong className="font-extrabold text-slate-900">Confusion Matrices</strong>.</p>
 
-<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">❌ Mistake 4: Introducing Data Leakage via Global Feature Extraction Scaling</h3>
+<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Mistake 4: Introducing Data Leakage via Global Feature Extraction Scaling</h3>
 
 <p className="text-sm text-slate-600 leading-relaxed mb-4">A widespread validation error is computing preprocessing scaling adjustments globally across the entire dataset before splitting out validation and testing subsets. For example, calculating a global maximum signal value across all samples leaks future shape information into the training data, leading to over-optimistic validation metrics that drop significantly in live production.</p>
 

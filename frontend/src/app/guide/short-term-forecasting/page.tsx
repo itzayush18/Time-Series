@@ -286,13 +286,63 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <p className="text-sm text-slate-600 leading-relaxed mb-4"><strong className="font-extrabold text-slate-900">Execution Pipeline:</strong>
 <ol className="my-4 space-y-1"><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm"><strong className="font-extrabold text-slate-900">Window Isolation & Normalization</strong> — Extract a historical window of 96 steps and apply RevIN normalization to stabilize transient voltage spikes.</li><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm"><strong className="font-extrabold text-slate-900">Structural Decomposition</strong> — Split normalized data into trend and seasonal sub-components using an explicit rolling average filter.</li><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm"><strong className="font-extrabold text-slate-900">Forward Pass Execution</strong> — Process components through parallel linear layers (DLinear) to directly project the next 24 steps without recursive feedback loops.</li><li className="ml-6 list-decimal pl-1 mb-1.5 text-slate-600 text-sm"><strong className="font-extrabold text-slate-900">Inverse Scaling</strong> — Scale predictions back to the original operational transformer units using the inverse mean and variance weights.</li></ol></p>
 
-<p className="text-sm text-slate-600 leading-relaxed mb-4"><strong className="font-extrabold text-slate-900">Standard Performance Benchmarks (ETTm1, <span dangerouslySetInnerHTML={{ __html: `<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>24</mn></mrow><annotation encoding="application/x-tex">H=24</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0813em;">H</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">24</span></span></span></span>` }} />):</strong></p>
+<p className="text-sm text-slate-600 leading-relaxed mb-4">
+  <strong className="font-extrabold text-slate-900">Standard Performance Benchmarks (ETTm1, $H=24$):</strong>
+</p>
 
-
-
-<div className="my-6 overflow-x-auto border border-slate-200 rounded-xl bg-slate-50/50 shadow-sm"><table className="w-full text-left border-collapse"><thead><tr className="bg-slate-100 border-b border-slate-200"><th className="px-5 py-3 text-xs font-black uppercase tracking-wider text-slate-500">Model Type</th><th className="px-5 py-3 text-xs font-black uppercase tracking-wider text-slate-500">Average MSE</th><th className="px-5 py-3 text-xs font-black uppercase tracking-wider text-slate-500">Average MAE</th><th className="px-5 py-3 text-xs font-black uppercase tracking-wider text-slate-500">Compute Latency</th></tr></thead><tbody><tr className="hover:bg-slate-100/30 transition-colors border-b border-slate-200/50"><td className="px-5 py-3 text-sm text-slate-600">Classical ARIMA</td><td className="px-5 py-3 text-sm text-slate-600">0.415</td><td className="px-5 py-3 text-sm text-slate-600">0.432</td><td className="px-5 py-3 text-sm text-slate-600">14.20 ms</td></tr><tr className="hover:bg-slate-100/30 transition-colors border-b border-slate-200/50"><td className="px-5 py-3 text-sm text-slate-600">Standard LSTM</td><td className="px-5 py-3 text-sm text-slate-600">0.385</td><td className="px-5 py-3 text-sm text-slate-600">0.410</td><td className="px-5 py-3 text-sm text-slate-600">28.50 ms</td></tr><tr className="hover:bg-slate-100/30 transition-colors border-b border-slate-200/50"><td className="px-5 py-3 text-sm text-slate-600">Informer Core</td><td className="px-5 py-3 text-sm text-slate-600">0.362</td><td className="px-5 py-3 text-sm text-slate-600">0.395</td><td className="px-5 py-3 text-sm text-slate-600">22.10 ms</td></tr><tr className="hover:bg-slate-100/30 transition-colors border-b border-slate-200/50"><td className="px-5 py-3 text-sm text-slate-600">DLinear Engine</td><td className="px-5 py-3 text-sm text-slate-600">0.298</td><td className="px-5 py-3 text-sm text-slate-600">0.335</td><td className="px-5 py-3 text-sm text-slate-600">1.20 ms</td></tr></tbody></table></div>
-| PatchTST Architecture | 0.290 | 0.328 | 8.90 ms | &gt; <strong className="font-extrabold text-slate-900">Key Insight:</strong> DLinear and PatchTST deliver high point-level accuracy while maintaining low inference latencies — explaining their adoption as industry standards for short-term operational tasks.
-
+<div className="my-6 overflow-x-auto border border-slate-200 rounded-xl bg-slate-50/50 shadow-sm">
+  <table className="w-full text-left border-collapse">
+    <thead>
+      <tr className="bg-slate-100 border-b border-slate-200">
+        <th className="px-5 py-3 text-xs font-black uppercase tracking-wider text-slate-500">Model Type</th>
+        <th className="px-5 py-3 text-xs font-black uppercase tracking-wider text-slate-500">Average MSE</th>
+        <th className="px-5 py-3 text-xs font-black uppercase tracking-wider text-slate-500">Average MAE</th>
+        <th className="px-5 py-3 text-xs font-black uppercase tracking-wider text-slate-500">Compute Latency</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr className="hover:bg-slate-100/30 transition-colors border-b border-slate-200/50">
+        <td className="px-5 py-3 text-sm text-slate-600">Classical ARIMA</td>
+        <td className="px-5 py-3 text-sm text-slate-600">0.415</td>
+        <td className="px-5 py-3 text-sm text-slate-600">0.432</td>
+        <td className="px-5 py-3 text-sm text-slate-600">14.20 ms</td>
+      </tr>
+      <tr className="hover:bg-slate-100/30 transition-colors border-b border-slate-200/50">
+        <td className="px-5 py-3 text-sm text-slate-600">Standard LSTM</td>
+        <td className="px-5 py-3 text-sm text-slate-600">0.385</td>
+        <td className="px-5 py-3 text-sm text-slate-600">0.410</td>
+        <td className="px-5 py-3 text-sm text-slate-600">28.50 ms</td>
+      </tr>
+      <tr className="hover:bg-slate-100/30 transition-colors border-b border-slate-200/50">
+        <td className="px-5 py-3 text-sm text-slate-600">Informer Core</td>
+        <td className="px-5 py-3 text-sm text-slate-600">0.362</td>
+        <td className="px-5 py-3 text-sm text-slate-600">0.395</td>
+        <td className="px-5 py-3 text-sm text-slate-600">22.10 ms</td>
+      </tr>
+      <tr className="hover:bg-slate-100/30 transition-colors border-b border-slate-200/50">
+        <td className="px-5 py-3 text-sm text-slate-600">DLinear Engine</td>
+        <td className="px-5 py-3 text-sm text-slate-600">0.298</td>
+        <td className="px-5 py-3 text-sm text-slate-600">0.335</td>
+        <td className="px-5 py-3 text-sm text-slate-600">1.20 ms</td>
+      </tr>
+      <tr className="hover:bg-slate-100/30 transition-colors border-b border-slate-200/50">
+        <td className="px-5 py-3 text-sm text-slate-600 
+        ">PatchTST Architecture</td>
+        <td className="px-5 py-3 text-sm text-slate-600 
+        ">0.290</td>
+        <td className="px-5 py-3 text-sm text-slate-600 
+        ">0.328</td>
+        <td className="px-5 py-3 text-sm text-slate-600 
+        ">8.90 ms</td>
+      </tr>
+      <tr className="bg-slate-50">
+        <td colSpan={4} className="px-5 py-4 text-xs text-slate-500 italic border-t border-slate-200">
+          <strong className="font-extrabold text-slate-900 not-italic">Key Insight:</strong> DLinear and PatchTST deliver high point-level accuracy while maintaining low inference latencies — explaining their adoption as industry standards for short-term operational tasks.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
 <hr className="border-slate-200 my-8" />
 
 <h2 className="text-2xl font-black mb-4 mt-10 text-slate-800 tracking-tight flex items-center gap-2 border-b border-slate-200 pb-2">6. Visual Explanation</h2>
@@ -348,19 +398,19 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 
 <h2 className="text-2xl font-black mb-4 mt-10 text-slate-800 tracking-tight flex items-center gap-2 border-b border-slate-200 pb-2">8. Common Mistakes</h2>
 
-<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">❌ Mistake 1: Relying on Autoregressive Decoding Over Extended Intervals</h3>
+<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Mistake 1: Relying on Autoregressive Decoding Over Extended Intervals</h3>
 
 <p className="text-sm text-slate-600 leading-relaxed mb-4">Using step-by-step autoregressive loops across longer horizons is a frequent pitfall. While highly responsive for the immediate next step (<span dangerouslySetInnerHTML={{ __html: `<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">H=1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0813em;">H</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span>` }} />), any slight error introduced in early predictions compounds recursively, causing the forecast trajectory to degrade rapidly over mid-range spans.</p>
 
-<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">❌ Mistake 2: Global Preprocessing Leakage Across Cross-Validation Windows</h3>
+<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Mistake 2: Global Preprocessing Leakage Across Cross-Validation Windows</h3>
 
 <p className="text-sm text-slate-600 leading-relaxed mb-4">Computing data scaling metrics (like mean and standard deviation) globally across the entire dataset before splitting out the training subsets inadvertently <strong className="font-extrabold text-slate-900">leaks information from future evaluation periods</strong> into the model's training data, creating artificially inflated accuracy metrics that fail in production.</p>
 
-<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">❌ Mistake 3: Overfitting Model Parameters to High-Frequency Local Noise</h3>
+<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Mistake 3: Overfitting Model Parameters to High-Frequency Local Noise</h3>
 
 <p className="text-sm text-slate-600 leading-relaxed mb-4">Using large, over-parameterized neural networks to track noisy, high-frequency data often leads to overfitting. Without structural regularization constraints (such as channel independence or explicit trend-seasonal decomposition), models treat transient fluctuations as sustained patterns, resulting in poor generalization performance.</p>
 
-<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">❌ Mistake 4: Disregarding Latency Overhead Limitations During System Choice</h3>
+<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Mistake 4: Disregarding Latency Overhead Limitations During System Choice</h3>
 
 <p className="text-sm text-slate-600 leading-relaxed mb-4">Deploying large, complex transformer or foundational architectures to high-frequency edge systems without considering computational latency constraints can cause operational failures. If a model requires 50 milliseconds of inference time to predict a 15-minute sensor window, it introduces unacceptable lag into real-time monitoring and control loops.</p>
 
