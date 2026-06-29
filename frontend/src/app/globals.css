@@ -109,3 +109,67 @@ h1, h2, h3, h4, h5, h6 {
 .recharts-wrapper {
   outline: none !important;
 }
+
+/* Guide Page Typography Overrides for Premium Contrast and Visibility */
+.guide-content p, 
+.guide-content li, 
+.guide-content td,
+.guide-content th {
+  color: #1e293b !important; /* solid text-slate-800 for high-contrast highly readable body text */
+}
+
+.guide-content strong {
+  color: #030712 !important; /* text-slate-950 for solid contrast on bold items */
+}
+
+.guide-content h1,
+.guide-content h2,
+.guide-content h3,
+.guide-content h4 {
+  color: #0f172a !important; /* text-slate-900 for solid dark headings */
+}
+
+/* Prevent guide headings from being cut off by the sticky layout header when scrolled into view */
+.guide-content h2,
+.guide-content h3 {
+  scroll-margin-top: 5.5rem;
+}
+
+/* Custom Sidebar scrollbar styling that matches the dark/amber theme */
+.sidebar-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.sidebar-scrollbar::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.45); /* dark slate track for subtle depth */
+  border-radius: 3px;
+}
+.sidebar-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(245, 158, 11, 0.65); /* Solid amber-500 thumb for high visibility */
+  border-radius: 3px;
+}
+.sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 158, 11, 0.95); /* Bright amber-500 on hover */
+}
+
+/* Custom Main Content scrollbar styling that matches the light theme and amber accent */
+.main-scrollbar::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+.main-scrollbar::-webkit-scrollbar-track {
+  background: #f8fafc; /* very light slate track */
+  border-radius: 5px;
+  border-left: 1px solid #f1f5f9;
+}
+.main-scrollbar::-webkit-scrollbar-thumb {
+  background: #cbd5e1; /* slate-300 for neutral aesthetic */
+  border-radius: 5px;
+  border: 1px solid #f8fafc;
+}
+.main-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8; /* slate-400 on hover */
+}
+.main-scrollbar::-webkit-scrollbar-thumb:active {
+  background: #d97706; /* solid amber-600 on active scroll drag */
+}

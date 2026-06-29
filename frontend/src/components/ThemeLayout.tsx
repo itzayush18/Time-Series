@@ -12,7 +12,9 @@ import {
   ChevronLeft,
   Activity,
   Compass,
-  FileText
+  FileText,
+  Database,
+  Search
 } from 'lucide-react';
 
 interface SidebarItem {
@@ -21,30 +23,239 @@ interface SidebarItem {
   icon: React.ComponentType<any>;
   subItems?: { name: string; href: string }[];
 }
+interface SearchItem {
+  title: string;
+  category: 'Guide' | 'Dataset' | 'Leaderboard';
+  href: string;
+  snippet: string;
+}
+
+const searchIndex: SearchItem[] = [
+  // Introduction Guide
+  { title: 'Introduction to Time Series', category: 'Guide', href: '/guide/introduction', snippet: 'Components of Time Series, Trends, Seasonality, Cyclical patterns, and Noise.' },
+  { title: 'Trends in Time Series', category: 'Guide', href: '/guide/introduction#1-trend', snippet: 'Long-term progression or direction of time series data.' },
+  { title: 'Seasonality in Time Series', category: 'Guide', href: '/guide/introduction#2-seasonality', snippet: 'Repetitive, predictable fluctuations within a fixed period.' },
+  { title: 'Cyclical Patterns', category: 'Guide', href: '/guide/introduction#3-cyclical-patterns', snippet: 'Fluctuations without fixed seasonal periods, often economic cycles.' },
+  { title: 'Irregular/Noise Component', category: 'Guide', href: '/guide/introduction#4-irregular-noise', snippet: 'Random, unpredictable residuals in time series analysis.' },
+  { title: 'Stationarity & Differencing', category: 'Guide', href: '/guide/introduction#stationarity', snippet: 'Mean, variance, and autocovariance remaining constant over time.' },
+
+  // Long-Term Forecasting Guide
+  { title: 'Long-Term Forecasting Guide', category: 'Guide', href: '/guide/long-term-forecasting', snippet: 'Predicting values far into the future, scaling windows, and benchmark tasks.' },
+  { title: 'What is Long-Term Forecasting?', category: 'Guide', href: '/guide/long-term-forecasting#1-introduction', snippet: 'Forecasting horizons exceeding 96 steps or more.' },
+  { title: 'Common Architectures for Long-Term', category: 'Guide', href: '/guide/long-term-forecasting#common-architectures', snippet: 'PatchTST, DLinear, N-BEATS, and vanilla Transformers.' },
+
+  // Short-Term Forecasting Guide
+  { title: 'Short-Term Forecasting Guide', category: 'Guide', href: '/guide/short-term-forecasting', snippet: 'Immediate predictions, next-step modeling, and localized patterns.' },
+  { title: 'Short-Term vs Long-Term Forecasting', category: 'Guide', href: '/guide/short-term-forecasting#1-introduction', snippet: 'Capturing autoregressive transitions and sudden peaks.' },
+
+  // Imputation Guide
+  { title: 'Imputation Guide', category: 'Guide', href: '/guide/imputation', snippet: 'Filling in missing values, sensor failures, and data reconstruction.' },
+
+  // Classification Guide
+  { title: 'Classification Guide', category: 'Guide', href: '/guide/classification', snippet: 'Categorizing time series sequences, heart rate patterns, and gesture recognition.' },
+
+  // Anomaly Detection Guide
+  { title: 'Anomaly Detection Guide', category: 'Guide', href: '/guide/anomaly-detection', snippet: 'Spotting outliers, structural shifts, and unusual spikes in data.' },
+
+  // ETTh1 Dataset
+  { title: 'ETTh1 Dataset Guide', category: 'Dataset', href: '/guide/datasets/etth1', snippet: 'Electricity Transformer Temperature dataset containing load and target variables.' },
+  { title: 'ETTh1 Target Oil Temperature', category: 'Dataset', href: '/guide/datasets/etth1#2-what-the-dataset-contains', snippet: 'Primary variable indicating electricity transformer health.' },
+
+  // Weather Dataset
+  { title: 'Weather Dataset Guide', category: 'Dataset', href: '/guide/datasets/weather', snippet: 'Max Planck Institute dataset with 21 meteorological features recorded at 10-minute intervals.' },
+  { title: 'Weather Dataset Tasks', category: 'Dataset', href: '/guide/datasets/weather#4-commonly-used-tasks', snippet: 'Multivariate forecasting, imputation, and anomaly detection.' },
+
+  // Leaderboards
+  { title: 'Overall Leaderboard', category: 'Leaderboard', href: '/leaderboard', snippet: 'Rankings of time series models across all forecasting, imputation, classification, and anomaly detection tasks.' },
+  { title: 'Long-Term Forecasting Leaderboard', category: 'Leaderboard', href: '/leaderboard/long_term_forecasting', snippet: 'Model rankings for long-term horizon forecasting benchmarks.' },
+  { title: 'Short-Term Forecasting Leaderboard', category: 'Leaderboard', href: '/leaderboard/short_term_forecasting', snippet: 'Model rankings for short-term horizon forecasting benchmarks.' },
+  { title: 'Imputation Leaderboard', category: 'Leaderboard', href: '/leaderboard/imputation', snippet: 'Model rankings for time series missing value imputation.' },
+  { title: 'Classification Leaderboard', category: 'Leaderboard', href: '/leaderboard/classification', snippet: 'Model rankings for time series classification.' },
+  { title: 'Anomaly Detection Leaderboard', category: 'Leaderboard', href: '/leaderboard/anomaly_detection', snippet: 'Model rankings for time series anomaly detection.' }
+];
 
 export default function ThemeLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const [guideExpanded, setGuideExpanded] = useState(true);
-  const [tasksExpanded, setTasksExpanded] = useState(true);
+  const [guideExpanded, setGuideExpanded] = useState(false);
+  const [tasksExpanded, setTasksExpanded] = useState(false);
+  const [datasetsExpanded, setDatasetsExpanded] = useState(false);
+  const [dynamicSubItems, setDynamicSubItems] = useState<{ name: string; id: string; level: number }[]>([]);
+  const [activeHeadingId, setActiveHeadingId] = useState<string>('');
+  const [mounted, setMounted] = useState(false);
+
+  // Search state variables
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<SearchItem[]>([]);
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const searchContainerRef = React.useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    setMounted(true);
     const saved = localStorage.getItem('sidebar-collapsed');
     if (saved === 'true') {
       setIsCollapsed(true);
     }
   }, []);
 
+  // Handle click outside search container
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(event.target as Node)) {
+        setIsSearchFocused(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // Search input Ctrl+K shortcut listener
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault();
+        const input = document.getElementById('global-search-input');
+        if (input) input.focus();
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  // Update search results on query change
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setSearchResults([]);
+      return;
+    }
+    const query = searchQuery.toLowerCase();
+    const matches = searchIndex.filter(item =>
+      item.title.toLowerCase().includes(query) ||
+      item.snippet.toLowerCase().includes(query) ||
+      item.category.toLowerCase().includes(query)
+    );
+    setSearchResults(matches.slice(0, 6));
+  }, [searchQuery]);
+
   // Auto-expand sections on route change
   useEffect(() => {
-    if (pathname.startsWith('/guide')) {
+    if (pathname.startsWith('/guide') && !pathname.startsWith('/guide/datasets')) {
       setGuideExpanded(true);
+    }
+    if (pathname.startsWith('/guide/datasets')) {
+      setDatasetsExpanded(true);
     }
     if (pathname.startsWith('/leaderboard/') && pathname !== '/leaderboard') {
       setTasksExpanded(true);
     }
   }, [pathname]);
+
+  // Dynamically index guide headings and populate sidebar subheadings
+  useEffect(() => {
+    if (!pathname.startsWith('/guide')) {
+      setDynamicSubItems([]);
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      const headings = document.querySelectorAll('.guide-content h2, .guide-content h3');
+      const items: { name: string; id: string; level: number }[] = [];
+      let h2Index = 0;
+      let h3Index = 0;
+
+      headings.forEach((heading, idx) => {
+        const text = heading.getAttribute('data-original-text') || heading.textContent || '';
+        if (!heading.hasAttribute('data-original-text')) {
+          heading.setAttribute('data-original-text', text);
+        }
+
+        // Clean any existing numbering prefix (e.g. "1. ", "2.1 ")
+        const cleanText = text.replace(/^(\d+(\.\d+)?\.?)\s*[-\u2014]?\s*/, '').trim();
+
+        let prefix = '';
+        const isH2 = heading.tagName.toLowerCase() === 'h2';
+
+        if (isH2) {
+          h2Index++;
+          h3Index = 0; // reset sub-counter
+          prefix = `${h2Index}. `;
+        } else {
+          h3Index++;
+          prefix = `${h2Index}.${h3Index} `;
+        }
+
+        // Generate dynamic ID if it doesn't have a stable one
+        let id = heading.id;
+        if (!id) {
+          id = cleanText.toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/(^-|-$)/g, '');
+          if (!id) id = `heading-${h2Index}-${h3Index}`;
+          heading.id = id;
+        }
+
+        // Update the heading text in the DOM with the correct index!
+        heading.innerHTML = `<span class="text-amber-500 font-bold mr-2 select-none">${prefix}</span>${cleanText}`;
+
+        items.push({
+          name: `${prefix}${cleanText}`,
+          id: id,
+          level: isH2 ? 2 : 3
+        });
+      });
+
+      setDynamicSubItems(items);
+    }, 150);
+
+    return () => clearTimeout(timer);
+  }, [pathname]);
+
+  // Observer to track active heading on scroll
+  useEffect(() => {
+    if (dynamicSubItems.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setActiveHeadingId(entry.target.id);
+          }
+        });
+      },
+      {
+        rootMargin: '-10% 0px -70% 0px',
+        threshold: 0.1
+      }
+    );
+
+    dynamicSubItems.forEach((item) => {
+      const el = document.getElementById(item.id);
+      if (el) observer.observe(el);
+    });
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [dynamicSubItems]);
+
+  // Automatically scroll the sidebar dynamic container to keep the active heading in view
+  useEffect(() => {
+    if (!activeHeadingId) return;
+    const activeLink = document.getElementById(`sidebar-link-${activeHeadingId}`);
+    const container = document.getElementById('sidebar-dynamic-container');
+    if (activeLink && container) {
+      const containerHeight = container.clientHeight;
+      const linkTop = activeLink.offsetTop;
+      const linkHeight = activeLink.clientHeight;
+      
+      const scrollPosition = linkTop - (containerHeight / 2) + (linkHeight / 2);
+      container.scrollTo({
+        top: Math.max(0, scrollPosition),
+        behavior: 'smooth'
+      });
+    }
+  }, [activeHeadingId]);
 
   const toggleSidebar = () => {
     const nextVal = !isCollapsed;
@@ -64,12 +275,12 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
       href: '#guide',
       icon: Compass,
       subItems: [
-        { name: 'Introduction', href: '/guide/introduction' },
-        { name: 'Long-Term Forecasting', href: '/guide/long-term-forecasting' },
-        { name: 'Short-Term Forecasting', href: '/guide/short-term-forecasting' },
-        { name: 'Imputation', href: '/guide/imputation' },
-        { name: 'Classification', href: '/guide/classification' },
-        { name: 'Anomaly Detection', href: '/guide/anomaly-detection' }
+        { name: '1. Introduction', href: '/guide/introduction' },
+        { name: '2. Long-Term Forecasting', href: '/guide/long-term-forecasting' },
+        { name: '3. Short-Term Forecasting', href: '/guide/short-term-forecasting' },
+        { name: '4. Imputation', href: '/guide/imputation' },
+        { name: '5. Classification', href: '/guide/classification' },
+        { name: '6. Anomaly Detection', href: '/guide/anomaly-detection' }
       ]
     },
     { name: 'Overall Leaderboard', href: '/leaderboard', icon: TrendingUp },
@@ -85,6 +296,15 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
         { name: 'Anomaly Detection', href: '/leaderboard/anomaly_detection' }
       ]
     },
+    {
+      name: 'Datasets',
+      href: '#datasets',
+      icon: Database,
+      subItems: [
+        { name: '1. ETTh1', href: '/guide/datasets/etth1' },
+        { name: '2. Weather', href: '/guide/datasets/weather' }
+      ]
+    },
     { name: 'Research Papers', href: '/papers', icon: FileText }
   ];
 
@@ -94,7 +314,10 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
       return pathname.startsWith('/leaderboard/') && pathname !== '/leaderboard';
     }
     if (href === '#guide') {
-      return pathname.startsWith('/guide');
+      return pathname.startsWith('/guide') && !pathname.startsWith('/guide/datasets');
+    }
+    if (href === '#datasets') {
+      return pathname.startsWith('/guide/datasets');
     }
     return pathname === href || pathname.startsWith(href + '/');
   };
@@ -105,7 +328,7 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
 
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between border-r border-slate-800 bg-[#0c1730]">
-      <div className="flex flex-col overflow-y-auto pt-5 pb-4">
+      <div className="flex flex-col overflow-y-auto pt-5 pb-4 sidebar-scrollbar">
         <div className={`flex items-center mb-8 gap-2.5 transition-all duration-300 ${isCollapsed ? 'justify-center px-2' : 'px-6'}`}>
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 text-white text-base font-extrabold shrink-0 shadow-md shadow-amber-950/20 border border-amber-500/25">
             T
@@ -134,21 +357,21 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
                     key={item.name}
                     type="button"
                     onClick={expandSidebar}
-                    className={`w-full group flex items-center justify-center rounded-lg py-2.5 text-sm font-medium transition-all ${
-                      active
-                        ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-md shadow-blue-950/40'
-                        : 'text-slate-300 hover:bg-slate-800/40 hover:text-white'
-                    }`}
+                    className={`w-full group flex items-center justify-center rounded-lg py-2.5 text-sm font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/50 ${active
+                      ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-md shadow-blue-950/40'
+                      : 'text-slate-300 hover:bg-slate-800/40 hover:text-white'
+                      }`}
                     title={item.name}
                   >
                     <Icon className="h-4 w-4" />
                   </button>
                 );
               }
-              const isExpanded = item.href === '#guide' ? guideExpanded : tasksExpanded;
+              const isExpanded = item.href === '#guide' ? guideExpanded : item.href === '#tasks' ? tasksExpanded : datasetsExpanded;
               const toggleExpanded = () => {
                 if (item.href === '#guide') setGuideExpanded(!guideExpanded);
                 if (item.href === '#tasks') setTasksExpanded(!tasksExpanded);
+                if (item.href === '#datasets') setDatasetsExpanded(!datasetsExpanded);
               };
 
               return (
@@ -156,7 +379,7 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
                   <button
                     onClick={toggleExpanded}
                     type="button"
-                    className="w-full flex items-center justify-between px-3 py-1.5 text-xs font-bold text-amber-400 hover:text-white uppercase tracking-wider select-none cursor-pointer transition-colors"
+                    className="w-full flex items-center justify-between px-3 py-1.5 text-xs font-bold text-amber-400 hover:text-white uppercase tracking-wider select-none cursor-pointer transition-colors focus:outline-none focus:text-white focus-visible:ring-1 focus-visible:ring-amber-500/30 rounded"
                   >
                     <div className="flex items-center gap-2">
                       <Icon className="h-3.5 w-3.5 flex-shrink-0 text-amber-400" />
@@ -165,22 +388,51 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
                     <ChevronRight className={`h-3.5 w-3.5 text-slate-500 transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`} />
                   </button>
                   {isExpanded && (
-                    <div className="ml-5 space-y-0.5 border-l border-slate-800 pl-2">
+                    <div className="ml-5 space-y-0.5 border-l border-slate-800/80 pl-2">
                       {item.subItems.map((sub) => {
                         const subActive = pathname === sub.href;
                         return (
-                          <Link
-                            key={sub.name}
-                            href={sub.href}
-                            onClick={handleLinkClick}
-                            className={`group flex items-center rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
-                              subActive
+                          <div key={sub.name} className="space-y-0.5">
+                            <Link
+                              href={sub.href}
+                              onClick={handleLinkClick}
+                              className={`group flex items-center rounded-md px-3 py-1.5 text-xs font-medium transition-all focus:outline-none focus:bg-slate-800/35 focus:text-white focus-visible:ring-1 focus-visible:ring-amber-500/20 ${subActive
                                 ? 'bg-blue-950/50 text-[#38bdf8] font-bold border-l-2 border-[#0ea5e9] pl-2'
-                                : 'text-slate-400 hover:bg-slate-800/25 hover:text-white hover:translate-x-0.5'
-                            }`}
-                          >
-                            <span>{sub.name}</span>
-                          </Link>
+                                : 'text-slate-300 hover:bg-slate-800/25 hover:text-white hover:translate-x-0.5'
+                                }`}
+                            >
+                              <span>{sub.name}</span>
+                            </Link>
+                            {mounted && subActive && dynamicSubItems.length > 0 && (
+                              <div id="sidebar-dynamic-container" className="relative mt-1.5 ml-3 space-y-1 border-l border-slate-800/60 pl-2 pr-1 py-1 max-h-[250px] overflow-y-auto sidebar-scrollbar transition-all duration-300">
+                                {dynamicSubItems.map((topic, idx) => {
+                                  const isTopicActive = activeHeadingId === topic.id;
+                                  return (
+                                    <a
+                                      id={`sidebar-link-${topic.id}`}
+                                      key={`${topic.id}-${idx}`}
+                                      href={`#${topic.id}`}
+                                      onClick={(e) => {
+                                        e.preventDefault();
+                                        document.getElementById(topic.id)?.scrollIntoView({ behavior: 'smooth' });
+                                        setActiveHeadingId(topic.id);
+                                      }}
+                                      className={`block text-[11px] py-1.5 px-2.5 rounded transition-all duration-150 whitespace-normal break-words leading-tight focus:outline-none focus:text-amber-400 focus-visible:ring-1 focus-visible:ring-amber-500/20 ${topic.level === 3 ? 'ml-3 font-normal' : 'font-semibold'
+                                        } ${isTopicActive
+                                          ? 'text-amber-400 font-bold bg-amber-500/15'
+                                          : topic.level === 3
+                                            ? 'text-slate-300/80 hover:text-slate-200 hover:bg-slate-800/20'
+                                            : 'text-slate-200 hover:text-white hover:bg-slate-800/25'
+                                        }`}
+                                      title={topic.name.replace(/^(\d+(\.\d+)?\.?)\s*/, '')}
+                                    >
+                                      {topic.name}
+                                    </a>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
                         );
                       })}
                     </div>
@@ -194,16 +446,14 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
                 key={item.name}
                 href={item.href}
                 onClick={handleLinkClick}
-                className={`group flex items-center py-2.5 text-sm font-medium transition-all duration-200 ${
-                  isCollapsed ? 'justify-center px-2 rounded-md' : 'px-3 gap-3 rounded-lg border-l-2'
-                } ${
-                  active
+                className={`group flex items-center py-2.5 text-sm font-medium transition-all duration-200 focus:outline-none focus:bg-slate-800/40 focus:text-white focus-visible:ring-1 focus-visible:ring-amber-500/30 ${isCollapsed ? 'justify-center px-2 rounded-md' : 'px-3 gap-3 rounded-lg border-l-2'
+                  } ${active
                     ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-bold shadow-md shadow-blue-950/40 border-blue-500'
                     : 'text-slate-300 hover:bg-slate-800/40 hover:text-white hover:translate-x-1 border-transparent'
-                }`}
+                  }`}
                 title={isCollapsed ? item.name : undefined}
               >
-                <Icon className={`h-4 w-4 flex-shrink-0`} />
+                <Icon className="h-4 w-4 flex-shrink-0" />
                 {!isCollapsed && <span>{item.name}</span>}
               </Link>
             );
@@ -224,6 +474,28 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
     </div>
   );
 
+  const guideItems = menuItems.find(item => item.href === '#guide')?.subItems || [];
+  const datasetItems = menuItems.find(item => item.href === '#datasets')?.subItems || [];
+
+  const activeGuideIndex = guideItems.findIndex(sub => sub.href === pathname);
+  const activeDatasetIndex = datasetItems.findIndex(sub => sub.href === pathname);
+
+  const isGuidePage = activeGuideIndex !== -1;
+  const isDatasetPage = activeDatasetIndex !== -1;
+  const showPagination = isGuidePage || isDatasetPage;
+
+  const prevPage = isGuidePage && activeGuideIndex > 0
+    ? guideItems[activeGuideIndex - 1]
+    : isDatasetPage && activeDatasetIndex > 0
+      ? datasetItems[activeDatasetIndex - 1]
+      : null;
+
+  const nextPage = isGuidePage && activeGuideIndex < guideItems.length - 1
+    ? guideItems[activeGuideIndex + 1]
+    : isDatasetPage && activeDatasetIndex < datasetItems.length - 1
+      ? datasetItems[activeDatasetIndex + 1]
+      : null;
+
   return (
     <div className="flex h-screen overflow-hidden bg-[var(--bg)] text-[var(--text)]">
       <div className={`hidden md:flex ${isCollapsed ? 'md:w-16' : 'md:w-60'} md:flex-col md:flex-shrink-0 transition-all duration-300`}>
@@ -231,8 +503,8 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
       </div>
 
       <div className="flex flex-1 flex-col overflow-hidden">
-        <header className="flex h-14 items-center justify-between border-b border-[var(--line)] bg-white/70 backdrop-blur-md px-4 md:px-6">
-          <div className="flex items-center gap-2">
+        <header className="flex h-14 items-center justify-between border-b border-[var(--line)] bg-white/70 backdrop-blur-md px-4 md:px-6 relative z-30">
+          <div className="flex items-center gap-2 flex-shrink-0">
             <button
               type="button"
               className="md:hidden rounded-md p-1.5 text-[var(--muted)] hover:bg-[var(--line)]/50 btn-interactive"
@@ -252,10 +524,115 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
             </button>
           </div>
 
+          {/* Functional Search Bar */}
+          <div className="flex-1 flex justify-end items-center" ref={searchContainerRef}>
+            <div className="relative w-full max-w-[240px] sm:max-w-xs md:max-w-sm">
+              <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                <Search className="h-4 w-4 text-slate-400" />
+              </div>
+              <input
+                id="global-search-input"
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onFocus={() => setIsSearchFocused(true)}
+                placeholder="Search guide, datasets..."
+                className="w-full rounded-full border border-slate-200 bg-slate-50 py-1.5 pl-10 pr-12 text-xs font-semibold text-slate-800 placeholder-slate-400 focus:border-amber-500/80 focus:bg-white focus:outline-none focus:ring-4 focus:ring-amber-500/10 transition-all duration-300"
+              />
+              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
+                <kbd className="hidden sm:inline-flex items-center gap-0.5 rounded border border-slate-200 bg-white px-1.5 font-mono text-[9px] font-bold text-slate-400 shadow-sm">
+                  Ctrl K
+                </kbd>
+              </div>
+
+              {/* Floating Dropdown Results */}
+              {isSearchFocused && searchResults.length > 0 && (
+                <div className="absolute right-0 top-full z-50 mt-2 w-full min-w-[280px] sm:min-w-[360px] rounded-xl border border-slate-200 bg-white p-2 shadow-2xl backdrop-blur-md animate-fade-in">
+                  <div className="px-2 py-1 text-[10px] font-black text-slate-400 uppercase tracking-wider border-b border-slate-100 mb-1">
+                    Search Results ({searchResults.length})
+                  </div>
+                  <div className="space-y-0.5 max-h-[250px] overflow-y-auto sidebar-scrollbar">
+                    {searchResults.map((item, idx) => (
+                      <Link
+                        key={`${item.href}-${idx}`}
+                        href={item.href}
+                        onClick={() => {
+                          setSearchQuery('');
+                          setIsSearchFocused(false);
+                        }}
+                        className="group flex flex-col gap-0.5 rounded-lg px-2.5 py-1.5 hover:bg-slate-50 transition-colors"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-slate-800 group-hover:text-amber-600 transition-colors leading-tight">
+                            {item.title}
+                          </span>
+                          <span className={`text-[8px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded ${item.category === 'Guide'
+                              ? 'bg-amber-50 text-amber-600 border border-amber-100'
+                              : item.category === 'Dataset'
+                                ? 'bg-sky-50 text-sky-600 border border-sky-100'
+                                : 'bg-indigo-50 text-indigo-600 border border-indigo-100'
+                            }`}>
+                            {item.category}
+                          </span>
+                        </div>
+                        <span className="text-[10px] text-slate-400 font-medium line-clamp-1 leading-snug">
+                          {item.snippet}
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {isSearchFocused && searchQuery.trim() !== '' && searchResults.length === 0 && (
+                <div className="absolute right-0 top-full z-50 mt-2 w-full min-w-[280px] rounded-xl border border-slate-200 bg-white p-4 shadow-xl text-center">
+                  <span className="text-xs font-medium text-slate-400">No results found for &ldquo;{searchQuery}&rdquo;</span>
+                </div>
+              )}
+            </div>
+          </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto px-4 py-6 md:px-8 bg-gradient-to-br from-[#fffdfa] via-[#fbfcff] 40% to-[#eef4ff]">
-          <div className="mx-auto max-w-5xl animate-fade-in">{children}</div>
+        <main className="flex-1 overflow-y-auto px-4 py-6 md:px-8 bg-gradient-to-br from-[#fffdfa] via-[#fbfcff] 40% to-[#eef4ff] main-scrollbar">
+          <div className="mx-auto max-w-5xl animate-fade-in">
+            {children}
+
+            {/* Guide/Dataset Pagination Navigation */}
+            {showPagination && (
+              <div className="mt-12 flex flex-col sm:flex-row justify-between items-stretch gap-4 border-t border-slate-200/80 pt-8 pb-16">
+                {prevPage ? (
+                  <Link
+                    href={prevPage.href}
+                    className="group flex flex-col items-start gap-1 rounded-xl border border-slate-200 bg-white p-4 hover:border-amber-500/60 hover:shadow-lg hover:shadow-amber-500/5 transition-all duration-300 w-full sm:w-72 active:scale-[0.99]"
+                  >
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1 group-hover:text-amber-500 transition-colors">
+                      &larr; Previous Section
+                    </span>
+                    <span className="text-sm font-extrabold text-slate-800 group-hover:text-slate-900 leading-tight">
+                      {prevPage.name}
+                    </span>
+                  </Link>
+                ) : (
+                  <div className="hidden sm:block sm:w-72" />
+                )}
+
+                {nextPage ? (
+                  <Link
+                    href={nextPage.href}
+                    className="group flex flex-col items-end text-right gap-1 rounded-xl border border-slate-200 bg-white p-4 hover:border-amber-500/60 hover:shadow-lg hover:shadow-amber-500/5 transition-all duration-300 w-full sm:w-72 active:scale-[0.99]"
+                  >
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1 group-hover:text-amber-500 transition-colors">
+                      Next Section &rarr;
+                    </span>
+                    <span className="text-sm font-extrabold text-slate-800 group-hover:text-slate-900 leading-tight">
+                      {nextPage.name}
+                    </span>
+                  </Link>
+                ) : (
+                  <div className="hidden sm:block sm:w-72" />
+                )}
+              </div>
+            )}
+          </div>
         </main>
       </div>
 

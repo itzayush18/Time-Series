@@ -29,8 +29,8 @@ export default function GuidePage() {
 
 <p className="text-sm text-slate-600 leading-relaxed mb-4">A <strong className="font-extrabold text-slate-900">time series</strong> is any sequence of data points collected or recorded at successive, equally spaced points in time. When we study a time series, our goal is often to understand <em className="italic text-slate-800">why</em> it behaves the way it does, and to use that understanding to make accurate predictions. To do that, we need to break the data apart into its underlying components.</p>
 
-<p className="text-sm text-slate-600 leading-relaxed mb-4"><strong className="font-extrabold text-slate-900">Decomposing</strong> a time series into its components is one of the most foundational skills in time series analysis. It allows us to:
-<ul className="my-4 space-y-1"><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm">Understand the structure hidden inside the data.</li><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm">Remove predictable patterns so we can study what is truly unpredictable.</li><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm">Build better forecasting models by handling each component separately.</li><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm">Communicate data trends clearly to non-technical stakeholders.</li></ul></p>
+<p className="text-sm text-slate-600 leading-relaxed mb-4"><strong className="font-extrabold text-slate-900">Decomposing</strong> a time series into its components is one of the most foundational skills in time series analysis. It allows us to:</p>
+<ul className="my-4 space-y-1"><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm">Understand the structure hidden inside the data.</li><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm">Remove predictable patterns so we can study what is truly unpredictable.</li><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm">Build better forecasting models by handling each component separately.</li><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm">Communicate data trends clearly to non-technical stakeholders.</li></ul>
 
 <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">Why Does This Matter?</h3>
 
@@ -156,8 +156,8 @@ export default function GuidePage() {
 
 <h4 className="text-base font-bold mb-2 mt-5 text-slate-800 tracking-tight">Relationship with Trend</h4>
 
-<p className="text-sm text-slate-600 leading-relaxed mb-4">Cycles are sometimes confused with the trend. The key difference is:
-<ul className="my-4 space-y-1"><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm">The <strong className="font-extrabold text-slate-900">trend</strong> is the very long-term direction of the whole series (decades of sustained growth, for example).</li><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm"><strong className="font-extrabold text-slate-900">Cycles</strong> are medium-term swings (years) that happen above and below the trend line.</li></ul></p>
+<p className="text-sm text-slate-600 leading-relaxed mb-4">Cycles are sometimes confused with the trend. The key difference is:</p>
+<ul className="my-4 space-y-1"><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm">The <strong className="font-extrabold text-slate-900">trend</strong> is the very long-term direction of the whole series (decades of sustained growth, for example).</li><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm"><strong className="font-extrabold text-slate-900">Cycles</strong> are medium-term swings (years) that happen above and below the trend line.</li></ul>
 
 <p className="text-sm text-slate-600 leading-relaxed mb-4">In practice, cycles are often left combined with the trend and referred to as the "trend-cycle" component, especially in classical decomposition methods.</p>
 
@@ -175,8 +175,8 @@ export default function GuidePage() {
 
 <p className="text-sm text-slate-600 leading-relaxed mb-4">The <strong className="font-extrabold text-slate-900">residual</strong> (also called the irregular or noise component) is what remains after the trend, seasonality, and cyclical components have been removed. It represents the truly random, unpredictable part of the time series — the movements that cannot be explained by any systematic pattern.</p>
 
-<p className="text-sm text-slate-600 leading-relaxed mb-4">Residuals are caused by:
-<ul className="my-4 space-y-1"><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm"><strong className="font-extrabold text-slate-900">Random shocks</strong>: One-time unexpected events (a natural disaster, a sudden policy change).</li><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm"><strong className="font-extrabold text-slate-900">Measurement error</strong>: Inaccuracies in how the data was collected.</li><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm"><strong className="font-extrabold text-slate-900">Unmodeled factors</strong>: Variables that influence the series but are not captured in the model.</li></ul></p>
+<p className="text-sm text-slate-600 leading-relaxed mb-4">Residuals are caused by:</p>
+<ul className="my-4 space-y-1"><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm"><strong className="font-extrabold text-slate-900">Random shocks</strong>: One-time unexpected events (a natural disaster, a sudden policy change).</li><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm"><strong className="font-extrabold text-slate-900">Measurement error</strong>: Inaccuracies in how the data was collected.</li><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm"><strong className="font-extrabold text-slate-900">Unmodeled factors</strong>: Variables that influence the series but are not captured in the model.</li></ul>
 
 <h4 className="text-base font-bold mb-2 mt-5 text-slate-800 tracking-tight">Why Residuals Matter</h4>
 
@@ -222,8 +222,8 @@ export default function GuidePage() {
 
 <p className="text-sm text-slate-600 leading-relaxed mb-4">In the additive model, the observed value is simply the <em className="italic text-slate-800">sum</em> of all the components. This implies that the components are <strong className="font-extrabold text-slate-900">independent</strong> of one another in magnitude. For example, if the seasonal effect in December is +500 units, it adds 500 units to the trend regardless of whether the trend value is 1,000 or 10,000.</p>
 
-<p className="text-sm text-slate-600 leading-relaxed mb-4"><strong className="font-extrabold text-slate-900">When to Use the Additive Model:</strong>
-<ul className="my-4 space-y-1"><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm">When the magnitude of the seasonal and cyclical fluctuations remains roughly <strong className="font-extrabold text-slate-900">constant</strong> over time, regardless of the level of the trend.</li><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm">When the series does not grow or shrink dramatically.</li><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm">Example: The number of daily visitors to a small local museum, where the seasonal bump is about the same every year.</li></ul></p>
+<p className="text-sm text-slate-600 leading-relaxed mb-4"><strong className="font-extrabold text-slate-900">When to Use the Additive Model:</strong></p>
+<ul className="my-4 space-y-1"><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm">When the magnitude of the seasonal and cyclical fluctuations remains roughly <strong className="font-extrabold text-slate-900">constant</strong> over time, regardless of the level of the trend.</li><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm">When the series does not grow or shrink dramatically.</li><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm">Example: The number of daily visitors to a small local museum, where the seasonal bump is about the same every year.</li></ul>
 
 <hr className="border-slate-200 my-8" />
 
@@ -245,8 +245,8 @@ export default function GuidePage() {
 
 <p className="text-sm text-slate-600 leading-relaxed mb-4">In the multiplicative model, the components are multiplied together. This means the seasonal and cyclical effects are expressed as <strong className="font-extrabold text-slate-900">ratios or proportions</strong> of the trend. If the seasonal factor for December is 1.5, that means December values are 50% higher than the trend, regardless of whether the trend is 1,000 or 10,000 — the absolute swing scales with the trend level.</p>
 
-<p className="text-sm text-slate-600 leading-relaxed mb-4"><strong className="font-extrabold text-slate-900">When to Use the Multiplicative Model:</strong>
-<ul className="my-4 space-y-1"><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm">When the magnitude of seasonal or cyclical fluctuations <strong className="font-extrabold text-slate-900">grows proportionally</strong> with the level of the series.</li><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm">When the series is growing or shrinking significantly over time.</li><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm">Example: Online retail sales during Black Friday, where the seasonal spike grows larger every year as the baseline grows.</li></ul></p>
+<p className="text-sm text-slate-600 leading-relaxed mb-4"><strong className="font-extrabold text-slate-900">When to Use the Multiplicative Model:</strong></p>
+<ul className="my-4 space-y-1"><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm">When the magnitude of seasonal or cyclical fluctuations <strong className="font-extrabold text-slate-900">grows proportionally</strong> with the level of the series.</li><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm">When the series is growing or shrinking significantly over time.</li><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm">Example: Online retail sales during Black Friday, where the seasonal spike grows larger every year as the baseline grows.</li></ul>
 
 <hr className="border-slate-200 my-8" />
 
@@ -346,8 +346,8 @@ For July: Average of (35 − trend_Jul_2022) + (40 − trend_Jul_2023). These po
 <p className="text-sm text-slate-600 leading-relaxed mb-4"><strong className="font-extrabold text-slate-900">Step 5 — Residuals:</strong>
 After removing both trend and seasonality, the small leftover numbers (e.g., ±0.5 or ±1.0) are the residuals — random noise that cannot be explained.</p>
 
-<p className="text-sm text-slate-600 leading-relaxed mb-4"><strong className="font-extrabold text-slate-900">Interpretation:</strong>
-<ul className="my-4 space-y-1"><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm">The <strong className="font-extrabold text-slate-900">trend</strong> tells us the ice cream business is growing.</li><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm">The <strong className="font-extrabold text-slate-900">seasonal component</strong> tells us <em className="italic text-slate-800">when</em> demand will be high (summer) and low (winter).</li><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm">The <strong className="font-extrabold text-slate-900">residual</strong> captures random variation like an unusually warm March or a supply chain disruption.</li></ul></p>
+<p className="text-sm text-slate-600 leading-relaxed mb-4"><strong className="font-extrabold text-slate-900">Interpretation:</strong></p>
+<ul className="my-4 space-y-1"><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm">The <strong className="font-extrabold text-slate-900">trend</strong> tells us the ice cream business is growing.</li><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm">The <strong className="font-extrabold text-slate-900">seasonal component</strong> tells us <em className="italic text-slate-800">when</em> demand will be high (summer) and low (winter).</li><li className="ml-6 list-disc pl-1 mb-1.5 text-slate-600 text-sm">The <strong className="font-extrabold text-slate-900">residual</strong> captures random variation like an unusually warm March or a supply chain disruption.</li></ul>
 
 <p className="text-sm text-slate-600 leading-relaxed mb-4">A forecaster would use the trend to project next year's baseline and add the seasonal pattern on top to generate monthly sales forecasts.</p>
 
