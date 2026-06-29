@@ -5,7 +5,7 @@ from tortoise import Tortoise
 # Load environment variables from .env file
 load_dotenv()
 
-DATABASE_URL = os.getenv("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/ts_leaderboard")
+DATABASE_URL = os.getenv("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/leaderboard")
 
 TORTOISE_ORM = {
     "connections": {
