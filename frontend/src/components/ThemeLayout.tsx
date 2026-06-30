@@ -17,11 +17,17 @@ import {
   Search
 } from 'lucide-react';
 
+interface SidebarSubItem {
+  name: string;
+  href?: string;
+  items?: { name: string; href: string }[];
+}
+
 interface SidebarItem {
   name: string;
   href: string;
   icon: React.ComponentType<any>;
-  subItems?: { name: string; href: string }[];
+  subItems?: (SidebarSubItem | { name: string; href: string })[];
 }
 interface SearchItem {
   title: string;
@@ -58,12 +64,12 @@ const searchIndex: SearchItem[] = [
   { title: 'Anomaly Detection Guide', category: 'Guide', href: '/guide/anomaly-detection', snippet: 'Spotting outliers, structural shifts, and unusual spikes in data.' },
 
   // ETTh1 Dataset
-  { title: 'ETTh1 Dataset Guide', category: 'Dataset', href: '/guide/datasets/etth1', snippet: 'Electricity Transformer Temperature dataset containing load and target variables.' },
-  { title: 'ETTh1 Target Oil Temperature', category: 'Dataset', href: '/guide/datasets/etth1#2-what-the-dataset-contains', snippet: 'Primary variable indicating electricity transformer health.' },
+  { title: 'ETTh1 Dataset Guide', category: 'Dataset', href: '/guide/datasets/long-term-forecasting/etth1', snippet: 'Electricity Transformer Temperature dataset containing load and target variables.' },
+  { title: 'ETTh1 Target Oil Temperature', category: 'Dataset', href: '/guide/datasets/long-term-forecasting/etth1#2-what-the-dataset-contains', snippet: 'Primary variable indicating electricity transformer health.' },
 
   // Weather Dataset
-  { title: 'Weather Dataset Guide', category: 'Dataset', href: '/guide/datasets/weather', snippet: 'Max Planck Institute dataset with 21 meteorological features recorded at 10-minute intervals.' },
-  { title: 'Weather Dataset Tasks', category: 'Dataset', href: '/guide/datasets/weather#4-commonly-used-tasks', snippet: 'Multivariate forecasting, imputation, and anomaly detection.' },
+  { title: 'Weather Dataset Guide', category: 'Dataset', href: '/guide/datasets/long-term-forecasting/weather', snippet: 'Max Planck Institute dataset with 21 meteorological features recorded at 10-minute intervals.' },
+  { title: 'Weather Dataset Tasks', category: 'Dataset', href: '/guide/datasets/long-term-forecasting/weather#4-commonly-used-tasks', snippet: 'Multivariate forecasting, imputation, and anomaly detection.' },
 
   // Leaderboards
   { title: 'Overall Leaderboard', category: 'Leaderboard', href: '/leaderboard', snippet: 'Rankings of time series models across all forecasting, imputation, classification, and anomaly detection tasks.' },
@@ -81,6 +87,12 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
   const [guideExpanded, setGuideExpanded] = useState(false);
   const [tasksExpanded, setTasksExpanded] = useState(false);
   const [datasetsExpanded, setDatasetsExpanded] = useState(false);
+  const [expandedDatasetTasks, setExpandedDatasetTasks] = useState<Record<string, boolean>>({
+    'Long-term forecasting': true,
+    'Short-term forecasting': false,
+    'Imputation': false,
+    'Classification': false
+  });
   const [dynamicSubItems, setDynamicSubItems] = useState<{ name: string; id: string; level: number }[]>([]);
   const [activeHeadingId, setActiveHeadingId] = useState<string>('');
   const [mounted, setMounted] = useState(false);
@@ -145,6 +157,15 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
     }
     if (pathname.startsWith('/guide/datasets')) {
       setDatasetsExpanded(true);
+      if (pathname.includes('/long-term-forecasting')) {
+        setExpandedDatasetTasks(prev => ({ ...prev, 'Long-term forecasting': true }));
+      } else if (pathname.includes('/short-term-forecasting')) {
+        setExpandedDatasetTasks(prev => ({ ...prev, 'Short-term forecasting': true }));
+      } else if (pathname.includes('/imputation')) {
+        setExpandedDatasetTasks(prev => ({ ...prev, 'Imputation': true }));
+      } else if (pathname.includes('/classification')) {
+        setExpandedDatasetTasks(prev => ({ ...prev, 'Classification': true }));
+      }
     }
     if (pathname.startsWith('/leaderboard/') && pathname !== '/leaderboard') {
       setTasksExpanded(true);
@@ -301,8 +322,52 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
       href: '#datasets',
       icon: Database,
       subItems: [
-        { name: '1. ETTh1', href: '/guide/datasets/etth1' },
-        { name: '2. Weather', href: '/guide/datasets/weather' }
+        {
+          name: 'Long-term forecasting',
+          items: [
+            { name: 'ETTm1', href: '/guide/datasets/long-term-forecasting/ettm1' },
+            { name: 'ETTh1', href: '/guide/datasets/long-term-forecasting/etth1' },
+            { name: 'Weather', href: '/guide/datasets/long-term-forecasting/weather' },
+            { name: 'Electricity', href: '/guide/datasets/long-term-forecasting/electricity' },
+            { name: 'Traffic', href: '/guide/datasets/long-term-forecasting/traffic' },
+            { name: 'Exchange', href: '/guide/datasets/long-term-forecasting/exchange' },
+            { name: 'ILI', href: '/guide/datasets/long-term-forecasting/ili' },
+            { name: 'PEMSO3', href: '/guide/datasets/long-term-forecasting/pemso3' },
+            { name: 'PEMSO4', href: '/guide/datasets/long-term-forecasting/pemso4' },
+            { name: 'PEMSO7', href: '/guide/datasets/long-term-forecasting/pemso7' },
+            { name: 'PEMSO8', href: '/guide/datasets/long-term-forecasting/pemso8' }
+          ]
+        },
+        {
+          name: 'Short-term forecasting',
+          items: [
+            { name: 'M4 - Yearly', href: '/guide/datasets/short-term-forecasting/m4-yearly' },
+            { name: 'M4 - Quarterly', href: '/guide/datasets/short-term-forecasting/m4-quarterly' },
+            { name: 'M4 - Monthly', href: '/guide/datasets/short-term-forecasting/m4-monthly' },
+            { name: 'M4 - Weekly', href: '/guide/datasets/short-term-forecasting/m4-weekly' },
+            { name: 'M4 - Daily', href: '/guide/datasets/short-term-forecasting/m4-daily' },
+            { name: 'M4 - Hourly', href: '/guide/datasets/short-term-forecasting/m4-hourly' }
+          ]
+        },
+        {
+          name: 'Imputation',
+          items: [
+            { name: 'ETTm1', href: '/guide/datasets/imputation/ettm1' },
+            { name: 'ETTh1', href: '/guide/datasets/imputation/etth1' },
+            { name: 'Electricity', href: '/guide/datasets/imputation/electricity' },
+            { name: 'Weather', href: '/guide/datasets/imputation/weather' }
+          ]
+        },
+        {
+          name: 'Classification',
+          items: [
+            { name: 'EthanolConcentration', href: '/guide/datasets/classification/ethanol-concentration' },
+            { name: 'Face Detection', href: '/guide/datasets/classification/face-detection' },
+            { name: 'Handwriting', href: '/guide/datasets/classification/handwriting' },
+            { name: 'Heartbeat', href: '/guide/datasets/classification/heartbeat' },
+            { name: 'Japanese Vowels', href: '/guide/datasets/classification/japanese-vowels' }
+          ]
+        }
       ]
     },
     { name: 'Research Papers', href: '/papers', icon: FileText }
@@ -388,13 +453,55 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
                     <ChevronRight className={`h-3.5 w-3.5 text-slate-500 transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`} />
                   </button>
                   {isExpanded && (
-                    <div className="ml-5 space-y-0.5 border-l border-slate-800/80 pl-2">
-                      {item.subItems.map((sub) => {
+                    <div className="ml-4 space-y-0.5 border-l border-slate-800/80 pl-1.5">
+                      {item.subItems.map((sub: any) => {
+                        if (sub.items) {
+                          const isTaskExpanded = !!expandedDatasetTasks[sub.name];
+                          const toggleTask = () => {
+                            setExpandedDatasetTasks(prev => ({
+                              ...prev,
+                              [sub.name]: !prev[sub.name]
+                            }));
+                          };
+                          return (
+                            <div key={sub.name} className="space-y-0.5 mt-1.5 first:mt-0">
+                              <button
+                                type="button"
+                                onClick={toggleTask}
+                                className="w-full flex items-center justify-between px-2 py-1 text-[10px] font-bold text-slate-400 hover:text-white uppercase tracking-wider select-none cursor-pointer transition-colors focus:outline-none focus:text-white text-left whitespace-nowrap"
+                              >
+                                <span>{sub.name}</span>
+                                <ChevronRight className={`h-3 w-3 text-slate-500 transition-transform duration-200 ${isTaskExpanded ? 'rotate-90' : ''}`} />
+                              </button>
+                              {isTaskExpanded && (
+                                <div className="ml-3 space-y-0.5 border-l border-slate-800/50 pl-2">
+                                  {sub.items.map((child: any) => {
+                                    const childActive = pathname === child.href;
+                                    return (
+                                      <Link
+                                        key={child.name}
+                                        href={child.href}
+                                        onClick={handleLinkClick}
+                                        className={`group flex items-center rounded-md px-3 py-1.5 text-xs font-medium transition-all focus:outline-none focus:bg-slate-800/35 focus:text-white focus-visible:ring-1 focus-visible:ring-amber-500/20 ${childActive
+                                          ? 'bg-blue-950/50 text-[#38bdf8] font-bold border-l-2 border-[#0ea5e9] pl-2'
+                                          : 'text-slate-300 hover:bg-slate-800/25 hover:text-white hover:translate-x-0.5'
+                                          }`}
+                                      >
+                                        <span>{child.name}</span>
+                                      </Link>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        }
+
                         const subActive = pathname === sub.href;
                         return (
                           <div key={sub.name} className="space-y-0.5">
                             <Link
-                              href={sub.href}
+                              href={sub.href || '#'}
                               onClick={handleLinkClick}
                               className={`group flex items-center rounded-md px-3 py-1.5 text-xs font-medium transition-all focus:outline-none focus:bg-slate-800/35 focus:text-white focus-visible:ring-1 focus-visible:ring-amber-500/20 ${subActive
                                 ? 'bg-blue-950/50 text-[#38bdf8] font-bold border-l-2 border-[#0ea5e9] pl-2'
@@ -477,8 +584,23 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
   const guideItems = menuItems.find(item => item.href === '#guide')?.subItems || [];
   const datasetItems = menuItems.find(item => item.href === '#datasets')?.subItems || [];
 
-  const activeGuideIndex = guideItems.findIndex(sub => sub.href === pathname);
-  const activeDatasetIndex = datasetItems.findIndex(sub => sub.href === pathname);
+  // Flatten datasets items for pagination calculation
+  const flatDatasets = React.useMemo(() => {
+    const list: { name: string; href: string }[] = [];
+    datasetItems.forEach((sub: any) => {
+      if (sub.items) {
+        sub.items.forEach((child: any) => {
+          list.push(child);
+        });
+      } else if (sub.href) {
+        list.push(sub as any);
+      }
+    });
+    return list;
+  }, [datasetItems]);
+
+  const activeGuideIndex = guideItems.findIndex((sub: any) => sub.href === pathname);
+  const activeDatasetIndex = flatDatasets.findIndex((sub: any) => sub.href === pathname);
 
   const isGuidePage = activeGuideIndex !== -1;
   const isDatasetPage = activeDatasetIndex !== -1;
@@ -487,13 +609,13 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
   const prevPage = isGuidePage && activeGuideIndex > 0
     ? guideItems[activeGuideIndex - 1]
     : isDatasetPage && activeDatasetIndex > 0
-      ? datasetItems[activeDatasetIndex - 1]
+      ? flatDatasets[activeDatasetIndex - 1]
       : null;
 
   const nextPage = isGuidePage && activeGuideIndex < guideItems.length - 1
     ? guideItems[activeGuideIndex + 1]
-    : isDatasetPage && activeDatasetIndex < datasetItems.length - 1
-      ? datasetItems[activeDatasetIndex + 1]
+    : isDatasetPage && activeDatasetIndex < flatDatasets.length - 1
+      ? flatDatasets[activeDatasetIndex + 1]
       : null;
 
   return (
@@ -601,7 +723,7 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
               <div className="mt-12 flex flex-col sm:flex-row justify-between items-stretch gap-4 border-t border-slate-200/80 pt-8 pb-16">
                 {prevPage ? (
                   <Link
-                    href={prevPage.href}
+                    href={prevPage.href || '#'}
                     className="group flex flex-col items-start gap-1 rounded-xl border border-slate-200 bg-white p-4 hover:border-amber-500/60 hover:shadow-lg hover:shadow-amber-500/5 transition-all duration-300 w-full sm:w-72 active:scale-[0.99]"
                   >
                     <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1 group-hover:text-amber-500 transition-colors">
@@ -617,7 +739,7 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
 
                 {nextPage ? (
                   <Link
-                    href={nextPage.href}
+                    href={nextPage.href || '#'}
                     className="group flex flex-col items-end text-right gap-1 rounded-xl border border-slate-200 bg-white p-4 hover:border-amber-500/60 hover:shadow-lg hover:shadow-amber-500/5 transition-all duration-300 w-full sm:w-72 active:scale-[0.99]"
                   >
                     <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1 group-hover:text-amber-500 transition-colors">

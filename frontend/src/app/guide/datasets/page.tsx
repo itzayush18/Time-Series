@@ -7,7 +7,7 @@ export default function DatasetsIndex() {
   const router = useRouter();
 
   useEffect(() => {
-    router.replace('/guide/datasets/etth1');
+    router.replace('/guide/datasets/long-term-forecasting/ettm1');
   }, [router]);
 
   return (
