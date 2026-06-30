@@ -270,6 +270,7 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
 
   const menuItems: SidebarItem[] = [
     { name: 'Dashboard', href: '/', icon: LayoutDashboard },
+    { name: 'Overall Leaderboard', href: '/leaderboard', icon: TrendingUp },
     {
       name: 'Time Series Guide',
       href: '#guide',
@@ -283,7 +284,6 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
         { name: '6. Anomaly Detection', href: '/guide/anomaly-detection' }
       ]
     },
-    { name: 'Overall Leaderboard', href: '/leaderboard', icon: TrendingUp },
     {
       name: 'Benchmark Tasks',
       href: '#tasks',
