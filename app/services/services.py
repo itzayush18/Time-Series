@@ -146,17 +146,17 @@ class TaskService:
         tasks = await self.task_repo.get_all()
         summaries = []
         primary_metrics = {
-            "long_term_forecasting": "MSE",
-            "short_term_forecasting": "SMAPE",
-            "imputation": "MSE",
+            "long_term_forecasting": "MSE, MAE",
+            "short_term_forecasting": "SMAPE, OWA, MSE",
+            "imputation": "MSE, MAE",
             "classification": "Accuracy",
-            "anomaly_detection": "F1"
+            "anomaly_detection": "F1, Precision, Recall"
         }
         for task in tasks:
             results = await self.result_repo.get_all(task_id=task.id)
             model_count = len({r.model.id for r in results})
             dataset_count = len({r.dataset.id for r in results})
-            primary = primary_metrics.get(task.name, "MSE")
+            primary = primary_metrics.get(task.name, "MSE, MAE")
             summaries.append(
                 TaskSummaryEntry(
                     task_name=task.name,

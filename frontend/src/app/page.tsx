@@ -34,9 +34,9 @@ const TASK_COLOR_VAR: Record<string, string> = {
 const TASK_DESCRIPTIONS: Record<string, string> = {
   long_term_forecasting: 'Predicts values far into the future using historical lookback windows. Evaluated on horizons of 96 to 720 steps.',
   short_term_forecasting: 'Forecasts adjacent values in the near horizon for high-frequency scenarios. Uses scale-independent metrics like SMAPE and MASE.',
-  imputation: 'Reconstructs missing values in historical sequences from corrupted or incomplete sensor data. Tested at 12.5% to 50% mask rates.',
+  imputation: 'Reconstructs missing values in historical sequences from corrupted or incomplete sensor data.',
   classification: 'Assigns category labels to entire time series snippets for ECG, gesture, or fault recognition. Measured by classification accuracy.',
-  anomaly_detection: 'Identifies outlier events in streaming data for fraud, cybersecurity, and system health monitoring. Evaluated via F1, precision, and recall.'
+  anomaly_detection: 'Identifies outlier events in streaming data for fraud, cybersecurity, and system health monitoring.'
 };
 
 export default function Dashboard() {
@@ -218,18 +218,13 @@ export default function Dashboard() {
                     <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center gap-2">
                         <span className="w-2 h-2 rounded-full" style={{ backgroundColor: colorVar }} />
-                        <h3 className="font-semibold text-sm">{taskLabel}</h3>
+                        <h3 className="font-bold text-sm uppercase tracking-wider">{taskLabel}</h3>
                       </div>
-                      {task.primary_metric && (
-                        <span className={`text-[10px] font-semibold px-2 py-0.5 rounded`} style={{ backgroundColor: `color-mix(in srgb, ${colorVar} 15%, transparent)`, color: colorVar }}>
-                          {task.primary_metric}
-                        </span>
-                      )}
                     </div>
                     <p className="text-xs text-[var(--muted)] leading-relaxed min-h-[2.5rem]">
                       {TASK_DESCRIPTIONS[task.task_name] || task.description}
                     </p>
-
+ 
                     <div className="flex gap-4 border-t border-[var(--line)] mt-4 pt-4 text-xs">
                       <div>
                         <span className="text-[var(--muted)] block mb-0.5">Models</span>
@@ -239,6 +234,12 @@ export default function Dashboard() {
                         <span className="text-[var(--muted)] block mb-0.5">Datasets</span>
                         <span className="font-semibold text-black">{task.dataset_count}</span>
                       </div>
+                      {task.primary_metric && (
+                        <div>
+                          <span className="text-[var(--muted)] block mb-0.5">Metric</span>
+                          <span className="font-semibold text-black">{task.primary_metric}</span>
+                        </div>
+                      )}
                     </div>
                   </div>
 
