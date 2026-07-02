@@ -326,7 +326,9 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
           name: 'Long-term forecasting',
           items: [
             { name: 'ETTm1', href: '/guide/datasets/long-term-forecasting/ettm1' },
+            { name: 'ETTm2', href: '/guide/datasets/long-term-forecasting/ettm2' },
             { name: 'ETTh1', href: '/guide/datasets/long-term-forecasting/etth1' },
+            { name: 'ETTh2', href: '/guide/datasets/long-term-forecasting/etth2' },
             { name: 'Weather', href: '/guide/datasets/long-term-forecasting/weather' },
             { name: 'Electricity', href: '/guide/datasets/long-term-forecasting/electricity' },
             { name: 'Traffic', href: '/guide/datasets/long-term-forecasting/traffic' },
@@ -353,7 +355,9 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
           name: 'Imputation',
           items: [
             { name: 'ETTm1', href: '/guide/datasets/imputation/ettm1' },
+            { name: 'ETTm2', href: '/guide/datasets/imputation/ettm2' },
             { name: 'ETTh1', href: '/guide/datasets/imputation/etth1' },
+            { name: 'ETTh2', href: '/guide/datasets/imputation/etth2' },
             { name: 'Electricity', href: '/guide/datasets/imputation/electricity' },
             { name: 'Weather', href: '/guide/datasets/imputation/weather' }
           ]
@@ -365,9 +369,26 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
             { name: 'Face Detection', href: '/guide/datasets/classification/face-detection' },
             { name: 'Handwriting', href: '/guide/datasets/classification/handwriting' },
             { name: 'Heartbeat', href: '/guide/datasets/classification/heartbeat' },
-            { name: 'Japanese Vowels', href: '/guide/datasets/classification/japanese-vowels' }
+            { name: 'Japanese Vowels', href: '/guide/datasets/classification/japanese-vowels' },
+            { name: 'PEMS-SF', href: '/guide/datasets/classification/pems-sf' },
+            { name: 'SelfRegulationSCP1', href: '/guide/datasets/classification/selfregulationscp1' },
+            { name: 'SelfRegulationSCP2', href: '/guide/datasets/classification/selfregulationscp2' },
+            { name: 'SpokenArabicDigits', href: '/guide/datasets/classification/spokenarabicdigits' },
+            { name: 'UWaveGestureLibrary', href: '/guide/datasets/classification/uwavegesturelibrary' }
+        
           ]
-        }
+        },
+        {
+         name: 'Anomaly Detection',
+          items: [
+            { name: 'SMD', href: '/guide/datasets/anomaly-detection/smd' },
+            { name: 'MSL', href: '/guide/datasets/anomaly-detection/msl' },
+            { name: 'SMAP', href: '/guide/datasets/anomaly-detection/smap' },
+            { name: 'SWaT', href: '/guide/datasets/anomaly-detection/swat' },
+            { name: 'PSM', href: '/guide/datasets/anomaly-detection/psm' }
+
+      ]
+    }
       ]
     },
     { name: 'Research Papers', href: '/papers', icon: FileText }
