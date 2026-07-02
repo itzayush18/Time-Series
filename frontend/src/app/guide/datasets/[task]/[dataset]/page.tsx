@@ -69,6 +69,7 @@ const detailedDatasetContent: Record<string, DatasetDetails> = {
     research: "In time series research, ETTm1 is almost always benchmarked alongside ETTh1. Researchers use this dataset specifically to prove that their new model architectures can scale efficiently. Processing 15-minute data requires handling sequences that are four times longer than hourly data. Therefore, ETTm1 is the go-to benchmark to show that a model can handle high-frequency data without running out of memory or suffering from degraded performance.",
     characteristics: "The defining advantage of ETTm1 is its combination of high granularity and long historical context. It forces forecasting models to stretch their attention spans, requiring them to remember distant historical patterns (like weekly seasonality) while simultaneously processing very long, dense inputs of 15-minute step changes."
   },
+
   etth1: {
     title: 'ETTh1 (Electricity Transformer Temperature)',
     introduction: "The ETTh1 dataset is a cornerstone benchmark in the time series machine learning community. Originating from the energy sector, it was created to help researchers develop models that can monitor the health and efficiency of electrical grids. Because transformers are critical infrastructure, predicting their operating temperature is vital for preventing overloads and avoiding power outages.",
@@ -102,8 +103,58 @@ const detailedDatasetContent: Record<string, DatasetDetails> = {
     ],
     research: "The Weather dataset is usually benchmarked alongside ETTh1 to test a model's ability to generalize. While ETTh1 tests energy data, the Weather dataset tests meteorological data. Researchers rely on it to benchmark the computational efficiency of their models, as processing 21 variables at a 10-minute frequency over a long historical window requires highly optimized machine learning architectures.",
     characteristics: "The standout characteristic of the Weather dataset is its high dimensionality (21 features) combined with its high frequency (10-minute intervals). This density forces models to handle complex, overlapping correlations between many variables at once. It is a highly respected dataset for proving that a time series model scales well to larger, more complex real-world systems."
+  },
+  electricity: {
+    title: 'Electricity (ECL - Electricity Consumption Load)',
+    introduction: "For electrical grids to function properly, supply must perfectly match demand. If utility companies generate too much energy, it goes to waste; if they generate too little, cities face blackouts. The Electricity (ECL) dataset shifts the focus away from infrastructure and directly onto the consumer, helping machine learning models understand and predict human energy consumption behavior at scale.",
+    contains: [ "Electricity Consumption Data: This dataset contains several years of electricity consumption records collected from over 300 individual clients (321 households or businesses), originally sourced from the UCI Machine Learning Repository.",
+      "High-Frequency & High-Dimensional: Unlike simple univariate energy datasets, this is a high-dimensional multivariate dataset recorded primarily at hourly intervals (with a commonly used 15-minute variant also available). It contains 321 distinct features, where each feature represents the continuous electricity consumption (measured in kilowatts) of an individual client over time."
+    ],
+    importance: "While datasets like ETTh1 monitor the grid's equipment, the Electricity dataset monitors the consumers. It is fundamentally important because human behavior is deeply embedded in the numbers. Energy usage typically spikes in the morning, drops during the workday, and peaks again in the evening. However, because every client has a unique schedule, the data is inherently noisy and volatile. It challenges models to discover underlying social, weekly, and seasonal patterns amidst unpredictable individual habits. ",
+    tasks: [
+      { name: 'Forecasting', desc: 'This is the primary use case. ECL is heavily utilized for multivariate forecasting, where models attempt to predict the future energy demands of hundreds of clients simultaneously to assist utility companies in grid planning.' },
+      { name: 'Classification', desc: 'As with other continuous tracking datasets, classification is not commonly associated with ECL, as the data consists of numerical usage metrics rather than discrete categories.' },
+      { name: 'Imputation', desc: ' A very frequent secondary use case. Smart meters rely on wireless networks, and real-world data transmission frequently drops. ECL is commonly used to test algorithms that successfully fill in these missing consumption gaps for accurate billing and monitoring.' },
+      { name: 'Anomaly Detection', desc: 'Highly relevant for identifying unusual power surges, detecting broken smart meters, or even spotting energy theft (such as unauthorized grid connections).' }
+    ],
+    research: "ECL is a staple in time series machine learning benchmarks. Researchers specifically use it to test an architecture's capacity to handle massive dimensionality. While the Weather dataset requires processing 21 variables, ECL pushes models to process over 300 independent variables simultaneously. It is the perfect benchmark to prove that a newly proposed model—such as a modern Transformer—can efficiently scale to large datasets without suffering from memory bottlenecks.",
+    characteristics: "The defining characteristic of ECL is its massive cross-sectional dimensionality (over 300 clients). It forces forecasting models to balance macro-level patterns (like a city-wide drop in consumption on a holiday) with micro-level randomness (a single household staying up late). This makes it one of the best datasets for testing how well a model adapts to the complexities of real-world, large-scale human behavior."
+  },
+  traffic: {
+    title: 'Traffic (San Francisco Traffic / Caltrans PeMS)',
+    introduction: "In urban environments, efficient transportation relies on predicting congestion before it happens. Accurate traffic forecasting helps city planners optimize routing, reduce emissions, and prevent gridlock. The Traffic dataset is a classic benchmark in the machine learning community used to train models that can understand the complex, cascading nature of highway congestion.",
+    contains: [
+      "Traffic Occupancy Data: This dataset contains two years of continuous traffic occupancy measurements collected by the California Department of Transportation (Caltrans) through its Performance Measurement System (PeMS) across the San Francisco Bay Area freeway network.",
+      "High-Frequency & High-Dimensional: The data is recorded at hourly intervals and forms a large-scale multivariate time series. It contains 862 distinct features, where each feature corresponds to a specific highway traffic sensor. The recorded values range from 0 to 1, representing the proportion of road occupancy (i.e., the percentage of the roadway occupied by vehicles) at each timestamp."
+    ],
+    importance: "The Traffic dataset is unique because of its underlying physical reality. Unlike financial or weather data, traffic sensors are connected by a literal road network. A traffic jam at one sensor will inevitably propagate to neighboring sensors down the highway in subsequent hours. This dataset challenges models to independently discover and map these hidden spatial-temporal correlations—learning how variables physically influence each other over time without being explicitly handed a map of the highway.",
+    tasks: [
+      { name: 'Forecasting', desc: 'The primary use case. It is a staple for long-term multivariate forecasting, where models must predict the continuous occupancy rates across all 862 sensors simultaneously, often hours or days into the future.' },
+      { name: 'Classification', desc: 'As with the previous datasets, classification is not commonly associated with the Traffic dataset because the data consists of continuous occupancy percentages rather than discrete categories.' }, 
+      { name: 'Imputation', desc: 'A very common secondary task. Highway sensors frequently lose power or connection in the real world. Researchers use this dataset to test algorithms that can intelligently fill in missing data points based on the readings of nearby sensors.' },
+      { name: 'Anomaly Detection', desc: 'Highly relevant. Models are frequently tested on their ability to detect abrupt, abnormal drops or spikes in road occupancy that indicate accidents, lane closures, or severe weather disruptions.' }
+    ],
+    research: "The Traffic dataset is heavily utilized in time series research to benchmark the memory limits and computational efficiency of new architectures. With 862 variables, it is significantly wider than the Electricity dataset (which has 321). In landmark papers introducing modern models like the Informer or Autoformer, the Traffic dataset is almost always included to prove that the proposed model can scale to massive dimensions without breaking down or running out of memory.",
+    characteristics: "The defining characteristic of the Traffic dataset is its combination of extreme dimensionality (862 features) and strong spatial propagation patterns. It is the gold standard for testing whether a forecasting model can efficiently handle hundreds of highly correlated variables that physically interact with one another in a dense, real-world network."
+  },
+  exchange: {
+    title: 'Exchange (Foreign Exchange Rates)',
+    introduction: "The Exchange dataset is a fundamental benchmark in the time series community, representing the highly volatile and interconnected world of global finance. Predicting currency exchange rates is notoriously difficult because financial markets are influenced by a complex web of economic indicators, geopolitical events, and global trade dynamics. This dataset provides a chaotic, noise-heavy environment to test whether a machine learning model can find hidden predictive signals in financial data.",
+    contains: [
+      "Exchange Rate Data: This dataset contains more than 25 years of daily exchange rate records (typically from 1990 to 2016) for eight major international currencies, capturing long-term trends and fluctuations in global foreign exchange markets.",
+      "Moderate Dimensionality: The data is recorded at a daily interval and forms a multivariate time series with 8 distinct features. Each feature represents the exchange rate of a specific currency—Australia, United Kingdom (British Pound), Canada, Switzerland, China, Japan, New Zealand, and Singapore—typically measured against the US Dollar (USD)."
+    ],
+    importance: "Unlike energy (ETTh1, Electricity) or traffic datasets, financial time series data usually lacks obvious, predictable seasonality. A transformer's temperature will reliably drop every night, and traffic will reliably spike every rush hour, but currency markets do not repeat themselves in clean, predictable daily cycles. The Exchange dataset forces machine learning models to rely on complex, long-term trends and the intricate cross-correlations between different global economies rather than simply memorizing repetitive habits.",
+    tasks: [
+      { name: 'Forecasting', desc: 'The undisputed primary use case. It is frequently used for multivariate long-term forecasting, where models attempt to predict the exchange rates of all eight countries simultaneously over future days or weeks.' },
+      { name: 'Classification', desc: ' Classification is not commonly associated with this dataset, as the values represent continuous currency prices rather than discrete categorical labels.' },
+      { name: 'Imputation', desc: 'While it can be used for missing data recovery, it is less common here than in sensor-based datasets (like Weather or Traffic). Daily financial closing prices are meticulously recorded by financial institutions and are rarely "lost" due to transmission failures.' },
+      { name: 'Anomaly Detection', desc: 'Highly relevant for identifying historical financial shocks, such as sudden market crashes, rapid currency devaluations, or unexpected policy changes by central banks.' }
+    ],      
+    research: "The Exchange dataset is a mandatory benchmark for assessing a model's performance on non-periodic data. When researchers propose new time series architectures (such as LSTNet, Informer, or Autoformer), they use the Exchange dataset to prove their model doesn't just cheat by memorizing obvious recurring seasons. It effectively demonstrates a model's ability to extract subtle, long-term trend components and cross-variable dependencies (for example, how a shift in the Australian Dollar might correlate with the New Zealand Dollar) from highly unpredictable inputs.", 
+    characteristics: "The defining characteristic of the Exchange dataset is its aperiodicity and high volatility. Because it represents 8 major global economies reacting to real-world events, it serves as the ultimate test of a model's ability to handle financial unpredictability. It is small enough in dimensionality to train quickly, but mathematically complex enough to expose models that overfit to simple seasonal patterns."
   }
-};
+};   
 
 
 export default function DynamicDatasetPage() {
