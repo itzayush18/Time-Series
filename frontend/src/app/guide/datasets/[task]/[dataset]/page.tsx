@@ -133,7 +133,7 @@ export default function DynamicDatasetPage() {
               
               <div className="overflow-x-auto rounded-xl border border-slate-200 mt-6 shadow-sm">
                 <table className="w-full text-left text-sm text-slate-600 whitespace-nowrap">
-                  <thead className="bg-slate-800 text-slate-100 font-semibold">
+                  <thead className="bg-amber-500 text-white font-semibold">
                     <tr>
                       <th className="px-4 py-3">Task</th>
                       <th className="px-4 py-3">Dataset</th>
