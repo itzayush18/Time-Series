@@ -69,6 +69,23 @@ const detailedDatasetContent: Record<string, DatasetDetails> = {
     research: "In time series research, ETTm1 is almost always benchmarked alongside ETTh1. Researchers use this dataset specifically to prove that their new model architectures can scale efficiently. Processing 15-minute data requires handling sequences that are four times longer than hourly data. Therefore, ETTm1 is the go-to benchmark to show that a model can handle high-frequency data without running out of memory or suffering from degraded performance.",
     characteristics: "The defining advantage of ETTm1 is its combination of high granularity and long historical context. It forces forecasting models to stretch their attention spans, requiring them to remember distant historical patterns (like weekly seasonality) while simultaneously processing very long, dense inputs of 15-minute step changes."
   },
+  ettm2: {
+    title: 'ETTm2 (Electricity Transformer Temperature - 15-Minute, Target 2)',
+    introduction: "In electrical grid management, no two substations operate in the exact same environment. The ETTm2 dataset belongs to the famous Electricity Transformer Temperature (ETT) family, serving as a direct sibling to the ETTm1 dataset. While they share the same structure, ETTm2 tracks a completely different physical transformer located in a different geographical region of China. This provides a crucial secondary testing ground to ensure forecasting models are truly adaptable and haven't just memorized the specific behavioral habits of one isolated machine.",
+    contains: [
+      "High-Frequency Grid Readings: It contains two years of data collected from an active electricity transformer, meticulously recorded at 15-minute intervals.",
+      "Identical Multivariate Feature Space: The data consists of the exact same seven continuous features as ETTm1, split into six power load features (representing various physical electrical load dynamics) and one target variable: Oil Temperature (OT), which serves as the core metric for machine safety."
+    ],
+    importance: "In machine learning, it is common for a model to achieve incredible accuracy on one specific dataset but fail completely when applied to a slightly different real-world scenario. ETTm2 is important because its specific transformer experiences different underlying statistical properties, noise levels, and load patterns than the transformer in ETTm1. It challenges researchers to prove that their models can reliably learn the fundamental physics of transformer thermodynamics across diverse grid infrastructure, not just in perfectly controlled, single-machine environments.",
+    tasks: [
+      { name: 'Forecasting', desc: 'The undisputed primary use case. It is a mandatory benchmark for long-term multivariate forecasting. Because the data updates every 15 minutes, predicting just a few days into the future requires the model to generate massive sequences (e.g., predicting 96, 192, 336, or 720 steps ahead).' },
+      { name: 'Classification', desc: 'As with the other continuous energy datasets, classification is not commonly associated with ETTm2, as there are no discrete category labels to predict.' },
+      { name: 'Imputation', desc: 'Often used for missing data recovery, simulating realistic scenarios where a specific substation temporarily loses network connectivity and drops sensor readings.' }, 
+      { name: 'Anomaly Detection', desc: 'Highly relevant. Models use ETTm2 to practice spotting dangerous micro-anomalies, such as a sudden 15-minute temperature spike or power surge that could indicate an imminent equipment failure.' }
+    ],
+    research: "In modern time series forecasting research, a model is rarely tested on ETTm1 alone; it is practically always benchmarked on a suite that includes ETTh1, ETTh2, ETTm1, and ETTm2 simultaneously. Because processing 15-minute data requires a model to stretch its memory backward to capture long-term historical trends (like weekly seasons) while generating long future sequences, ETTm2 serves as a rigorous benchmark. It proves that a new architecture—such as a modern Transformer—is computationally efficient, robust to long horizons, and highly generalizable across different power grid nodes.",
+    characteristics: "The defining advantage of ETTm2 is its role as a generalization stress-test for high-frequency (15-minute) long-term forecasting. While it features the exact same variables and time scale as ETTm1, the different physical location introduces new, unpredictable behavioral shifts. It prevents models from \"overfitting\" and ensures they are actually ready for real-world deployment across massive, varied power grids."
+  },
 
   etth1: {
     title: 'ETTh1 (Electricity Transformer Temperature)',
@@ -86,6 +103,23 @@ const detailedDatasetContent: Record<string, DatasetDetails> = {
     ],
     research: "ETTh1 is widely considered a mandatory benchmark for modern time series forecasting papers. Researchers frequently use it to evaluate new architectures—especially deep learning models and Transformers—to prove their efficiency in processing long sequences of historical data. If a new forecasting model is developed, it is almost guaranteed to be tested on ETTh1 to prove its merit.",
     characteristics: "The main advantage of ETTh1 is its clear, interpretable multi-variate structure. Models are forced to learn cross-channel dependencies—meaning they must figure out how changes in the six power load features directly influence the target oil temperature. It is large enough to train complex neural networks but small enough to iterate on quickly."
+  },
+  etth2: {
+    title: 'ETTh2 (Electricity Transformer Temperature - Hourly, Target 2)',
+    introduction: "In electrical grid management, a forecasting model is only as good as its ability to adapt to new environments. The ETTh2 dataset is the direct sibling to the famous ETTh1 dataset. While ETTh1 is extensively used for baseline testing, ETTh2 tracks a completely different physical transformer located in a separate geographical region of China. This provides a crucial secondary testing ground to ensure that machine learning models are truly learning the underlying physics of electrical grids, rather than just memorizing the specific behavioral habits of one isolated machine.",
+    contains: [
+      "Hourly Grid Readings: This dataset consists of two years of historical data collected from an active electricity transformer, recorded at a standard 1-hour interval.",
+      "Identical Multivariate Feature Space: The data features the exact same seven continuous variables as ETTh1, including six power load features (representing various physical electrical load dynamics) and one target variable: Oil Temperature (OT), which serves as the core metric for machine safety."
+    ],
+    importance: "In machine learning, it is common for a model to achieve incredible accuracy on one specific dataset (like ETTh1) but fail completely when applied to a slightly different real-world scenario. ETTh2 is important because its specific transformer experiences different underlying statistical properties, baseline noise, and daily load patterns. It challenges researchers to prove that their models can reliably generalize across diverse grid infrastructure, operating successfully in new environments without requiring constant retraining or hand-tuning.",
+    tasks: [
+      { name: 'Forecasting', desc: 'The undisputed primary use case. It is a mandatory benchmark for long-term multivariate forecasting. Models are tasked with processing the historical hourly data to predict transformer temperatures hundreds of hours into the future (typically predicting 96, 192, 336, or 720 hours ahead).' },
+      { name: 'Classification', desc: 'As with the other continuous energy datasets, classification is not commonly associated with ETTh2, as there are no discrete category labels to predict.' },
+      { name: 'Imputation', desc: 'Often used for missing data recovery, simulating realistic scenarios where a specific substation temporarily loses network connectivity and drops its hourly sensor readings.' }, 
+      { name: 'Anomaly Detection', desc: 'Highly relevant. Models use ETTh2 to practice spotting dangerous anomalies, such as an unexpected hourly temperature spike or sudden power surge that could indicate imminent equipment failure.' }
+    ],
+    research: "In modern time series forecasting research, a model is rarely tested on ETTh1 alone; it is practically always benchmarked on a suite that includes ETTh1, ETTh2, ETTm1, and ETTm2 simultaneously. Because processing hourly data focuses heavily on macroscopic temporal patterns (like daily peaks and weekly working cycles), ETTh2 serves as a rigorous benchmark. It proves that a newly proposed architecture—such as a modern Transformer or SSM—is robust to long horizons and highly generalizable across different power grid nodes.",
+    characteristics: "The defining advantage of ETTh2 is its role as a generalization stress-test for hourly long-term forecasting. While it features the exact same variables and time scale as ETTh1, the different physical location introduces new, unpredictable behavioral shifts. It prevents models from \"overfitting\" to a single environment and ensures they are actually ready for real-world deployment across massive, varied power systems."
   },
   weather: {
     title: 'Weather (Max Planck Institute Dataset)',
@@ -153,8 +187,95 @@ const detailedDatasetContent: Record<string, DatasetDetails> = {
     ],      
     research: "The Exchange dataset is a mandatory benchmark for assessing a model's performance on non-periodic data. When researchers propose new time series architectures (such as LSTNet, Informer, or Autoformer), they use the Exchange dataset to prove their model doesn't just cheat by memorizing obvious recurring seasons. It effectively demonstrates a model's ability to extract subtle, long-term trend components and cross-variable dependencies (for example, how a shift in the Australian Dollar might correlate with the New Zealand Dollar) from highly unpredictable inputs.", 
     characteristics: "The defining characteristic of the Exchange dataset is its aperiodicity and high volatility. Because it represents 8 major global economies reacting to real-world events, it serves as the ultimate test of a model's ability to handle financial unpredictability. It is small enough in dimensionality to train quickly, but mathematically complex enough to expose models that overfit to simple seasonal patterns."
+  },
+  ili: {
+    title: 'ILI (Influenza-Like Illness)',
+    introduction: "In public health, anticipating the spread of infectious diseases is critical for allocating medical resources, staffing hospitals, and planning vaccination campaigns. The Influenza-Like Illness (ILI) dataset is a standard benchmark used to train machine learning models to forecast the severity and timing of seasonal flu epidemics based on historical medical reporting.",
+    contains: [
+      "ILI Data: This dataset contains weekly records of influenza-like illness ratios collected by the Centers for Disease Control and Prevention (CDC) in the United States. It spans multiple flu seasons, capturing both mild and severe outbreaks.",
+      "Low Dimensionality: The data is recorded at a weekly interval and forms a univariate time series with 7 distinct features, each representing different age groups or geographic regions."
+    ],
+    importance: "The ILI dataset provides a stark contrast to high-frequency engineering or energy datasets. Epidemics exhibit irregular seasonality—while the flu reliably happens every winter, the exact peak week, transmission speed, and overall severity vary wildly from year to year. This dataset is crucial for testing whether a machine learning model can capture broad, macroscopic seasonal trends without being thrown off by the erratic, year-to-year differences in the exact timing of outbreaks. ",
+    tasks: [
+      { name: 'Forecasting', desc: 'The absolute primary task. It is widely used for long-term multivariate forecasting, where models attempt to predict flu transmission rates several weeks or months into the future. ' },
+      { name: 'Classification', desc: 'As with the other benchmark datasets, classification is not commonly associated with ILI, as the primary goal is predicting continuous patient ratios and case volumes, not discrete labels.' },
+      { name: 'Imputation', desc: ' Not typically used. Weekly CDC public health data is highly curated and retrospectively corrected, meaning missing data gaps are rare compared to minute-by-minute physical sensor readings. ' }, 
+      { name: 'Anomaly Detection', desc: 'Relevant for early warning systems. Models can be evaluated on their ability to detect anomalous early spikes that might indicate an unexpectedly severe outbreak or the emergence of a novel flu strain. ' }
+    ],
+    research: "In modern time series research, the ILI dataset is practically always included alongside high-frequency benchmarks (like ETTm1 or Traffic) to ensure a model is versatile. Because the data is recorded weekly, the total sequence length is drastically shorter than datasets recordedby the minute or hour. Researchers use the ILI dataset to prove that an architecture (like a modern Transformer) does not strictly require massive, dense, high-frequency data to learn temporal patterns, but can also excel in low-frequency, data-scarce scenarios. ",
+    characteristics: "The defining characteristics of the ILI dataset are its low frequency (weekly) and its irregular periodicity. It prevents models from becoming lazy and over-relying on perfectly repetitive, high-frequency cycles (like a daily temperature drop). It forces architectures to focus on broader cyclical dynamics, making it an excellent testbed for epidemiological modeling and macro-level forecasting."
+  },
+  pemso3: {
+    title: 'PEMS03 (Caltrans Traffic Graph - District 3)',
+    introduction: "While traditional time series datasets treat variables as independent streams of data, the real world is highly interconnected. The PEMS03 dataset is a specialized traffic forecasting benchmark designed to capture these physical connections. It is a favorite among researchers building advanced models that need to understand not just when an event happens, but where it happens in relation to everything else on a physical road network.",
+    contains: [
+      "PEMS03: is a curated subset of data from the California Department of Transportation's Performance Measurement System (PeMS). Specifically, it tracks traffic flow (the volume of vehicles) across District 3 (North Central California).",
+      "Time Series Data: It contains traffic flow readings from 358 specific highway sensors, recorded at high-frequency 5-minute intervals over several months.",
+      "Spatial Graph (Adjacency Matrix): Unlike standard datasets, PEMS03 comes with a map. It includes a mathematical structure that defines the exact physical distances and road connections between all 358 sensors."
+    ],
+    importance: "PEMS03 is crucial for testing models that need to understand spatial-temporal dependencies. Traffic congestion is not just a function of time; it propagates through a network. A jam at one sensor can cause delays at others down the line. This dataset challenges models to learn these hidden relationships and predict future traffic flow based on both temporal patterns and spatial context.",
+    tasks: [
+      { name: 'Forecasting', desc: 'The undisputed primary use case. It is the standard for spatial-temporal forecasting, where models predict traffic flow 15, 30, 45, or 60 minutes into the future across the entire 358-sensor network simultaneously.' },
+      { name: 'Classification', desc: ' As with other traffic and energy datasets, classification is not commonly associated with PEMS03 because the data consists of continuous vehicle counts, not distinct categories.' },
+      { name: 'Imputation', desc: 'Often used for missing data recovery. Since physical road sensors frequently malfunction, models are tested on their ability to guess a broken sensors reading based on the traffic flowing through neighboring connected sensors.' },
+      { name: 'Anomaly Detection', desc: 'Highly relevant for smart city applications. It is used to detect unexpected traffic behavior—such as a sudden drop in flow that indicates an accident, road closure, or severe weather.' }
+    ],
+    research: "If a researcher is developing a Graph Neural Network (GNN) for time series, PEMS03 is a mandatory benchmark. While models like standard Transformers excel at processing time, GNNs excel at processing interconnected networks. PEMS03 is heavily utilized in landmark papers to prove that a new architecture can successfully fuse spatial math (the road network) with temporal math (the 5-minute updates) to outsmart traditional forecasting models.",
+    characteristics: "The defining advantage of PEMS03 is its inclusion of a pre-defined spatial graph. This forces machine learning models to step outside of pure historical pattern-matching and actually learn the physical physics of the environment. It is the ultimate testbed for proving a model can handle complex, multi-dimensional ripple effects in a real-world infrastructure system."
+  },
+  pemso4: {
+    title: 'PEMS04 (Caltrans Traffic Graph - District 4)',
+    introduction: "While the standard \"Traffic\" dataset provides a massive, flat view of highway congestion, the PEMS04 dataset is designed specifically for spatial-temporal machine learning. Focusing on the notoriously congested San Francisco Bay Area, this dataset challenges models to understand traffic not just as numbers changing over time, but as physical waves of vehicles moving through a dense, interconnected urban road network.",
+    contains: [
+      "High-Frequency Readings: This dataset features continuous traffic measurements recorded at 5-minute intervals over a multi-month period from the California Department of Transportation's Performance Measurement System (PeMS).",
+      "Graph Topology & Multi-Feature Nodes: It maps 307 specific highway sensors as nodes in a spatial graph, capturing three distinct features per sensor (traffic flow, average speed, and road occupancy) alongside a mathematical adjacency matrix defining the physical distances and road connections between them."
+    ],
+    importance: "The San Francisco Bay Area features highly complex infrastructure, including massive bridge bottlenecks, intersecting freeways, and extreme commute-hour variations. PEMS04 is important because it forces machine learning models to navigate this specific geographical complexity. If a major bridge backs up, the model must use the spatial graph to predict exactly how that delay will ripple backward through the 307-node network over the next hour.",
+    tasks: [
+      { name: 'Forecasting', desc: 'The primary use case. PEMS04 is a standard benchmark for spatial-temporal forecasting, where models must predict future traffic conditions (usually 15 to 60 minutes ahead) for the entire 307-sensor network simultaneously.' },
+      { name: 'Classification', desc: 'As with other continuous traffic datasets, classification is not commonly associated with PEMS04, as the goal is to predict continuous vehicle metrics rather than distinct categories.' },
+      { name: 'Imputation', desc: 'Frequently used for spatial data recovery. Models are tested on their ability to estimate the readings of a broken sensor by analyzing the traffic flowing through its immediate physical neighbors.' }, 
+      { name: 'Anomaly Detection', desc: 'Highly relevant for identifying sudden spatial anomalies, such as severe accidents or sudden lane closures, which cause immediate, abnormal drops in speed and flow.' }
+    ],
+    research: "PEMS04 is practically mandatory for researchers developing Graph Neural Networks (GNNs) or Spatial-Temporal Graph Convolutional Networks (STGCNs). In research papers, PEMS04 is almost always benchmarked alongside PEMS03 and PEMS08. By testing a new model across all these different districts, researchers can prove that their architecture is versatile enough to learn the traffic physics of different city layouts, rather than just memorizing one specific map.",
+    characteristics: "The defining advantage of PEMS04 is its combination of a complex urban graph (307 sensors) and multi-feature data (flow, speed, occupancy). This provides a much richer, more difficult spatial-temporal environment than single-variable datasets. It is the perfect testbed for proving that a model can successfully fuse complex geographical road maps with high-frequency time series data."
+  },
+  pemso7: {
+    title: 'PEMS07 (Caltrans Traffic Graph - District 7)',
+    introduction: "If the PEMS03 and PEMS04 datasets test a machine learning model's fundamental ability to understand road networks, the PEMS07 dataset is the ultimate stress test. Focusing on District 7 in California—which encompasses the notoriously dense and gridlocked highways of Los Angeles—this dataset challenges models to predict traffic patterns in one of the most complex, high-volume transportation networks in the world.",
+    contains: [
+      "High-Frequency Traffic Flow: It features continuous traffic flow readings recorded at 5-minute intervals over a multi-month period, extracted from the California Department of Transportation's Performance Measurement System (PeMS).",
+      "Massive Scale Graph Network: The data maps a massive web of 883 distinct highway sensors as nodes, accompanied by an intricate mathematical adjacency matrix defining the physical distances and complex interconnected routing across the Los Angeles metropolis."
+    ],
+    importance: "Los Angeles traffic is highly volatile and densely interconnected. A single accident on one freeway can cause cascading traffic jams that ripple across dozens of other interconnected highways. PEMS07 is important because of its sheer scale. It forces machine learning models to track thousands of simultaneous physical interactions across a vast urban environment, ensuring that a model's understanding of \"traffic physics\" doesn't break down when applied to a sprawling metropolis.",
+    tasks: [
+      { name: 'Forecasting', desc: 'The undisputed primary use case. It is a rigorous benchmark for spatial-temporal forecasting, where models must simultaneously predict the future traffic flow across all 883 sensors for the next 15 to 60 minutes.' },
+      { name: 'Classification', desc: 'As with other continuous vehicle tracking datasets, classification is not commonly associated with PEMS07, since the goal is predicting numeric flow rates rather than categorical labels.' },
+      { name: 'Imputation', desc: 'Heavily used for missing data recovery. In a network of nearly 900 sensors, hardware failures are constant. Models use this dataset to practice guessing a broken sensor\'s data by looking at the traffic flow of its surrounding neighbors.' }, 
+      { name: 'Anomaly Detection', desc: 'Highly relevant for smart city management. It is used to quickly identify large-scale traffic anomalies, such as major multi-lane pileups or extreme weather-induced gridlock.' }
+    ],
+    research: "In modern time series research, PEMS07 is used primarily to benchmark the computational scalability of Graph Neural Networks (GNNs) and Spatial-Temporal architectures. Processing the cross-correlations of 883 physical nodes at 5-minute intervals requires an immense amount of memory. Researchers use PEMS07 to prove that their newly proposed models are not just accurate, but highly optimized and capable of running in real-time on massive, city-scale infrastructure.",
+    characteristics: "The defining characteristic of PEMS07 is its massive spatial scale (883 nodes) combined with high-frequency updates. It acts as the \"heavyweight\" benchmark in the PeMS family. If a spatial-temporal model can achieve high forecasting accuracy on PEMS07 without suffering from computational bottlenecks, it is generally considered ready for real-world, large-scale deployment."
+  },
+  pemso8: {
+    title: 'PEMS08 (Caltrans Traffic Graph - District 8)',
+    introduction: "While the massive PEMS07 dataset acts as a heavyweight stress test for machine learning models, the PEMS08 dataset serves as a highly efficient, compact testing ground. Focusing on District 8 in California (which covers the San Bernardino and Riverside areas), this dataset allows researchers to tackle the complexities of spatial-temporal traffic forecasting without the overwhelming computational costs of city-scale data.",
+    contains: [
+      "High-Frequency Multi-Metric Readings: It features continuous traffic readings recorded at high-frequency 5-minute intervals over a multi-month period, capturing traffic flow, average speed, and road occupancy from the California Department of Transportation's Performance Measurement System (PeMS).",
+      "Compact Graph Network: The data maps 170 specific highway sensors as nodes, complete with a critical mathematical adjacency matrix that defines the physical distances and exact road connections between them."
+    ],
+    importance: "The highway systems in the San Bernardino and Riverside regions serve as major arterial routes connecting suburban areas to larger urban centers. Because the PEMS08 dataset features fewer nodes (170) compared to PEMS03 or PEMS07, it provides a \"lighter\" but mathematically identical environment. It is incredibly important because it allows researchers to rapidly prototype, train, and test complex spatial models on real-world highway physics without requiring massive supercomputers.",
+    tasks: [
+      { name: 'Forecasting', desc: 'The primary use case. PEMS08 is a standard for spatial-temporal forecasting, where models predict short-term to medium-term future traffic conditions (15, 30, 45, or 60 minutes ahead) across the 170-node network.' },
+      { name: 'Classification', desc: 'As with the rest of the PeMS family, classification is not commonly associated with PEMS08, as the objective is to predict continuous traffic metrics rather than discrete categories.' },
+      { name: 'Imputation', desc: 'Frequently used to test missing data recovery. The model acts as a digital backup, estimating the readings of a broken or offline sensor based on the traffic flowing through its connected neighbors.' }, 
+      { name: 'Anomaly Detection', desc: 'Used to identify localized disruptions, such as accidents or unexpected lane closures, by spotting abrupt, non-seasonal changes in the traffic flow.' }
+    ],
+    research: "In Spatial-Temporal Graph Neural Network (STGCN) research, PEMS08 is almost always benchmarked as a set alongside PEMS03, PEMS04, and PEMS07. Because of its manageable 170-node size, researchers frequently use PEMS08 as their baseline dataset to tune model parameters, iterate on new architectural designs, and debug their code before running highly expensive, multi-day training jobs on the massive PEMS07 dataset.",
+    characteristics: "The defining advantage of PEMS08 is that it is compact but topologically complex. It retains the rigorous mathematical challenges of a physical road graph and high-frequency (5-minute) data but requires significantly less memory and computing power to process. It is the perfect entry-level graph dataset for students, researchers, and developers entering the spatial-temporal forecasting space."
   }
-};   
+  
+};
 
 
 export default function DynamicDatasetPage() {
