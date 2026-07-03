@@ -31,7 +31,39 @@ const datasetBenchmarks = [
   { task: 'Forecasting (Long-term)', dataset: 'PEMS04', features: 307, horizons: '{12, 24, 48, 96}', size: '(10195, 3398, 3399)', info: 'Transportation (5 mins)' },
   { task: 'Forecasting (Long-term)', dataset: 'PEMS07', features: 883, horizons: '{12, 24, 48, 96}', size: '(16934, 5644, 5646)', info: 'Transportation (5 mins)' },
   { task: 'Forecasting (Long-term)', dataset: 'PEMS08', features: 170, horizons: '{12, 24, 48, 96}', size: '(10713, 3571, 3572)', info: 'Transportation (5 mins)' },
-];
+
+  { task: 'Forecasting (Short-term)', dataset: 'M4 - Yearly', features: 1, horizons: '6', size: '(23000, 0, 23000)', info: 'Demographic' },
+  { task: 'Forecasting (Short-term)', dataset: 'M4 - Quarterly', features: 1, horizons: '8', size: '(24000, 0, 24000)', info: 'Finance' },
+  { task: 'Forecasting (Short-term)', dataset: 'M4 - Monthly', features: 1, horizons: '18', size: '(48000, 0, 48000)', info: 'Industry' },
+  { task: 'Forecasting (Short-term)', dataset: 'M4 - Weekly', features: 1, horizons: '13', size: '(359, 0, 359)', info: 'Macro' },
+  { task: 'Forecasting (Short-term)', dataset: 'M4 - Daily', features: 1, horizons: '14', size: '(4227, 0, 4227)', info: 'Micro' },
+  { task: 'Forecasting (Short-term)', dataset: 'M4 - Hourly', features: 1, horizons: '48', size: '(414, 0, 414)', info: 'Other' },
+
+  { task: 'Imputation', dataset: 'ETTm1 / ETTm2', features: 7, horizons: '96', size: '(34465, 11521, 11521)', info: 'Electricity (15 mins)' },
+  { task: 'Imputation', dataset: 'ETTh1 / ETTh2', features: 7, horizons: '96', size: '(8545, 2881, 2881)', info: 'Electricity (Hourly)' },
+  { task: 'Imputation', dataset: 'Electricity (ECL)', features: 321, horizons: '96', size: '(18317, 2633, 5261)', info: 'Electricity (Hourly)' },
+  { task: 'Imputation', dataset: 'Weather', features: 21, horizons: '96', size: '(36792, 5271, 10540)', info: 'Weather (10 mins)' },
+
+  { task: 'Classification (UEA)', dataset: 'EthanolConcentration', features: 3, horizons: '1751', size: '(261, 0, 263)', info: 'Alcohol Industry' },
+  { task: 'Classification (UEA)', dataset: 'FaceDetection', features: 144, horizons: '62', size: '(5890, 0, 3524)', info: 'Face (250Hz)' },
+  { task: 'Classification (UEA)', dataset: 'Handwriting', features: 3, horizons: '152', size: '(150, 0, 850)', info: 'Handwriting' },
+  { task: 'Classification (UEA)', dataset: 'Heartbeat', features: 61, horizons: '405', size: '(204, 0, 205)', info: 'Heart Beat' },
+  { task: 'Classification (UEA)', dataset: 'JapaneseVowels', features: 12, horizons: '29', size: '(270, 0, 370)', info: 'Voice' },
+  { task: 'Classification (UEA)', dataset: 'PEMS-SF', features: 963, horizons: '144', size: '(267, 0, 173)', info: 'Transportation (Daily)' },
+  { task: 'Classification (UEA)', dataset: 'SelfRegulationSCP1', features: 6, horizons: '896', size: '(268, 0, 293)', info: 'Health (256Hz)' },
+  { task: 'Classification (UEA)', dataset: 'SelfRegulationSCP2', features: 7, horizons: '1152', size: '(200, 0, 180)', info: 'Health (256Hz)' },
+  { task: 'Classification (UEA)', dataset: 'SpokenArabicDigits', features: 13, horizons: '93', size: '(6599, 0, 2199)', info: 'Voice (11025Hz)' },
+  { task: 'Classification (UEA)', dataset: 'UWaveGestureLibrary', features: 3, horizons: '315', size: '(120, 0, 320)', info: 'Gesture' },
+
+  { task: 'Anomaly Detection', dataset: 'SMD', features: 38, horizons: '100', size: '(566724, 141681, 708420)', info: 'Server Machine' },
+  { task: 'Anomaly Detection', dataset: 'MSL', features: 55, horizons: '100', size: '(44653, 11664, 73729)', info: 'Spacecraft' },
+  { task: 'Anomaly Detection', dataset: 'SMAP', features: 25, horizons: '100', size: '(108146, 27037, 427617)', info: 'Spacecraft' },
+  { task: 'Anomaly Detection', dataset: 'SWaT', features: 51, horizons: '100', size: '(396000, 99000, 449919)', info: 'Infrastructure' },
+  { task: 'Anomaly Detection', dataset: 'PSM', features: 25, horizons: '100', size: '(105984, 26497, 87841)', info: 'Server Machine' },
+]
+
+
+ 
 
 const datasetDescriptions: Record<string, string> = {
   ettm1: 'Electricity Transformer Temperature dataset recorded at 15-minute intervals. It contains target oil temperature and load variables from two electricity transformers.',
@@ -47,6 +79,27 @@ const datasetDescriptions: Record<string, string> = {
   pemso4: 'PEMS04 traffic flow data collected from California Performance of Transportation System (PeMS) at 5-minute intervals, with 307 sensors.',
   pemso7: 'PEMS07 traffic flow data collected from California Performance of Transportation System (PeMS) at 5-minute intervals, with 883 sensors.',
   pemso8: 'PEMS08 traffic flow data collected from California Performance of Transportation System (PeMS) at 5-minute intervals, with 170 sensors.',
+
+  'm4-yearly': 'M4-Yearly dataset from the M4 Competition, containing 23,000 yearly time series from demographic domains for short-term forecasting.',
+  'm4-quarterly': 'M4-Quarterly dataset from the M4 Competition, containing 24,000 quarterly time series from finance domains for short-term forecasting.',
+  'm4-monthly': 'M4-Monthly dataset from the M4 Competition, containing 48,000 monthly time series from industry domains for short-term forecasting.',
+  'm4-weekly': 'M4-Weekly dataset from the M4 Competition, containing 359 weekly time series from macro-economic domains for short-term forecasting.',
+  'm4-daily': 'M4-Daily dataset from the M4 Competition, containing 4,227 daily time series from micro-economic domains for short-term forecasting.',
+  'm4-hourly': 'M4-Hourly dataset from the M4 Competition, containing 414 hourly time series from other domains for short-term forecasting.',
+
+  'ethanol-concentration': 'EthanolConcentration dataset from the UEA Classification Archive. It contains spectrographic readings of whisky bottles for alcohol concentration classification.',
+  'face-detection': 'FaceDetection dataset from the UEA Classification Archive. It contains MEG brainwave recordings for classifying whether a subject was shown a face or a scrambled image.',
+  'handwriting': 'Handwriting dataset from the UEA Classification Archive. It contains smartwatch accelerometer data for classifying handwritten letters from wrist motion.',
+  'heartbeat': 'Heartbeat dataset from the UEA Classification Archive. It contains phonocardiogram spectrogram recordings for classifying normal vs abnormal heart sounds.',
+  'japanese-vowels': 'JapaneseVowels dataset from the UEA Classification Archive. It contains LPC acoustic features for classifying which of 9 male speakers is uttering a vowel sound.',
+  'pems-sf': 'PEMS-SF dataset from the UEA Classification Archive. It contains daily traffic occupancy readings from 963 sensors for classifying the day of the week.',
+  'selfregulationscp1': 'SelfRegulationSCP1 dataset from the UEA Classification Archive. It contains EEG brainwave recordings for classifying cursor-up vs cursor-down mental intent.',
+  'selfregulationscp2': 'SelfRegulationSCP2 dataset from the UEA Classification Archive. It contains EEG brainwave recordings from a different subject for classifying cursor-up vs cursor-down mental intent.',
+  'spokenarabicdigits': 'SpokenArabicDigits dataset from the UEA Classification Archive. It contains MFCC audio features for classifying spoken Arabic digits (0-9).',
+  'uwavegesturelibrary': 'UWaveGestureLibrary dataset from the UEA Classification Archive. It contains 3-axis accelerometer data for classifying hand gesture patterns.',
+
+  'smd': 'SMD (Server Machine Dataset) from the AIOps benchmark suite. It contains server monitoring metrics for detecting hardware failures and system anomalies.',
+  'msl': 'MSL (Mars Science Laboratory) dataset from NASA JPL. It contains Curiosity rover telemetry for detecting spacecraft system anomalies.',
 };
 
 
@@ -273,10 +326,344 @@ const detailedDatasetContent: Record<string, DatasetDetails> = {
     ],
     research: "In Spatial-Temporal Graph Neural Network (STGCN) research, PEMS08 is almost always benchmarked as a set alongside PEMS03, PEMS04, and PEMS07. Because of its manageable 170-node size, researchers frequently use PEMS08 as their baseline dataset to tune model parameters, iterate on new architectural designs, and debug their code before running highly expensive, multi-day training jobs on the massive PEMS07 dataset.",
     characteristics: "The defining advantage of PEMS08 is that it is compact but topologically complex. It retains the rigorous mathematical challenges of a physical road graph and high-frequency (5-minute) data but requires significantly less memory and computing power to process. It is the perfect entry-level graph dataset for students, researchers, and developers entering the spatial-temporal forecasting space."
-  }
-  
-};
+  },
 
+  'm4-yearly': {
+    title: 'M4-Yearly (Makridakis Competition - Yearly)',
+    introduction: "The Makridakis (M) Competitions are widely considered the \"Olympics\" of time series forecasting. While datasets like ETTh1 or Traffic test a model's ability to process massive, high-frequency sensor networks, the M4-Yearly dataset serves as a reality check for real-world business and economic forecasting. It provides a diverse, unpredictable environment to test whether modern machine learning models can actually outperform traditional statistical methods.",
+    contains: [
+      "Data Structure: Unlike the multivariate sensor datasets, these series are entirely univariate (single variables tracked over time).",
+      "Frequency: The data is recorded at yearly intervals.",
+      "Domains: The series are sourced from a wide variety of real-world sectors, including demographics, finance, industry, macroeconomics, and microeconomics. Because they come from different domains, the historical lengths of the individual series vary significantly."
+    ],
+    importance: "Yearly data is uniquely challenging because it lacks typical seasonality. There are no daily temperature drops, weekly traffic patterns, or monthly sales cycles to rely on. Instead, models must understand long-term historical trends, macroeconomic cycles, and abrupt structural shifts. It is incredibly important because it exposes models that overfit to dense, high-frequency data but fail at fundamental, real-world business planning.",
+    tasks: [
+      { name: 'Forecasting', desc: 'The absolute primary use case. Despite the yearly interval, this dataset is famously used for short-term forecasting. Because the series are univariate and often relatively short, models are typically challenged to predict just a few steps into the future (specifically, a 6-year horizon in the official competition).' },
+      { name: 'Classification', desc: 'Classification is not associated with the M4 dataset, as it consists entirely of numerical target variables for regression/forecasting.' },
+      { name: 'Imputation', desc: 'Not commonly used. The M4 competition data was heavily curated and provided as contiguous, pre-cleaned blocks, meaning missing data recovery is not the focus here.' },
+      { name: 'Anomaly Detection', desc: 'Rarely used for this task. While the dataset contains historical anomalies (like economic crashes), the rigid focus is purely on future horizon prediction.' }
+    ],
+    research: "In the time series community, M4-Yearly is the ultimate benchmark for generalization. Researchers use this dataset to prove that their new neural network or Transformer model isn't just hyper-optimized for one specific type of data (like weather). Because the dataset contains 23,000 completely different series, a model must be highly adaptable. Furthermore, researchers frequently benchmark against M4-Yearly to prove their complex deep-learning architecture can actually beat simple, highly efficient statistical baselines (like ARIMA or Exponential Smoothing), which traditionally dominate yearly data.",
+    characteristics: "The defining characteristic of M4-Yearly is its massive cross-sectional diversity (23,000 series) combined with its univariate, low-frequency nature. It strips away the complex spatial graphs and highly correlated variables of other datasets, forcing models to rely entirely on their ability to extract pure temporal trends from limited historical data."
+  },
+  'm4-quarterly': {
+    title: 'M4-Quarterly (Makridakis Competition - Quarterly)',
+    introduction: "In the corporate and economic world, time is typically measured in quarters. Every three months, public companies release earnings reports, governments publish GDP growth, and retailers assess their seasonal performance. The M4-Quarterly dataset captures this fundamental rhythm of the global economy, serving as a rigorous and highly realistic benchmark for business and financial forecasting.",
+    contains: [
+      "Data Structure: Like its yearly counterpart, the data is entirely univariate, meaning each series tracks only a single variable over time.",
+      "Frequency: The data is recorded at quarterly intervals (four data points per year).",
+      "Domains: The series represent a massive cross-section of real-world sectors, heavily featuring macroeconomics, microeconomics, finance, industry, and demographic data."
+    ],
+    importance: "Quarterly data introduces a very specific and challenging type of seasonality. Unlike yearly data (which has no repeating seasons) or daily data (which repeats constantly), quarterly data features distinct \"step-wise\" cycles — such as a reliable spike in retail sales every Q4, followed by a slump in Q1. This dataset is critically important because it challenges machine learning models to balance these recurring seasonal spikes against broader, multi-year economic trends.",
+    tasks: [
+      { name: 'Forecasting', desc: 'The undisputed primary use case. The dataset is famous for short-to-medium term forecasting, where models are typically challenged to predict exactly 8 quarters (two years) into the future based on limited historical data.' },
+      { name: 'Classification', desc: 'Classification is not associated with this dataset, as the goal is entirely focused on predicting continuous numerical values for future time steps.' },
+      { name: 'Imputation', desc: 'Not commonly used. Because this data was prepared for a major forecasting competition, it was provided as pre-cleaned, contiguous blocks, meaning researchers do not use it to practice missing data recovery.' },
+      { name: 'Anomaly Detection', desc: 'Rarely used for this task. While economic shocks do exist in the data, the rigid, standardized focus of the dataset is purely on predicting the future horizon.' }
+    ],
+    research: "In time series research, M4-Quarterly is heavily utilized to test a model's cross-domain adaptability. Because it contains 24,000 completely distinct series, a neural network cannot simply memorize the behavior of one specific industry. Researchers benchmark against this dataset to prove that their deep learning models can successfully identify quarterly seasonality across thousands of different contexts, and ultimately beat highly efficient, traditional statistical methods (like ARIMA or the Theta method) which historically dominate quarterly financial forecasting.",
+    characteristics: "The defining advantage of M4-Quarterly is its combination of massive cross-sectional diversity (24,000 series) and distinct quarterly seasonality. It strips away the overwhelming noise of high-frequency minute-by-minute data, forcing models to focus on the actionable, medium-term strategic forecasting that actually drives real-world business decisions."
+  },
+  'm4-monthly': {
+    title: 'M4-Monthly (Makridakis Competition - Monthly)',
+    introduction: "In the world of business, sales, and supply chain management, the \"month\" is the standard unit of measurement. It provides the perfect middle ground — smoothing out the chaotic, day-to-day noise of consumer behavior while remaining agile enough to capture changing seasonal trends. The M4-Monthly dataset is the ultimate testing ground for this kind of real-world operational forecasting, serving as the largest and most widely analyzed subset of the famous M4 Competition.",
+    contains: [
+      "Data Structure: The data is entirely univariate, meaning each series tracks only a single metric over time.",
+      "Frequency: The data is recorded at monthly intervals (12 data points per year).",
+      "Domains: The series are drawn from a vast array of real-world sectors, including microeconomics, macroeconomics, finance, industry, and demographics."
+    ],
+    importance: "Monthly data introduces strong, highly predictable 12-period seasonality. Whether it is a reliable spike in retail sales every December or a surge in airline travel every July, monthly data is heavily driven by the calendar. This dataset is critically important because it challenges machine learning models to cleanly separate these repeating, 12-month seasonal cycles from underlying, long-term business growth or decay trends.",
+    tasks: [
+      { name: 'Forecasting', desc: 'The absolute primary use case. It is a benchmark standard for short-to-medium term forecasting, where models are specifically tasked with predicting the next 18 months into the future based on the historical data of each series.' },
+      { name: 'Classification', desc: 'As with the rest of the M4 family, classification is not associated with this dataset, since the goal is continuous numerical prediction rather than categorical labeling.' },
+      { name: 'Imputation', desc: 'Not commonly used. The competition data was provided as pre-cleaned, contiguous blocks, so researchers do not use it to practice missing data recovery.' },
+      { name: 'Anomaly Detection', desc: 'Rarely used. While real-world monthly data contains anomalies, the strict focus of this dataset is purely on predicting the future horizon accurately.' }
+    ],
+    research: "In modern time series research, M4-Monthly holds historical significance. It is heavily utilized to test global forecasting models — architectures that train on thousands of different series simultaneously rather than building a separate model for each one. Researchers use this massive 48,000-series dataset to prove that their deep learning models (like recurrent neural networks or Transformers) can successfully \"cross-learn\" seasonal patterns from a huge variety of industries and apply them to out-predict traditional, single-series statistical methods.",
+    characteristics: "The defining advantage of M4-Monthly is its sheer volume (48,000 series) combined with its strong 12-month seasonality. Because it represents the most common frequency used in global business planning, demonstrating high accuracy on M4-Monthly is often considered proof that a forecasting model is ready for highly valuable, commercial-grade deployment."
+  },
+  'm4-weekly': {
+    title: 'M4-Weekly (Makridakis Competition - Weekly)',
+    introduction: "In business and economics, weekly data represents a unique operational cadence. It bridges the gap between the chaotic volatility of daily metrics and the smoothed-out, strategic trends of monthly reports. The M4-Weekly dataset tests a machine learning model's ability to handle this tricky middle ground, which is critical for real-world tasks like inventory management, workforce scheduling, and short-term financial tracking.",
+    contains: [
+      "Data Structure: The data is completely univariate, meaning each series tracks only a single metric over time.",
+      "Frequency: The data is recorded at weekly intervals.",
+      "Domains: Like the rest of the M4 family, these series represent real-world data drawn from various sectors, primarily finance, microeconomics, macroeconomics, and industry."
+    ],
+    importance: "Weekly data is notoriously difficult to forecast because it introduces non-integer seasonality. While a year divides neatly into 4 quarters or 12 months, a year contains approximately 52.14 weeks. This slight offset means that holidays, end-of-month effects, and seasonal shifts do not align perfectly with the same week every year. This dataset is important because it challenges models to navigate these shifting, complex seasonal alignments without losing track of the underlying trends.",
+    tasks: [
+      { name: 'Forecasting', desc: 'The undisputed primary use case. It is heavily utilized for short-term forecasting, where models are specifically challenged to predict exactly 13 weeks (roughly one business quarter) into the future based on historical patterns.' },
+      { name: 'Classification', desc: 'Classification is not associated with this dataset, as the goal is exclusively to predict continuous numerical values for future time steps.' },
+      { name: 'Imputation', desc: 'Not commonly used. The M4 competition data was provided as pre-cleaned, contiguous blocks, so researchers do not use this dataset to practice missing data recovery.' },
+      { name: 'Anomaly Detection', desc: 'Rarely used. While real-world anomalies exist within the data, the rigid focus of this dataset is purely on accurately predicting the future 13-week horizon.' }
+    ],
+    research: "In modern time series research, M4-Weekly is often used to test a model's data efficiency. While deep learning models and Transformers excel on the M4-Monthly dataset because they have 48,000 different series to learn from, the M4-Weekly dataset only offers 359 series. Researchers use this benchmark to prove that their complex forecasting architectures can still perform well and avoid overfitting even when the available cross-sectional data is relatively scarce.",
+    characteristics: "The defining characteristics of M4-Weekly are its tricky 52-week seasonality and its small sample size (359 series). It strips away the luxury of massive data volume, forcing machine learning models to be highly mathematically flexible and efficient. It is an excellent testbed for proving that a model can handle the awkward, shifting temporal patterns that define real-world weekly logistics."
+  },
+  'm4-daily': {
+    title: 'M4-Daily (Makridakis Competition - Daily)',
+    introduction: "In the fast-paced world of retail, finance, and digital services, critical operational decisions are made every single day. The M4-Daily dataset captures the volatile, high-frequency nature of daily business metrics, serving as a vital benchmark for machine learning models tasked with navigating the chaotic day-to-day fluctuations of the real-world economy.",
+    contains: [
+      "Data Structure: Like the rest of the M4 family, the data is strictly univariate, meaning each series tracks only a single variable over time.",
+      "Frequency: The data is recorded at daily intervals.",
+      "Domains: The series span a wide variety of sectors, heavily featuring financial markets, microeconomics, macroeconomics, and industry data."
+    ],
+    importance: "Daily data is notoriously noisy and heavily influenced by human behavior. It uniquely features overlapping seasonal patterns, such as a strong \"day-of-the-week\" effect (e.g., high sales on Saturdays, a sharp drop on Sundays) interacting with longer yearly trends. This dataset is important because it forces machine learning models to successfully filter out random daily noise while identifying these multi-layered, interacting seasonal cycles.",
+    tasks: [
+      { name: 'Forecasting', desc: 'The absolute primary use case. It is a benchmark standard for short-term forecasting, where models are specifically challenged to predict exactly 14 days (two full weeks) into the future based on the historical data of each series.' },
+      { name: 'Classification', desc: 'As with the other M4 datasets, classification is not associated with this dataset, since the objective is strictly continuous numerical prediction rather than categorical labeling.' },
+      { name: 'Imputation', desc: 'Not commonly used. The M4 competition data was provided as highly curated, pre-cleaned blocks, so researchers do not use this dataset to practice missing data recovery.' },
+      { name: 'Anomaly Detection', desc: 'Rarely used. While real-world daily data is prone to unexpected spikes (like a sudden stock market drop), the rigid focus of this dataset is purely on predicting the future 14-day horizon.' }
+    ],
+    research: "M4-Daily is heavily utilized in time series research to evaluate a model's performance on high-frequency univariate data. Researchers use this dataset to prove that their architectures can rapidly adapt to sudden, short-term volatility without losing sight of the underlying weekly trends. Because daily data is so erratic, this dataset is a crucial benchmark for proving that a complex neural network can actually outperform highly tuned, traditional statistical models that historically excel at daily forecasting.",
+    characteristics: "The defining characteristics of M4-Daily are its strong 7-day seasonality and its inherently volatile nature. With over 4,000 distinct series, it provides a robust, diverse testing ground for operational forecasting, ensuring that a machine learning model is agile enough to handle the unpredictable realities of daily business management."
+  },
+  'm4-hourly': {
+    title: 'M4-Hourly (Makridakis Competition - Hourly)',
+    introduction: "In modern business, some operations move too fast to be measured by the day. Metrics like server loads, call center volumes, and energy spot prices require constant, hour-by-hour monitoring. The M4-Hourly dataset bridges the gap between traditional business forecasting and high-frequency data tracking, challenging machine learning models to predict fast-moving operational metrics in real-time.",
+    contains: [
+      "Data Structure: As with all M4 subsets, the data is entirely univariate, meaning each series tracks a single distinct metric over time.",
+      "Frequency: The data is recorded at hourly intervals (24 data points per day).",
+      "Domains: These series are drawn from real-world sectors, primarily featuring microeconomics, macroeconomics, finance, and industry data."
+    ],
+    importance: "Hourly data is uniquely complex because it almost always features dual seasonality. For example, a business metric might experience a daily cycle (spiking every day at noon) that is nested inside a weekly cycle (dropping completely on the weekends). This dataset is important because it forces machine learning models to untangle these overlapping seasonal patterns without losing sight of the immediate, hour-to-hour trend.",
+    tasks: [
+      { name: 'Forecasting', desc: 'The absolute primary use case. The dataset serves as a standard benchmark for short-term forecasting, where models are specifically tasked with predicting exactly 48 hours (two full days) into the future based on historical behavior.' },
+      { name: 'Classification', desc: 'Classification is not associated with this dataset, as the objective is entirely focused on predicting continuous numerical values for future time steps.' },
+      { name: 'Imputation', desc: 'Not commonly used. Because it was curated for a major forecasting competition, the data was provided in clean, contiguous blocks, meaning researchers do not use it to practice missing data recovery.' },
+      { name: 'Anomaly Detection', desc: 'Rarely used. While unexpected spikes occur in real-world hourly data, the rigid focus of this dataset is strictly on accurate future-horizon prediction.' }
+    ],
+    research: "In time series research, M4-Hourly is used to test how well a model handles univariate high-frequency data. While models like Transformers are often tested on hourly sensor datasets (like ETTh1), those datasets have multiple variables (multivariate) to help the model learn. M4-Hourly forces the model to predict the future using only a single historical timeline. Researchers use this benchmark to prove that their models can extract complex, overlapping seasonalities (like 24-hour and 168-hour cycles) from highly limited input data.",
+    characteristics: "The defining characteristics of M4-Hourly are its dual seasonality and its relatively compact size (414 series). It strips away the complex spatial graphs of traffic datasets and the cross-correlations of energy datasets, providing a pure, difficult test of a model's ability to forecast fast-moving, real-world operational metrics using only historical time patterns."
+  },
+
+  'ethanol-concentration': {
+    title: 'EthanolConcentration (UEA Classification Archive)',
+    introduction: "Time series machine learning isn't just for tracking traffic or stock prices; it is also a powerful tool in chemistry and quality control. The EthanolConcentration dataset focuses on the food and beverage industry — specifically, verifying the authenticity of Scotch whisky. Because producers must legally ensure their spirits meet strict alcohol percentage requirements, this dataset was created to train machine learning models to non-invasively detect alcohol concentrations through sealed glass bottles.",
+    contains: [
+      "Data Structure: It is a multivariate dataset with 3 features, which represent three repeated spectrometer readings taken through the bottle.",
+      "Sequence Length: Instead of tracking minutes or hours, the \"time\" steps in this sequence represent light wavelengths. Each sequence is highly detailed, containing 1,751 sequential data points representing the light spectrum.",
+      "The Target: The goal is to classify the sample into one of 4 distinct categories based on its true ethanol concentration: 35%, 38%, 40%, or 45%."
+    ],
+    importance: "This dataset brilliantly illustrates how time series architectures can be applied to functional data like spectrometry. It is highly realistic and intentionally noisy. When the data was collected, no special attempts were made to avoid the seams, embossing, or varying glass thickness of the physical whisky bottles. It is incredibly important because it challenges a machine learning model to ignore the random physical noise of the glass and isolate the incredibly subtle, underlying chemical signature of the alcohol.",
+    tasks: [
+      { name: 'Classification', desc: 'The absolute primary use case. This dataset is a standard benchmark for multivariate time series classification, where models must ingest the 1,751-step sequence and accurately output the correct discrete category (e.g., "This is a 40% concentration bottle").' },
+      { name: 'Forecasting', desc: 'Forecasting is not associated with this dataset. Because the sequence represents a static chemical spectrum across wavelengths rather than events changing in the future, predicting future steps is not logically applicable here.' },
+      { name: 'Imputation', desc: 'Imputation is not commonly associated with this dataset. Lab-grade spectrometers record continuous, highly controlled sequences, meaning missing data points are extremely rare compared to wireless outdoor sensors.' },
+      { name: 'Anomaly Detection', desc: 'Can be adapted for quality assurance to detect "forged" or anomalous samples — for instance, flagging a batch of spirits that unexpectedly drops below the legal 40% threshold.' }
+    ],
+    research: "In the time series classification (TSC) community, EthanolConcentration is frequently used to test the limits of deep learning classifiers like InceptionTime, ResNet, or modern Time Series Transformers. Because the sequences are very long (1,751 steps), traditional recurrent models (like RNNs) often struggle with \"vanishing gradients\" — forgetting the beginning of the sequence before they reach the end. Researchers use this dataset to prove that their proposed classification models have the memory capacity and computational efficiency to handle long-sequence data without breaking down.",
+    characteristics: "The defining characteristics of the EthanolConcentration dataset are its long sequence length and its cross-domain application. It takes time series algorithms out of the computer lab and puts them into a realistic, noisy, physical testing environment. It is an excellent benchmark for proving that a classification model can achieve highly precise, real-world generalization despite environmental interference."
+  },
+
+  'face-detection': {
+    title: 'FaceDetection (UEA Classification Archive)',
+    introduction: "Time series machine learning is not limited to tracking financial markets or infrastructure; it is also a powerful tool in neuroscience and brain-computer interfaces. The FaceDetection dataset originates from a cognitive science experiment where researchers used Magnetoencephalography (MEG) to record the magnetic fields produced by electrical activity in the brain. The core objective is fascinating: decoding human perception by determining what a person is looking at based purely on their brainwave patterns.",
+    contains: [
+      "Data Structure: It is a highly multivariate dataset containing 144 features, which represent the continuous readings from 144 distinct MEG sensors placed around the subject's head.",
+      "Sequence Length: The sequences are very short, rapid bursts of high-frequency data. Each sequence is exactly 62 data points long, representing a 1.5-second window of brain activity (recorded during and immediately before the image was shown).",
+      "The Target: The goal is a strict binary classification task with 2 categories: \"Face\" (the subject saw a recognizable face) or \"Scramble\" (the subject saw a scrambled image)."
+    ],
+    importance: "Brainwave data is notoriously noisy, chaotic, and varies drastically from one person to another. When a subject looks at a face, the \"recognition\" signal in their brain is buried beneath a massive amount of unrelated neurological noise (such as breathing, blinking, or random wandering thoughts). This dataset is critically important because it challenges machine learning models to filter out this extreme background noise and isolate a universal, underlying biological pattern that indicates visual recognition across multiple different people.",
+    tasks: [
+      { name: 'Classification', desc: 'The undisputed primary use case. Models must ingest the 144-channel, 62-step sequence of brainwaves and accurately classify which of the two visual stimuli the subject was experiencing.' },
+      { name: 'Forecasting', desc: 'Forecasting is not associated with this dataset. The sequences represent a brief, contained reaction to a specific image, meaning predicting "future" brainwaves is not the objective here.' },
+      { name: 'Imputation', desc: 'Imputation is not commonly associated with this dataset. Lab-grade medical sensors continuously record data during the brief 1.5-second trial, making missing data gaps highly uncommon compared to outdoor industrial sensors.' },
+      { name: 'Anomaly Detection', desc: 'While the dataset is strictly meant for classification, the underlying algorithms used to solve it are highly relevant for anomaly detection in healthcare — such as monitoring continuous brainwaves to detect the early onset of epileptic seizures.' }
+    ],
+    research: "In the time series classification (TSC) community, the FaceDetection dataset is frequently used to benchmark a model's ability to handle high-dimensional, short-sequence data. Because the dataset has 144 features but only 62 time steps per feature, machine learning models are highly susceptible to \"overfitting\" — memorizing the training data instead of learning the true biological pattern. Researchers use this dataset to prove that their models (such as InceptionTime, MiniRocket, or modern Transformers) can successfully generalize across complex medical data without being confused by the high number of overlapping variables.",
+    characteristics: "The defining characteristics of the FaceDetection dataset are its high dimensionality (144 sensors) and its extreme signal-to-noise ratio. It bridges the gap between machine learning and cognitive science, providing a rigorously difficult testbed to prove that time series algorithms are capable of decoding complex, unseen human biological states."
+  },
+
+  'handwriting': {
+    title: 'Handwriting (UEA Classification Archive)',
+    introduction: "In the realms of human-computer interaction and wearable technology, recognizing physical gestures is a massive challenge. While most people associate \"handwriting recognition\" with optical character recognition (OCR) scanning ink on paper, the Handwriting time series dataset takes a different approach. It focuses on motion, capturing how a person's hand physically moves through space as they write, challenging machine learning models to decode complex human intention purely from kinetic sensor data.",
+    contains: [
+      "Data Structure: It is a multivariate dataset containing 3 distinct features, which represent the 3-axis accelerometer readings (X, Y, and Z spatial coordinates) from the smartwatch.",
+      "Sequence Length: Each instance is exactly 152 data points long, representing a brief, high-frequency recording window capturing a single continuous writing motion.",
+      "The Target: The goal is a highly complex 26-class classification task, where the model must determine exactly which letter of the English alphabet (from 'a' to 'z') the user was writing based solely on the wrist's acceleration patterns."
+    ],
+    importance: "Motion sensor data is inherently noisy and subjective. Every individual has a slightly different handwriting style — some write quickly, some press hard, and some have natural kinetic tremors. This dataset is critically important because it challenges a machine learning model to filter out the unique, idiosyncratic variations of the writer and identify the universal, underlying \"shape\" of the letter's motion trajectory.",
+    tasks: [
+      { name: 'Classification', desc: 'The undisputed primary use case. Models must ingest the 152-step, 3-dimensional sequence and accurately output one of the 26 discrete alphabet categories.' },
+      { name: 'Forecasting', desc: 'Forecasting is not associated with this dataset. The sequence represents a self-contained, completed physical gesture, so predicting the "future" spatial coordinates is not logically applicable to the core problem.' },
+      { name: 'Imputation', desc: 'Not commonly associated. Because the smartwatch sequences are recorded over a very brief window, missing data gaps are rare, meaning researchers do not typically use this dataset to practice data recovery.' },
+      { name: 'Anomaly Detection', desc: 'While the dataset is strictly meant for classification, the underlying algorithms used to solve it are highly relevant for biometric security — such as verifying a user\'s identity by analyzing their unique handwriting motion signature and flagging unauthorized users as anomalies.' }
+    ],
+    research: "In the Time Series Classification (TSC) community, the Handwriting dataset is famous for being incredibly difficult due to its extreme data scarcity. It features an inverted split: there are only 150 training samples compared to 850 testing samples. Because there are 26 classes but so few training examples, deep learning models are highly susceptible to \"overfitting\" (memorizing the training data instead of learning the gestures). Researchers use this dataset specifically to prove that their models (such as ROCKET, HIVE-COTE, or Time Series Transformers) are highly data-efficient and can learn robust, generalizable features from a severely limited training set.",
+    characteristics: "The defining characteristics of the Handwriting dataset are its high class count (26 classes) combined with its tiny training set (150 instances). It forces machine learning architectures to be incredibly mathematically efficient. It is the perfect benchmark for proving that a classification model can achieve high accuracy in real-world wearable tech applications where collecting massive amounts of labeled training data is expensive or impossible."
+  },
+
+  'heartbeat': {
+    title: 'Heartbeat (UEA Classification Archive)',
+    introduction: "Time series machine learning is revolutionizing non-invasive diagnostics in healthcare. While the electrocardiogram (ECG) is famous for tracking electrical heart activity, the Heartbeat dataset focuses on a different clinical tool: the phonocardiogram (PCG). By recording the actual physical sounds of a beating heart, this dataset challenges machine learning models to act as an expert cardiologist, listening for the subtle acoustic murmurs that indicate underlying cardiovascular disease.",
+    contains: [
+      "Data Structure: Instead of raw audio waveforms, the data has been converted into a spectrogram. It is a multivariate dataset containing 61 distinct features, where each feature represents a specific acoustic frequency band.",
+      "Sequence Length: Each instance is exactly 405 data points long, representing the sequential time steps of a standardized 5-second audio recording.",
+      "The Target: The goal is a strict binary classification task with 2 categories: \"Normal\" (healthy heart sounds) or \"Abnormal\" (patients with confirmed cardiac diagnoses, such as heart valve defects or coronary artery disease)."
+    ],
+    importance: "Real-world medical audio is notoriously messy. The recordings in this dataset were collected in both clinical and non-clinical environments from various locations on the patients' bodies (such as the aortic or mitral areas). Consequently, the data is filled with environmental interference, breathing sounds, talking, and stethoscope friction. This dataset is critically important because it challenges machine learning models to filter out severe background noise and isolate the true, underlying acoustic signature of a damaged heart valve.",
+    tasks: [
+      { name: 'Classification', desc: 'The undisputed primary use case. Models must ingest the 61-channel, 405-step frequency sequence and accurately classify whether the patient\'s heart sounds are healthy or pathological.' },
+      { name: 'Forecasting', desc: 'Forecasting is not associated with this dataset. The sequences represent a brief, self-contained diagnostic recording, meaning predicting the "future" acoustic frequencies is not logically applicable here.' },
+      { name: 'Imputation', desc: 'Imputation is not commonly associated with this dataset. Because the audio is recorded as a continuous 5-second clip, missing data gaps are extremely rare compared to outdoor wireless network sensors.' },
+      { name: 'Anomaly Detection', desc: 'While the dataset is strictly formatted for classification, the underlying algorithms used to solve it are highly relevant for smart-health wearables (like a digital stethoscope) designed to continuously monitor a patient and flag anomalous acoustic patterns for immediate medical review.' }
+    ],
+    research: "In the Time Series Classification (TSC) community, the Heartbeat dataset is frequently used to benchmark a model's ability to process frequency-domain audio data. Researchers use this dataset to prove that their architectures (such as InceptionTime, ROCKET, or modern Time Series Transformers) are not just limited to processing physical sensor data or stock prices, but can successfully decode complex, noisy spectrograms to assist in life-saving medical diagnostics.",
+    characteristics: "The defining characteristics of the Heartbeat dataset are its high dimensionality (61 frequency bands) and its extreme environmental noise. It bridges the gap between traditional time series analysis and audio processing, providing a rigorously difficult testbed to prove that machine learning models are ready for real-world, noisy clinical deployment rather than just perfectly controlled laboratory environments."
+  },
+
+  'japanese-vowels': {
+    title: 'JapaneseVowels (UEA Classification Archive)',
+    introduction: "Time series machine learning bridges the gap between raw data and human biometrics, playing a crucial role in modern speech recognition systems. The JapaneseVowels dataset is a classic benchmark in the audio processing and machine learning communities. Originally curated for multidimensional curve classification, it challenges models to act as a digital biometric lock, identifying exactly who is speaking based on the subtle, underlying time-frequency patterns of their voice.",
+    contains: [
+      "Data Structure: Instead of raw audio waveforms, the data has been transformed into a multivariate dataset containing 12 distinct features. These represent 12-degree Linear Prediction Coefficients (LPC cepstrum) — a standard mathematical method used to represent the acoustic envelope of human speech.",
+      "Sequence Length: Because humans speak at different speeds, the sequences naturally vary in length, ranging from 7 to 29 time steps (frames). In standard UEA benchmarking, these are typically padded to a uniform maximum length of 29 steps.",
+      "The Target: The goal is a highly specific 9-class classification task, where the model must determine exactly which of the 9 male speakers is talking based solely on their LPC sequence."
+    ],
+    importance: "Human speech is incredibly dynamic. Even when the exact same person says the exact same word twice, the speed, pitch, and length of the utterance will subtly change. This dataset is critically important because it challenges machine learning models to handle variable-length, elastic sequences. A successful model cannot just memorize specific timestamps; it must understand the fundamental \"shape\" and acoustic trajectory of the speaker's voice, regardless of how quickly they spoke the vowels.",
+    tasks: [
+      { name: 'Classification', desc: 'The undisputed primary use case. Models must ingest the 12-channel acoustic sequence and accurately classify the correct speaker among the 9 available categories.' },
+      { name: 'Forecasting', desc: 'Forecasting is not associated with this dataset. The sequences represent a brief, self-contained spoken utterance, meaning predicting "future" acoustic coefficients is not logically applicable to the core problem.' },
+      { name: 'Imputation', desc: 'Imputation is not commonly associated with this dataset. Because the data is extracted from high-quality, continuous microphone recordings of a single brief utterance, missing data gaps are extremely rare.' },
+      { name: 'Anomaly Detection', desc: 'While the dataset is strictly formatted for classification, the underlying algorithms used to solve it are highly relevant for biometric security (speaker verification) — such as continuously monitoring audio to flag an "imposter" voice as an anomaly.' }
+    ],
+    research: "In the Time Series Classification (TSC) community, the JapaneseVowels dataset is frequently used to benchmark a model's ability to process short, dynamically shifting multivariate sequences. Researchers use this dataset to prove that their architectures (such as Time Series Transformers, ResNet, or models using Dynamic Time Warping) can effectively align and compare sequential data that naturally expands and contracts in time, proving the model is robust to natural human variation.",
+    characteristics: "The defining characteristics of the JapaneseVowels dataset are its acoustic frequency features (12 LPCs) and its naturally varying sequence lengths. It strips away the massive scale of continuous, conversational speech recognition and provides a highly focused, mathematically rigorous testbed for proving a time series model can reliably identify complex, underlying biometric signatures."
+  },
+
+  'pems-sf': {
+    title: 'PEMS-SF (UEA Classification Archive)',
+    introduction: "While traffic data is often used to forecast future congestion, the PEMS-SF dataset approaches transportation from a completely different angle: classification. Extracted from the California Department of Transportation's Performance Measurement System (PeMS), this dataset challenges machine learning models to act as temporal detectives. Instead of predicting what traffic will look like tomorrow, the model must look at a single, isolated day of highway activity and deduce exactly what day of the week it was.",
+    contains: [
+      "Data Structure: It is a massively multivariate dataset with 963 distinct features, representing the continuous road occupancy rates measured by 963 different physical highway sensors.",
+      "Sequence Length: The data is recorded at 10-minute intervals. Because each instance covers a full 24-hour period, every daily sequence is exactly 144 data points long.",
+      "The Target: The goal is a highly specific 7-class classification task, where the model must determine the exact day of the week (Monday through Sunday) based solely on the daily traffic occupancy pattern."
+    ],
+    importance: "Traffic is deeply tied to human routine. A Tuesday morning rush hour looks very different from a Sunday afternoon, but a Monday and a Wednesday might look almost identical to the untrained eye. PEMS-SF is critically important because it tests a model's ability to extract subtle, macro-level human behaviors from overwhelming amounts of data. The model must process the interconnected ripples of nearly 1,000 sensors simultaneously to find the hidden, systemic signatures that distinguish one day from another.",
+    tasks: [
+      { name: 'Classification', desc: 'The absolute primary use case. Models must ingest the massive 963-sensor, 144-step sequence and correctly classify the specific day of the week (labeled 1 to 7).' },
+      { name: 'Forecasting', desc: 'While other PeMS datasets (like PEMS04 or PEMS08) are heavily used to predict future traffic flow, forecasting is not associated with this specific PEMS-SF classification benchmark.' },
+      { name: 'Imputation', desc: 'Imputation is not commonly associated with this specific formulation of the dataset. In the official benchmark, missing data, holidays, and severe sensor anomalies were intentionally pre-filtered by the creators to focus purely on the core classification task.' },
+      { name: 'Anomaly Detection', desc: 'Highly relevant in real-world application. The algorithms used to solve this dataset essentially learn the "normal" behavioral profile of each day, making them excellent for detecting systemic anomalies — such as flagging a Tuesday that statistically looks like a Sunday due to a severe, city-wide weather lockdown.' }
+    ],
+    research: "In the Time Series Classification (TSC) community, PEMS-SF is famous for serving as a high-dimensional stress test. With 963 simultaneous variables, it is one of the widest datasets in the UEA archive. However, it features a very small sample size — typically split into just 267 training days and 173 testing days. Researchers use this dataset to prove that their classification architectures (like modern Time Series Transformers) can handle extreme dimensionality without collapsing under the \"curse of dimensionality\" or simply overfitting to the small amount of training data available.",
+    characteristics: "The defining characteristics of the PEMS-SF dataset are its extreme dimensionality (963 sensors) and its human-behavioral target (day of the week). It bridges the gap between infrastructure physics and social science, providing a rigorously difficult testbed to prove that a machine learning model can efficiently process city-scale sensor networks to identify complex, underlying human routines."
+  },
+
+  'selfregulationscp1': {
+    title: 'SelfRegulationSCP1 (UEA Classification Archive)',
+    introduction: "Time series machine learning is a driving force behind the development of Brain-Computer Interfaces (BCIs) — technology that allows humans to interact with computers using only their thoughts. The SelfRegulationSCP1 dataset originates from a fascinating cognitive experiment where a healthy subject was trained to consciously control their brainwaves to move a cursor up and down on a screen. It challenges machine learning models to act as the \"interpreter\" between human intention and computer action.",
+    contains: [
+      "Data Structure: It is a multivariate dataset containing 6 distinct features, which represent continuous Electroencephalography (EEG) readings from 6 different physical locations on the subject's scalp.",
+      "Sequence Length: The sequences capture high-frequency recordings taken over a 3.5-second trial window. Because the sensors operate at 256 Hz, each sequence is exactly 896 data points long.",
+      "The Target: The goal is a strict binary classification task with 2 categories: \"Positivity\" (the subject consciously drove the cursor downward) or \"Negativity\" (the subject consciously drove the cursor upward)."
+    ],
+    importance: "EEG data is famously difficult to work with. Brainwaves do not move in clean, predictable lines; they are erratic, deeply complex, and flooded with biological noise like heartbeat artifacts and muscle twitches. This dataset is critically important because it tests a model's ability to decode a specific, conscious human thought (the intention to move a digital object) from the chaotic electrical background of a living brain.",
+    tasks: [
+      { name: 'Classification', desc: 'The absolute primary use case. Models must process the 6-channel, 896-step sequence of brain activity and accurately classify whether the subject was trying to move the cursor up or down.' },
+      { name: 'Forecasting', desc: 'Forecasting is not associated with this dataset. The objective is to decode a self-contained, real-time command, meaning predicting "future" brainwaves is not logically applicable here.' },
+      { name: 'Imputation', desc: 'Imputation is not commonly associated with this dataset. Medical-grade EEG caps record continuous, controlled sequences in a laboratory setting, making missing data gaps highly uncommon.' },
+      { name: 'Anomaly Detection', desc: 'While the dataset is formatted specifically for classification, the underlying algorithms used to solve it are highly relevant for continuously monitoring brain states — such as detecting sudden drops in cognitive focus or the onset of neurological distress.' }
+    ],
+    research: "In the Time Series Classification (TSC) community, SelfRegulationSCP1 is widely used to benchmark a model's ability to handle biomedical sensor data. It is particularly known for having an inverted, data-scarce split: it features only 268 training instances compared to 293 testing instances. Researchers use this dataset to prove that their architectures (such as InceptionTime, ResNet, or modern Time Series Transformers) are highly data-efficient. It demonstrates that a model can successfully learn the hidden signatures of neurological self-regulation without needing millions of examples to avoid overfitting.",
+    characteristics: "The defining characteristics of the SelfRegulationSCP1 dataset are its multi-channel EEG structure (6 sensors) and its small training sample size. It strips away the abstraction of financial or infrastructure data and provides a rigorous, highly specialized testbed for proving that time series algorithms are capable of powering next-generation neurotechnology."
+  },
+
+  'selfregulationscp2': {
+    title: 'SelfRegulationSCP2 (UEA Classification Archive)',
+    introduction: "In the development of Brain-Computer Interfaces (BCIs), proving that a machine can decode the thoughts of a single individual is only half the battle. The SelfRegulationSCP2 dataset serves as the direct sibling and necessary counterpart to the SelfRegulationSCP1 dataset. Originating from the same cognitive cursor-control experiment, SCP2 introduces data from a different subject and recording paradigm, challenging machine learning models to prove that their neuro-decoding algorithms can adapt to the unique electrical landscape of a completely new human brain.",
+    contains: [
+      "Data Structure: It is a multivariate dataset containing 7 distinct features (compared to the 6 features in SCP1), representing continuous Electroencephalography (EEG) readings from 7 different physical sensors on the scalp.",
+      "Sequence Length: The sequences in SCP2 capture a slightly longer, highly detailed trial window. Each sequence is exactly 1,152 data points long.",
+      "The Target: The goal remains a strict binary classification task with 2 categories: \"Positivity\" (the subject consciously drove the cursor downward) or \"Negativity\" (the subject consciously drove the cursor upward)."
+    ],
+    importance: "No two human brains are identical. They have drastically different electrical baselines, noise profiles, and cognitive learning curves. A machine learning model that achieves perfect accuracy on the SCP1 dataset might fail completely on SCP2 if it simply memorized the specific biological quirks of the first patient. This dataset is critically important because it forces researchers to develop robust, adaptable algorithms that can discover the universal mathematical patterns of conscious intention across different individuals and different sensor configurations.",
+    tasks: [
+      { name: 'Classification', desc: 'The undisputed primary use case. Models must ingest the 7-channel, 1,152-step sequence of complex brain activity and accurately classify the subject\'s conscious movement command.' },
+      { name: 'Forecasting', desc: 'Forecasting is not associated with this dataset. Because the sequences represent a self-contained, real-time thought command, predicting "future" brainwaves is not logically applicable to the core problem.' },
+      { name: 'Imputation', desc: 'Imputation is not commonly associated with this dataset. Medical-grade EEG caps record continuous sequences in highly controlled clinical settings, making missing data gaps very rare.' },
+      { name: 'Anomaly Detection', desc: 'While the dataset is strictly meant for classification, the underlying algorithms used to solve it are highly relevant for smart-health monitoring — such as dynamically identifying when a BCI user loses focus, becomes fatigued, or experiences a sudden neurological anomaly.' }
+    ],
+    research: "In the Time Series Classification (TSC) community, SelfRegulationSCP2 is almost always benchmarked side-by-side with SCP1. Because SCP2 features a longer sequence length (1,152 steps compared to 896 steps) and an additional data channel, it is used to evaluate a model's computational scalability and cross-subject generalization. Researchers use this dataset to prove that their proposed architectures (such as Time Series Transformers, InceptionTime, or ROCKET) do not suffer from memory bottlenecks on longer sequences and are genuinely viable for real-world, multi-user neurotechnology.",
+    characteristics: "The defining characteristics of the SelfRegulationSCP2 dataset are its longer sequence length (1,152 steps) and its role as a cross-subject validation tool. It prevents models from overfitting to a single patient, providing a rigorous, highly specialized testbed to prove that an algorithm is mathematically flexible enough to power generalized Brain-Computer Interfaces."
+  },
+
+  'spokenarabicdigits': {
+    title: 'SpokenArabicDigits (UEA Classification Archive)',
+    introduction: "Speech recognition is one of the most widely used applications of machine learning today, powering everything from smartphone virtual assistants to automated customer service. The SpokenArabicDigits dataset is a foundational benchmark in the audio processing community. It challenges machine learning models to bridge the gap between digital signal processing and human linguistics, acting as a digital ear that can accurately transcribe spoken numbers regardless of who is speaking.",
+    contains: [
+      "Data Structure: Instead of raw audio waveforms, the data has been transformed into a multivariate dataset containing 13 distinct features. These represent Mel-Frequency Cepstral Coefficients (MFCCs) — the industry-standard mathematical representation of the human voice.",
+      "Sequence Length: Because humans naturally speak at different speeds, the sequences are elastic and vary significantly in length, typically ranging from 4 to 93 time steps (audio frames) per recording.",
+      "The Target: The goal is a highly specific 10-class classification task, where the model must determine exactly which digit (0 through 9) was spoken based solely on the 13-channel MFCC sequence."
+    ],
+    importance: "Human speech is incredibly complex and diverse. An algorithm that memorizes the exact pitch and speed of a 20-year-old male saying \"five\" will likely fail when a 50-year-old female says the same word. This dataset is critically important because it tests a model's ability to extract the universal phonetic signature of a word while completely ignoring the demographic noise — such as the speaker's accent, pitch, gender, and speaking speed.",
+    tasks: [
+      { name: 'Classification', desc: 'The absolute primary use case. Models must ingest the variable-length, 13-channel sequence and accurately classify the correct spoken digit among the 10 available categories.' },
+      { name: 'Forecasting', desc: 'Forecasting is not associated with this dataset. The sequence represents a completed, self-contained audio recording of a single word, meaning predicting "future" audio coefficients is not logically applicable here.' },
+      { name: 'Imputation', desc: 'Imputation is not commonly associated with this dataset. Because the audio clips are extracted from continuous, high-quality microphone recordings, random missing data gaps are extremely rare.' },
+      { name: 'Anomaly Detection', desc: 'While the dataset is strictly meant for classification, the underlying algorithms used to solve it are highly relevant for real-world audio security — such as verifying voice passwords or detecting anomalous "deepfake" audio.' }
+    ],
+    research: "In the Time Series Classification (TSC) community, SpokenArabicDigits is frequently used to benchmark a model's ability to handle large-scale, variable-length sequences. Because it contains thousands of training examples (unlike smaller datasets like Handwriting or FaceDetection), it is an excellent testbed for deep learning architectures. Researchers use this dataset to prove that models like Time Series Transformers, LSTMs, or algorithms utilizing Dynamic Time Warping can smoothly align and process temporal data that naturally expands and contracts.",
+    characteristics: "The defining characteristics of the SpokenArabicDigits dataset are its high sample volume (8,800 recordings) and its naturally varying sequence lengths. It strips away the massive complexities of continuous conversational AI, providing a highly focused, statistically robust environment to prove a time series model can reliably decode human speech patterns."
+  },
+
+  'uwavegesturelibrary': {
+    title: 'UWaveGestureLibrary (UEA Classification Archive)',
+    introduction: "Human-computer interaction is rapidly moving beyond keyboards and touchscreens. The UWaveGestureLibrary dataset captures this shift, focusing on Human Activity Recognition (HAR) and gesture-based controls. Originally collected to help develop personalized gesture recognition for consumer electronics, this dataset challenges machine learning models to act as the \"brain\" of a wearable device or smart controller, translating raw physical hand motions into specific digital commands.",
+    contains: [
+      "Data Structure: It is a multivariate dataset containing 3 distinct features, which represent the continuous physical acceleration along the X, Y, and Z spatial axes.",
+      "Sequence Length: Each recorded gesture captures the continuous motion over a specific time window, resulting in a uniform sequence length of exactly 315 data points.",
+      "The Target: The goal is an 8-class classification task. The model must analyze the 3-dimensional acceleration sequence and determine which of the 8 predefined gesture patterns (such as drawing a circle, a square, or an arrow in the air) the user just performed."
+    ],
+    importance: "Human physical motion is highly elastic and inconsistent. Even if a user draws a shape in the air twice, they will inevitably perform one motion slightly faster, wider, or more forcefully than the other. This dataset is critically important because it forces machine learning models to ignore these superficial variations in speed and scale. To succeed, the algorithm must successfully align the time steps and identify the underlying geometric \"shape\" of the gesture, making it robust to natural human inconsistency.",
+    tasks: [
+      { name: 'Classification', desc: 'The undisputed primary use case. Models must process the 3-channel, 315-step temporal sequence and correctly classify the user\'s hand motion into one of the 8 discrete gesture categories.' },
+      { name: 'Forecasting', desc: 'Forecasting is not associated with this dataset. The sequence represents a self-contained, completed physical movement, meaning predicting "future" spatial coordinates is not logically applicable here.' },
+      { name: 'Imputation', desc: 'Imputation is not commonly associated. Because the gestures are recorded during a brief, focused action using high-frequency hardware, missing data gaps are extremely rare compared to outdoor network sensors.' },
+      { name: 'Anomaly Detection', desc: 'While the dataset is strictly formulated for classification, the underlying algorithms used to solve it are highly relevant for biometric authentication. A model trained on a specific user\'s gestures can be used to detect an anomaly — flagging an unauthorized user whose physical "motion signature" looks mathematically different.' }
+    ],
+    research: "In the Time Series Classification (TSC) community, UWaveGestureLibrary is frequently used to benchmark a model's ability to handle cross-channel spatial dependencies. Because a physical gesture moves through 3D space, the X, Y, and Z axes are deeply interconnected. Researchers use this dataset to prove that their architectures (such as Time Series Transformers, ResNet, or algorithms utilizing Dynamic Time Warping) can effectively fuse multiple sensor channels together to decode complex, real-world physical behavior.",
+    characteristics: "The defining characteristics of the UWaveGestureLibrary dataset are its 3-axis spatial tracking and its focus on elastic human motion. It strips away the abstraction of financial or meteorological data, providing a highly practical testbed for proving that a time series model is ready to power next-generation IoT devices, smartwatches, and motion-based user interfaces."
+  },
+
+  'smd': {
+    title: 'SMD (Server Machine Dataset)',
+    introduction: "Behind every website, app, and cloud service is a massive data center filled with physical servers. When these servers crash, businesses lose millions of dollars and users lose access to critical services. The Server Machine Dataset (SMD) is a cornerstone benchmark for AIOps (Artificial Intelligence for IT Operations). It challenges machine learning models to act as automated system administrators, constantly monitoring server vitals to detect hidden software bugs, hardware failures, or network attacks before they cause a catastrophic outage.",
+    contains: [
+      "Data Structure: The dataset is divided into data from 28 different server machines. For each machine, the dataset tracks 38 distinct features, which represent continuous hardware metrics like CPU load, memory usage, network receive/transmit rates, and disk I/O.",
+      "Frequency: The data is recorded at high-frequency 1-minute intervals.",
+      "The Target: The dataset provides a clean training set (representing healthy server behavior) and a testing set that has been painstakingly labeled by domain experts with exact timestamps of true system anomalies."
+    ],
+    importance: "Server environments are incredibly noisy and heavily routine-driven. For instance, a massive spike in CPU usage at 2:00 AM might look like a dangerous anomaly, but it could actually just be a scheduled daily data backup. This dataset is critically important because it challenges machine learning models to learn the complex, multivariate \"normal\" behavior of a server. The model must learn the difference between a harmless, routine traffic spike and a subtle, simultaneous drop in memory and network speed that indicates an impending system failure.",
+    tasks: [
+      { name: 'Anomaly Detection', desc: 'The absolute primary use case. It is a mandatory benchmark for multivariate anomaly detection, where models are tasked with flagging specific timestamps in the test set where the server\'s metrics deviate from healthy behavior.' },
+      { name: 'Forecasting', desc: 'While forecasting is occasionally used as a technique to find anomalies (e.g., if the model\'s prediction of the CPU usage differs wildly from the actual CPU usage, it flags an anomaly), traditional future-horizon forecasting is not the end goal of this dataset.' },
+      { name: 'Classification', desc: 'Classification is not commonly associated with SMD, as the input data consists of continuous hardware metrics rather than discrete categories.' },
+      { name: 'Imputation', desc: 'Imputation is not commonly associated. Because server monitoring tools (like Prometheus or Zabbix) are highly reliable, missing data gaps are rare and are not the focus of this benchmark.' }
+    ],
+    research: "In the time series anomaly detection community, SMD is frequently used to benchmark the performance of advanced models like OmniAnomaly, Autoencoders, and modern Transformers. Because it contains 38 interacting variables, researchers use this dataset to prove that their models can detect contextual anomalies — situations where no single metric (like CPU or RAM) is dangerously high on its own, but the relationship between the metrics has broken down.",
+    characteristics: "The defining characteristics of the SMD dataset are its realistic IT operations data and its expert-labeled ground truth. Anomaly detection datasets are notoriously difficult to label, but SMD provides high-quality, verified labels of real-world server failures. It is the perfect testbed for proving that a machine learning model is ready to be deployed in a live, commercial data center."
+  },
+
+  'msl': {
+    title: 'MSL (Mars Science Laboratory)',
+    introduction: " The Mars Science Laboratory (MSL) dataset, released by NASA's Jet Propulsion Laboratory (JPL), brings time series machine learning to aerospace engineering. It was created to develop autonomous systems that can monitor the Curiosity rover's health in real-time, catching subtle anomalies before they result in catastrophic hardware failure or permanent mission loss.",
+    contains: [
+      "Data Structure: It is a multivariate time series dataset, typically featuring 55 distinct telemetry channels in its standard benchmark format. These features represent a wide array of continuous physical and operational metrics, such as temperature, power consumption, radiation levels, and actuator statuses.",
+      "The Target: Instead of predicting future values, the dataset provides a clean set of training data and a testing set accompanied by expert-verified ground truth labels. NASA engineers manually reviewed incident reports to identify the exact timestamps where point anomalies (sudden sensor spikes) and contextual anomalies (subtle, abnormal behavioral shifts over time) occurred in the physical hardware."
+    ],
+    importance: "Spacecraft telemetry is uniquely challenging because it is highly deterministic but filled with routine environmental extremes. For instance, a massive spike in a rover's power draw might be a dangerous short-circuit, or it might just be a scheduled command to fire a laser spectrometer. This dataset is critically important because it challenges machine learning models to understand the physical context of the rover's operations. The model must learn the complex, multi-channel baseline of \"normal\" Martian operations to successfully spot the rare, hidden signatures of true mechanical distress.",
+    tasks: [
+      { name: 'Anomaly Detection', desc: 'The absolute primary use case. It is a mandatory benchmark for multivariate anomaly detection, where models are tasked with ingesting the telemetry streams and accurately flagging the exact timestamps of real-world spacecraft anomalies.' },
+      { name: 'Forecasting', desc: 'While forecasting is frequently used as an underlying technique (e.g., if a model\'s prediction of the rover\'s temperature drastically deviates from the actual recorded temperature, an anomaly is flagged), predicting the future horizon is not the end goal of this benchmark.' },
+      { name: 'Classification', desc: 'Classification is not commonly associated with MSL, as the data consists of continuous numerical telemetry streams rather than discrete, pre-segmented categories.' },
+      { name: 'Imputation', desc: 'Imputation is not the primary focus. While signal drops certainly happen in space communication, the core purpose of this dataset is identifying anomalous hardware behavior, not reconstructing lost transmission packets.' }
+    ],
+    research: "In the time series anomaly detection community, MSL is almost always benchmarked alongside its sister dataset, SMAP (Soil Moisture Active Passive satellite), and industrial datasets like SMD. It gained fame through NASA's Telemanom project, which utilized LSTMs for aerospace monitoring. Today, researchers use the MSL dataset to prove that their advanced architectures (such as Autoencoders, Graph Neural Networks, or modern Transformers) can successfully detect highly rare, imbalanced, and deeply contextual anomalies in mission-critical physical machinery.",
+    characteristics: "The defining characteristics of the MSL dataset are its real-world aerospace origin and its incredibly valuable expert-labeled ground truth. True anomaly detection datasets with verified, real-world labels are exceedingly rare. MSL provides researchers with a rigorous, high-stakes environment to prove that a machine learning model is robust and reliable enough to be deployed in extreme, zero-margin-for-error industrial applications."
+  }
+};
 
 export default function DynamicDatasetPage() {
   const params = useParams();
@@ -307,6 +694,9 @@ export default function DynamicDatasetPage() {
     if (str.toLowerCase() === 'ethanol-concentration') {
       return 'EthanolConcentration';
     }
+    if (str.toLowerCase() === 'ili') {
+      return 'ILI';
+    }
     return str
       .split('-')
       .map(word => word.charAt(0).toUpperCase() + word.slice(1))
@@ -317,12 +707,20 @@ export default function DynamicDatasetPage() {
   const cleanDataset = formatDatasetName(dataset);
   
   const isLongTerm = task === 'long-term-forecasting';
+  const isShortTerm = task === 'short-term-forecasting';
+  const isImputation = task === 'imputation';
+  const isClassification = task === 'classification';
+  const isAnomalyDetection = task === 'anomaly-detection';
   const desc = datasetDescriptions[dataset.toLowerCase()] || '';
   const details = detailedDatasetContent[dataset.toLowerCase()] || null;
 
   const isRowCurrent = (itemDatasetName: string) => {
-    const normItem = itemDatasetName.toLowerCase().replace(/[^a-z0-9]/g, '');
-    const normDataset = dataset.toLowerCase().replace(/[^a-z0-9]/g, '');
+    let normItem = itemDatasetName.toLowerCase().replace(/[^a-z0-9]/g, '');
+    let normDataset = dataset.toLowerCase().replace(/[^a-z0-9]/g, '');
+    
+    // Normalize letter 'o' vs digit '0' for PEMSO/PEMS0 ambiguity
+    normItem = normItem.replace(/o/g, '0');
+    normDataset = normDataset.replace(/o/g, '0');
     
     if (normItem.includes(normDataset)) return true;
     if (normDataset === 'electricity' && normItem.includes('ecl')) return true;
@@ -349,7 +747,7 @@ export default function DynamicDatasetPage() {
               <Database className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-3xl font-black text-slate-900 tracking-tight leading-none my-0">
+              <h1 className={`text-3xl font-black text-slate-900 leading-none my-0 ${cleanDataset === 'ILI' ? 'tracking-tight' : 'tracking-tight'}`}>
                 {cleanDataset}
               </h1>
               <span className="text-xs font-bold text-amber-500 tracking-wider uppercase block mt-1">
@@ -366,14 +764,14 @@ export default function DynamicDatasetPage() {
             </div>
           )}
           
-          {isLongTerm && (
+          {(isLongTerm || isShortTerm || isImputation || isClassification || isAnomalyDetection) && (
             <div className="mt-8 space-y-4">
               <div className="flex items-center gap-2 text-slate-800">
                 <Info className="h-4 w-4 text-amber-500" />
-                <h3 className="text-base font-bold my-0">Long-Term Forecasting Benchmark Datasets</h3>
+                <h3 className="text-base font-bold my-0">{isClassification ? 'Classification' : isAnomalyDetection ? 'Anomaly Detection' : isImputation ? 'Imputation' : `${isLongTerm ? 'Long-Term' : 'Short-Term'} Forecasting`} Benchmark Datasets</h3>
               </div>
               <p className="text-sm text-slate-500 my-0">
-                Below is a comparison of standard datasets used for evaluating long-term forecasting models.
+                Below is a comparison of standard datasets used for evaluating {isClassification ? 'time series classification' : isAnomalyDetection ? 'anomaly detection' : isImputation ? 'imputation' : `${isLongTerm ? 'long-term' : 'short-term'} forecasting`} models.
               </p>
               
               <div className="overflow-x-auto rounded-xl border border-slate-200 mt-6 shadow-sm">
@@ -389,7 +787,14 @@ export default function DynamicDatasetPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 bg-white">
-                    {datasetBenchmarks.map((item, idx) => {
+                    {datasetBenchmarks.filter(item => {
+                      if (isLongTerm) return item.task === 'Forecasting (Long-term)';
+                      if (isShortTerm) return item.task === 'Forecasting (Short-term)';
+                      if (isImputation) return item.task === 'Imputation';
+                      if (isClassification) return item.task === 'Classification (UEA)';
+                      if (isAnomalyDetection) return item.task === 'Anomaly Detection';
+                      return true;
+                    }).map((item, idx) => {
                       const active = isRowCurrent(item.dataset);
                       return (
                         <tr key={idx} className={`hover:bg-slate-50 transition-colors ${active ? 'bg-amber-50/40' : ''}`}>
@@ -471,7 +876,7 @@ export default function DynamicDatasetPage() {
           )}
 
           {/* 3. Show "Empty" ONLY if there is no table AND no details */}
-          {!isLongTerm && !details && (
+          {!(isLongTerm || isShortTerm || isImputation || isClassification || isAnomalyDetection) && !details && (
             <div className="flex flex-col items-center justify-center py-16 px-4 text-center border border-dashed border-slate-200 rounded-2xl bg-slate-50/50 mt-8">
               <Info className="h-10 w-10 text-slate-400/80 mb-3" />
               <h3 className="text-base font-bold text-slate-800 mb-1">Content Empty</h3>
