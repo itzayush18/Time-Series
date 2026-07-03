@@ -343,12 +343,12 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
         {
           name: 'Short-term forecasting',
           items: [
-            { name: 'M4 - Yearly', href: '/guide/datasets/short-term-forecasting/m4-yearly' },
-            { name: 'M4 - Quarterly', href: '/guide/datasets/short-term-forecasting/m4-quarterly' },
-            { name: 'M4 - Monthly', href: '/guide/datasets/short-term-forecasting/m4-monthly' },
-            { name: 'M4 - Weekly', href: '/guide/datasets/short-term-forecasting/m4-weekly' },
-            { name: 'M4 - Daily', href: '/guide/datasets/short-term-forecasting/m4-daily' },
-            { name: 'M4 - Hourly', href: '/guide/datasets/short-term-forecasting/m4-hourly' }
+            { name: 'M4-Yearly', href: '/guide/datasets/short-term-forecasting/m4-yearly' },
+            { name: 'M4-Quarterly', href: '/guide/datasets/short-term-forecasting/m4-quarterly' },
+            { name: 'M4-Monthly', href: '/guide/datasets/short-term-forecasting/m4-monthly' },
+            { name: 'M4-Weakly', href: '/guide/datasets/short-term-forecasting/m4-weekly' },
+            { name: 'M4-Daily', href: '/guide/datasets/short-term-forecasting/m4-daily' },
+            { name: 'M4-Hourly', href: '/guide/datasets/short-term-forecasting/m4-hourly' }
           ]
         },
         {
@@ -366,10 +366,10 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
           name: 'Classification',
           items: [
             { name: 'EthanolConcentration', href: '/guide/datasets/classification/ethanol-concentration' },
-            { name: 'Face Detection', href: '/guide/datasets/classification/face-detection' },
+            { name: 'FaceDetection', href: '/guide/datasets/classification/face-detection' },
             { name: 'Handwriting', href: '/guide/datasets/classification/handwriting' },
             { name: 'Heartbeat', href: '/guide/datasets/classification/heartbeat' },
-            { name: 'Japanese Vowels', href: '/guide/datasets/classification/japanese-vowels' },
+            { name: 'JapaneseVowels', href: '/guide/datasets/classification/japanese-vowels' },
             { name: 'PEMS-SF', href: '/guide/datasets/classification/pems-sf' },
             { name: 'SelfRegulationSCP1', href: '/guide/datasets/classification/selfregulationscp1' },
             { name: 'SelfRegulationSCP2', href: '/guide/datasets/classification/selfregulationscp2' },
