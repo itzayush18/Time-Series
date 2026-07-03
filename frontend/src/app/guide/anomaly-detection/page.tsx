@@ -207,7 +207,7 @@ c-4-3.333-8.333-7.667-13 -13l-13-13l77-155 77-156c66 199.333 139 419.667
 
 <hr className="border-slate-200 my-8" />
 
-<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">4.4 Metric Evaluation Metrics</h3>
+<h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">4.4 Evaluation Metrics</h3>
 
 <p className="text-sm text-slate-600 leading-relaxed mb-4">Because anomaly detection datasets exhibit extreme class imbalances, standard accuracy metrics can be highly misleading. Models are instead evaluated using metrics that track true positive rates and alarm precision:</p>
 

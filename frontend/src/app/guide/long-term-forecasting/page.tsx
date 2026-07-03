@@ -322,9 +322,9 @@ export default function GuidePage() {
 
           <hr className="border-slate-200 my-8" />
 
-          <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">4.6 Loss Functions</h3>
+           <h3 className="text-lg font-bold mb-3 mt-6 text-slate-800 tracking-tight">4.6 Evaluation Metrics</h3>
 
-          <p className="text-sm text-slate-600 leading-relaxed mb-4">The two most commonly used loss functions in long-term forecasting research are:</p>
+           <p className="text-sm text-slate-600 leading-relaxed mb-4">The standard evaluation metrics used to benchmark long-term forecasting models are <strong className="font-extrabold text-slate-900">Mean Squared Error (MSE)</strong> and <strong className="font-extrabold text-slate-900">Mean Absolute Error (MAE)</strong>. These error-based metrics measure how closely the model predictions match the ground truth over the forecasting horizon — lower values indicate better performance.</p>
 
           <p className="text-sm text-slate-600 leading-relaxed mb-4"><strong className="font-extrabold text-slate-900">Mean Squared Error (MSE):</strong></p>
 
