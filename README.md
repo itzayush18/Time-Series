@@ -86,7 +86,7 @@ Start the development server with live reload:
 poetry run uvicorn app.main:app --reload
 ```
 Once running, the interactive API documentation is available at:
-👉 **[http://localhost:8000/docs](http://localhost:8000/docs)**
+**[http://localhost:8000/docs](http://localhost:8000/docs)**
 
 ---
 
