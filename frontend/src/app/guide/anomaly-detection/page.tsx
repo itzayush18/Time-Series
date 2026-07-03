@@ -414,9 +414,6 @@ Anomalous Flow:
 
 <hr className="border-slate-200 my-8" />
 
-<p className="text-sm text-slate-600 leading-relaxed mb-4"><em className="italic text-slate-800">Content generated for TimeBench — a Time Series Benchmarking and Learning Platform.</em>
-<em className="italic text-slate-800">All referenced papers are from peer-reviewed venues or official preprint archives (arXiv).</em>
-<em className="italic text-slate-800">Last reviewed against published literature through mid-2024.</em></p>
         </div>
       </article>
     </div>
