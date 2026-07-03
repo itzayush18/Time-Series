@@ -20,9 +20,9 @@ interface DatasetDetails {
 
 
 const datasetBenchmarks = [
-  { task: 'Forecasting (Long-term)', dataset: 'ETTm1 / ETTm2', features: 7, horizons: '{96, 192, 336, 720}', size: '(34465, 11521, 11521)', info: 'Electricity (15 mins)' },
-  { task: 'Forecasting (Long-term)', dataset: 'ETTh1 / ETTh2', features: 7, horizons: '{96, 192, 336, 720}', size: '(8545, 2881, 2881)', info: 'Electricity (Hourly)' },
-  { task: 'Forecasting (Long-term)', dataset: 'Electricity (ECL)', features: 321, horizons: '{96, 192, 336, 720}', size: '(18317, 2633, 5261)', info: 'Electricity (Hourly)' },
+  { task: 'Forecasting (Long-term)', dataset: 'ETTm1, ETTm2', features: 7, horizons: '{96, 192, 336, 720}', size: '(34465, 11521, 11521)', info: 'Electricity (15 mins)' },
+  { task: 'Forecasting (Long-term)', dataset: 'ETTh1, ETTh2', features: 7, horizons: '{96, 192, 336, 720}', size: '(8545, 2881, 2881)', info: 'Electricity (Hourly)' },
+  { task: 'Forecasting (Long-term)', dataset: 'Electricity', features: 321, horizons: '{96, 192, 336, 720}', size: '(18317, 2633, 5261)', info: 'Electricity (Hourly)' },
   { task: 'Forecasting (Long-term)', dataset: 'Traffic', features: 862, horizons: '{96, 192, 336, 720}', size: '(12185, 1757, 3509)', info: 'Transportation (Hourly)' },
   { task: 'Forecasting (Long-term)', dataset: 'Weather', features: 21, horizons: '{96, 192, 336, 720}', size: '(36792, 5271, 10540)', info: 'Weather (10 mins)' },
   { task: 'Forecasting (Long-term)', dataset: 'Exchange', features: 8, horizons: '{96, 192, 336, 720}', size: '(5120, 665, 1422)', info: 'Exchange Rate (Daily)' },
@@ -32,16 +32,16 @@ const datasetBenchmarks = [
   { task: 'Forecasting (Long-term)', dataset: 'PEMS07', features: 883, horizons: '{12, 24, 48, 96}', size: '(16934, 5644, 5646)', info: 'Transportation (5 mins)' },
   { task: 'Forecasting (Long-term)', dataset: 'PEMS08', features: 170, horizons: '{12, 24, 48, 96}', size: '(10713, 3571, 3572)', info: 'Transportation (5 mins)' },
 
-  { task: 'Forecasting (Short-term)', dataset: 'M4 - Yearly', features: 1, horizons: '6', size: '(23000, 0, 23000)', info: 'Demographic' },
-  { task: 'Forecasting (Short-term)', dataset: 'M4 - Quarterly', features: 1, horizons: '8', size: '(24000, 0, 24000)', info: 'Finance' },
-  { task: 'Forecasting (Short-term)', dataset: 'M4 - Monthly', features: 1, horizons: '18', size: '(48000, 0, 48000)', info: 'Industry' },
-  { task: 'Forecasting (Short-term)', dataset: 'M4 - Weekly', features: 1, horizons: '13', size: '(359, 0, 359)', info: 'Macro' },
-  { task: 'Forecasting (Short-term)', dataset: 'M4 - Daily', features: 1, horizons: '14', size: '(4227, 0, 4227)', info: 'Micro' },
-  { task: 'Forecasting (Short-term)', dataset: 'M4 - Hourly', features: 1, horizons: '48', size: '(414, 0, 414)', info: 'Other' },
+  { task: 'Forecasting (Short-term)', dataset: 'M4-Yearly', features: 1, horizons: '6', size: '(23000, 0, 23000)', info: 'Demographic' },
+  { task: 'Forecasting (Short-term)', dataset: 'M4-Quarterly', features: 1, horizons: '8', size: '(24000, 0, 24000)', info: 'Finance' },
+  { task: 'Forecasting (Short-term)', dataset: 'M4-Monthly', features: 1, horizons: '18', size: '(48000, 0, 48000)', info: 'Industry' },
+  { task: 'Forecasting (Short-term)', dataset: 'M4-Weakly', features: 1, horizons: '13', size: '(359, 0, 359)', info: 'Macro' },
+  { task: 'Forecasting (Short-term)', dataset: 'M4-Daily', features: 1, horizons: '14', size: '(4227, 0, 4227)', info: 'Micro' },
+  { task: 'Forecasting (Short-term)', dataset: 'M4-Hourly', features: 1, horizons: '48', size: '(414, 0, 414)', info: 'Other' },
 
-  { task: 'Imputation', dataset: 'ETTm1 / ETTm2', features: 7, horizons: '96', size: '(34465, 11521, 11521)', info: 'Electricity (15 mins)' },
-  { task: 'Imputation', dataset: 'ETTh1 / ETTh2', features: 7, horizons: '96', size: '(8545, 2881, 2881)', info: 'Electricity (Hourly)' },
-  { task: 'Imputation', dataset: 'Electricity (ECL)', features: 321, horizons: '96', size: '(18317, 2633, 5261)', info: 'Electricity (Hourly)' },
+  { task: 'Imputation', dataset: 'ETTm1, ETTm2', features: 7, horizons: '96', size: '(34465, 11521, 11521)', info: 'Electricity (15 mins)' },
+  { task: 'Imputation', dataset: 'ETTh1, ETTh2', features: 7, horizons: '96', size: '(8545, 2881, 2881)', info: 'Electricity (Hourly)' },
+  { task: 'Imputation', dataset: 'Electricity', features: 321, horizons: '96', size: '(18317, 2633, 5261)', info: 'Electricity (Hourly)' },
   { task: 'Imputation', dataset: 'Weather', features: 21, horizons: '96', size: '(36792, 5271, 10540)', info: 'Weather (10 mins)' },
 
   { task: 'Classification (UEA)', dataset: 'EthanolConcentration', features: 3, horizons: '1751', size: '(261, 0, 263)', info: 'Alcohol Industry' },
@@ -740,6 +740,12 @@ export default function DynamicDatasetPage() {
   const formatDatasetName = (str: string) => {
     if (!str) return '';
     const upper = str.toUpperCase();
+    if (upper === 'ETTM1' || upper === 'ETTM2' || str.toLowerCase() === 'ettm1 / ettm2') {
+      return 'ETTm1, ETTm2';
+    }
+    if (upper === 'ETTH1' || upper === 'ETTH2' || str.toLowerCase() === 'etth1 / etth2') {
+      return 'ETTh1, ETTh2';
+    }
     if (upper.startsWith('ETTM') || upper.startsWith('ETTH')) {
       return upper.slice(0, 3) + upper.slice(3, 4).toLowerCase() + upper.slice(4);
     }
@@ -747,13 +753,36 @@ export default function DynamicDatasetPage() {
       return 'PEMSO' + str.slice(5);
     }
     if (str.toLowerCase().startsWith('m4-')) {
-      return 'M4 - ' + str.slice(3).charAt(0).toUpperCase() + str.slice(4);
+      if (str.toLowerCase() === 'm4-weekly') {
+        return 'M4-Weakly';
+      }
+      return 'M4-' + str.slice(3).charAt(0).toUpperCase() + str.slice(4);
     }
-    if (str.toLowerCase() === 'ethanol-concentration') {
-      return 'EthanolConcentration';
+    const classificationMapping: Record<string, string> = {
+      'ethanol-concentration': 'EthanolConcentration',
+      'face-detection': 'FaceDetection',
+      'handwriting': 'Handwriting',
+      'heartbeat': 'Heartbeat',
+      'japanese-vowels': 'JapaneseVowels',
+      'pems-sf': 'PEMS-SF',
+      'selfregulationscp1': 'SelfRegulationSCP1',
+      'selfregulationscp2': 'SelfRegulationSCP2',
+      'spokenarabicdigits': 'SpokenArabicDigits',
+      'uwavegesturelibrary': 'UWaveGestureLibrary',
+      'smd': 'SMD',
+      'msl': 'MSL',
+      'smap': 'SMAP',
+      'swat': 'SWaT',
+      'psm': 'PSM',
+    };
+    if (classificationMapping[str.toLowerCase()]) {
+      return classificationMapping[str.toLowerCase()];
     }
-    if (str.toLowerCase() === 'ili') {
-      return 'ILI';
+    if (str.toLowerCase() === 'electricity' || str.toLowerCase() === 'electricity (ecl)') {
+      return 'Electricity';
+    }
+    if (str.toLowerCase() === 'exchange' || str.toLowerCase() === 'exchange rate') {
+      return 'Exchange';
     }
     return str
       .split('-')
