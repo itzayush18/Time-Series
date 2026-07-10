@@ -4,6 +4,8 @@ from .datasets import router as datasets_router
 from .tasks import router as tasks_router
 from .results import router as results_router
 from .leaderboard import router as leaderboard_router
+from .admin import admin_router
+from .content import content_router
 
 __all__ = [
     "health_router",
@@ -12,4 +14,6 @@ __all__ = [
     "tasks_router",
     "results_router",
     "leaderboard_router",
+    "admin_router",
+    "content_router",
 ]

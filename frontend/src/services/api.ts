@@ -51,7 +51,7 @@ export interface ModelDetail {
   model: ModelRead;
   supported_tasks: string[];
   benchmark_scores: ModelPerformanceEntry[];
-  dataset_performance: Record<string, number | string>[]; // chart format
+  dataset_performance: Record<string, number | string>[];
 }
 
 export interface DatasetRead {
@@ -82,7 +82,56 @@ export interface ResultRead {
   metric: { id: number; name: string; higher_is_better: boolean };
 }
 
-// Fetch helper with error logging
+// ─── CMS Content ─────────────────────────────────────────────────────────────
+
+export interface PageContent {
+  slug: string;
+  title: string;
+  content: string;
+  breadcrumb_label: string | null;
+  sort_order: number;
+}
+
+export interface SiteSetting {
+  key: string;
+  value: string;
+}
+
+export interface ResearchPaper {
+  id: number;
+  title: string;
+  url: string;
+  code: string | null;
+  venue: string | null;
+  category: string;
+  starred: boolean;
+}
+
+// ─── Admin ────────────────────────────────────────────────────────────────────
+
+export interface AdminUser {
+  id: number;
+  username: string;
+  email: string;
+  role: string;
+  is_active: boolean;
+}
+
+export interface TokenResponse {
+  access_token: string;
+  token_type: string;
+  role: string;
+  username: string;
+}
+
+export interface TaskRead {
+  id: number;
+  name: string;
+  description: string | null;
+}
+
+// ─── Fetch Helpers ────────────────────────────────────────────────────────────
+
 async function fetchAPI<T>(endpoint: string, options?: RequestInit): Promise<T> {
   const url = `${BASE_URL}${endpoint}`;
   try {
@@ -103,24 +152,21 @@ async function fetchAPI<T>(endpoint: string, options?: RequestInit): Promise<T> 
   }
 }
 
+function getAuthHeader(): Record<string, string> {
+  if (typeof window === 'undefined') return {};
+  const token = localStorage.getItem('admin_token');
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+// ─── Public API ───────────────────────────────────────────────────────────────
+
 export const api = {
-  // Tasks Summary for Home
   getTasksSummary: () => fetchAPI<TaskSummary[]>('/tasks/summary'),
-  
-  // Overall leaderboard list
   getOverallLeaderboard: () => fetchAPI<OverallLeaderboardEntry[]>('/leaderboard/overall'),
-  
-  // Local leaderboard list for tasks/datasets
-  getLeaderboard: (task: string, dataset: string, metric: string) => 
+  getLeaderboard: (task: string, dataset: string, metric: string) =>
     fetchAPI<LeaderboardEntry[]>(`/leaderboard?task=${encodeURIComponent(task)}&dataset=${encodeURIComponent(dataset)}&metric=${encodeURIComponent(metric)}`),
-  
-  // Model details profile
   getModelDetails: (name: string) => fetchAPI<ModelDetail>(`/models/${encodeURIComponent(name)}/details`),
-  
-  // Dataset details profile
   getDatasetDetails: (name: string) => fetchAPI<DatasetDetail>(`/datasets/${encodeURIComponent(name)}/details`),
-  
-  // General lists
   getModels: () => fetchAPI<ModelRead[]>('/models'),
   getDatasets: () => fetchAPI<DatasetRead[]>('/datasets'),
   getResults: (filters?: { model?: string; dataset?: string; task?: string; metric?: string }) => {
@@ -131,5 +177,100 @@ export const api = {
     if (filters?.metric) params.append('metric', filters.metric);
     const queryString = params.toString();
     return fetchAPI<ResultRead[]>(`/results${queryString ? `?${queryString}` : ''}`);
-  }
+  },
+};
+
+// ─── Content API (public) ─────────────────────────────────────────────────────
+
+export const contentApi = {
+  getPage: (slug: string) => fetchAPI<PageContent>(`/content/pages/${slug}`),
+  listPages: () => fetchAPI<PageContent[]>('/content/pages'),
+  getSettings: () => fetchAPI<SiteSetting[]>('/content/settings'),
+  getSetting: (key: string) => fetchAPI<SiteSetting>(`/content/settings/${key}`),
+  listPapers: () => fetchAPI<ResearchPaper[]>('/content/papers'),
+};
+
+// ─── Admin API (protected) ────────────────────────────────────────────────────
+
+export const adminApi = {
+  login: (username: string, password: string) =>
+    fetchAPI<TokenResponse>('/admin/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    }),
+
+  getMe: () =>
+    fetchAPI<AdminUser>('/admin/me', { headers: getAuthHeader() }),
+
+  // Pages
+  listPages: () =>
+    fetchAPI<PageContent[]>('/admin/pages', { headers: getAuthHeader() }),
+  getPage: (slug: string) =>
+    fetchAPI<PageContent>(`/admin/pages/${slug}`, { headers: getAuthHeader() }),
+  updatePage: (slug: string, body: { title: string; content: string; breadcrumb_label?: string; sort_order?: number; is_published?: boolean }) =>
+    fetchAPI<PageContent>(`/admin/pages/${slug}`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+      headers: getAuthHeader(),
+    }),
+
+  // Papers
+  createPaper: (body: { title: string; url: string; code?: string; venue?: string; category: string; starred: boolean }) =>
+    fetchAPI<ResearchPaper>('/admin/papers', {
+      method: 'POST',
+      body: JSON.stringify(body),
+      headers: getAuthHeader(),
+    }),
+  updatePaper: (id: number, body: { title: string; url: string; code?: string; venue?: string; category: string; starred: boolean }) =>
+    fetchAPI<ResearchPaper>(`/admin/papers/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+      headers: getAuthHeader(),
+    }),
+  deletePaper: (id: number) =>
+    fetch(`${BASE_URL}/admin/papers/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeader(),
+    }),
+
+  // Tasks
+  listTasks: () =>
+    fetchAPI<TaskRead[]>('/admin/tasks', { headers: getAuthHeader() }),
+  updateTask: (taskName: string, description: string) =>
+    fetchAPI<TaskRead>(`/admin/tasks/${taskName}`, {
+      method: 'PUT',
+      body: JSON.stringify({ description }),
+      headers: getAuthHeader(),
+    }),
+
+  // Settings
+  listSettings: () =>
+    fetchAPI<{ id: number; key: string; value: string; description: string | null }[]>('/admin/settings', { headers: getAuthHeader() }),
+  updateSetting: (key: string, value: string) =>
+    fetchAPI<SiteSetting>(`/admin/settings/${key}`, {
+      method: 'PUT',
+      body: JSON.stringify({ value }),
+      headers: getAuthHeader(),
+    }),
+
+  // Users (superadmin only)
+  listUsers: () =>
+    fetchAPI<AdminUser[]>('/admin/users', { headers: getAuthHeader() }),
+  createUser: (body: { username: string; email: string; password: string; role: string }) =>
+    fetchAPI<AdminUser>('/admin/users', {
+      method: 'POST',
+      body: JSON.stringify(body),
+      headers: getAuthHeader(),
+    }),
+  updateUser: (id: number, body: { email?: string; password?: string; role?: string; is_active?: boolean }) =>
+    fetchAPI<AdminUser>(`/admin/users/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+      headers: getAuthHeader(),
+    }),
+  deleteUser: (id: number) =>
+    fetch(`${BASE_URL}/admin/users/${id}`, {
+      method: 'DELETE',
+      headers: { ...getAuthHeader(), 'Content-Type': 'application/json' },
+    }),
 };

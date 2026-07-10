@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { api, TaskSummary, OverallLeaderboardEntry } from '@/services/api';
+import { api, contentApi, TaskSummary, OverallLeaderboardEntry } from '@/services/api';
 
 import {
   TrendingUp,
@@ -46,13 +46,21 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [taskSearchQuery, setTaskSearchQuery] = useState('');
+  
+  // Dynamic site settings
+  const [siteSettings, setSiteSettings] = useState<Record<string, string>>({
+    site_title: 'Time Series Leaderboard',
+    site_subtitle: 'An open research platform evaluating time-series forecasting, imputation, classification, and anomaly detection models.',
+    hero_title_line1: 'Time Series',
+    hero_title_highlight: 'Leaderboard',
+  });
 
   const filteredTasks = useMemo(() => {
     if (!taskSearchQuery) return tasks;
     const query = taskSearchQuery.toLowerCase().trim();
     return tasks.filter(t => {
       const label = (TASK_DISPLAY_NAMES[t.task_name] || t.task_name).toLowerCase();
-      const desc = (TASK_DESCRIPTIONS[t.task_name] || t.description || '').toLowerCase();
+      const desc = (t.description || '').toLowerCase();
       return label.includes(query) || desc.includes(query);
     });
   }, [tasks, taskSearchQuery]);
@@ -63,12 +71,13 @@ export default function Dashboard() {
         setLoading(true);
         setError(null);
 
-        const [tasksSummary, overallLdb, models, datasets, results] = await Promise.all([
+        const [tasksSummary, overallLdb, models, datasets, results, settingsList] = await Promise.all([
           api.getTasksSummary(),
           api.getOverallLeaderboard(),
           api.getModels(),
           api.getDatasets(),
-          api.getResults()
+          api.getResults(),
+          contentApi.getSettings().catch(() => [])
         ]);
 
         setTasks(tasksSummary);
@@ -78,6 +87,15 @@ export default function Dashboard() {
           datasetsCount: datasets.length,
           resultsCount: results.length
         });
+
+        if (settingsList && settingsList.length > 0) {
+          const dict: Record<string, string> = {};
+          settingsList.forEach((s: any) => { dict[s.key] = s.value; });
+          setSiteSettings(prev => ({ ...prev, ...dict }));
+          if (dict.site_title) {
+            document.title = `${dict.site_title} — Model Benchmarking Platform`;
+          }
+        }
       } catch (err: any) {
         setError(err.message || 'Failed to load dashboard statistics.');
       } finally {
@@ -131,12 +149,16 @@ export default function Dashboard() {
     <div className="space-y-8">
       <div>
         <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 leading-none">
-          Time Series <span className="text-[#e28a2b] bg-gradient-to-r from-[#e28a2b] to-[#c27829] bg-clip-text text-transparent">Leaderboard</span>
+          {siteSettings.hero_title_line1}{' '}
+          <span className="text-[#e28a2b] bg-gradient-to-r from-[#e28a2b] to-[#c27829] bg-clip-text text-transparent">
+            {siteSettings.hero_title_highlight}
+          </span>
         </h1>
-        <p className="text-[var(--muted)] mt-2 text-sm">
-          An open research platform evaluating time-series forecasting, imputation, classification, and anomaly detection models.
+        <p className="text-[var(--muted)] mt-2 text-sm max-w-2xl leading-relaxed">
+          {siteSettings.site_subtitle}
         </p>
       </div>
+
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="premium-card">
@@ -222,7 +244,7 @@ export default function Dashboard() {
                       </div>
                     </div>
                     <p className="text-xs text-[var(--muted)] leading-relaxed min-h-[2.5rem]">
-                      {TASK_DESCRIPTIONS[task.task_name] || task.description}
+                      {siteSettings[`task_desc_${task.task_name}`] || TASK_DESCRIPTIONS[task.task_name] || task.description}
                     </p>
  
                     <div className="flex gap-4 border-t border-[var(--line)] mt-4 pt-4 text-xs">

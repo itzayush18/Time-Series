@@ -14,14 +14,19 @@ The project consolidates code into clean, highly cohesive architecture layers:
 
 ```text
 Time-Series/
-├── app/                      ← FastAPI backend application
-│   ├── main.py               ← App entry point, lifespan hooks, and auto-seeding
-│   ├── database.py           ← Tortoise ORM connection config
-│   ├── models/               ← Database ORM models (models.py)
-│   ├── schemas/              ← Pydantic schemas & validators (schemas.py)
-│   ├── repositories/         ← Consolidated database query logic (repos.py)
-│   ├── services/             ← Core business and scoring logic (services.py)
-│   └── routes/               ← APIRouters (models, datasets, results, leaderboards)
+├── backend/                  ← FastAPI backend package directory
+│   ├── app/                  ← FastAPI backend application
+│   │   ├── main.py           ← App entry point, lifespan hooks, and auto-seeding
+│   │   ├── database.py       ← Tortoise ORM connection config
+│   │   ├── models/           ← Database ORM models (models.py)
+│   │   ├── schemas/          ← Pydantic schemas & validators (schemas.py)
+│   │   ├── repositories/     ← Consolidated database query logic (repos.py)
+│   │   ├── services/         ← Core business and scoring logic (services.py)
+│   │   └── routes/           ← APIRouters (models, datasets, results, leaderboards)
+│   ├── migrations/           ← Database schema migrations
+│   ├── tests/                ← Pytest test suite for backend API routers
+│   ├── pyproject.toml        ← Poetry dependencies & project configuration
+│   └── .env                  ← Backend environment variables configuration
 ├── frontend/                 ← Next.js frontend web application
 │   ├── public/               ← Static assets
 │   ├── src/
@@ -34,8 +39,7 @@ Time-Series/
 │   │   │   └── globals.css   ← Stylesheet using Tailwind CSS v4 variables
 │   │   ├── components/       ← Reusable UI (Sidebar layout, tables, charts)
 │   │   └── services/         ← API connectors
-├── tests/                    ← Pytest test suite for backend API routers
-└── pyproject.toml            ← Poetry dependencies & project configuration
+│   └── .env                  ← Frontend environment variables configuration
 ```
 
 ---
@@ -64,25 +68,29 @@ The backend database maps 5 key entities:
 - Running PostgreSQL database instance
 
 #### 1. Install Dependencies
+Navigate to the `backend` directory and install dependencies:
 ```bash
+cd backend
 poetry install
 ```
 
 #### 2. Configure Environment Variables
-Create a `.env` file in the root directory (a template is initialized for you) and configure the database link:
+Create a `.env` file in the `backend` directory and configure the database link:
 ```env
 DATABASE_URL=postgres://postgres:postgres@localhost:5432/ts_leaderboard
 ```
 
 #### 3. Initialize & Run Database Migrations
-Aerich handles migrations. Run this command to create and update database tables:
+Aerich handles migrations. Run this command inside the `backend` directory to create and update database tables:
 ```bash
+cd backend
 poetry run aerich upgrade
 ```
 
 #### 4. Run the API Server
-Start the development server with live reload:
+Start the development server from the `backend` directory with live reload:
 ```bash
+cd backend
 poetry run uvicorn app.main:app --reload
 ```
 Once running, the interactive API documentation is available at:
@@ -145,8 +153,9 @@ When starting the FastAPI backend for the first time, the database is **automati
 
 ## 🧪 Testing
 
-Automated tests check all routers and services against a separate database (`ts_leaderboard_test`) to ensure safe state changes:
+Automated tests check all routers and services against a separate database (`ts_leaderboard_test`) to ensure safe state changes. Run these inside the `backend` directory:
 ```bash
-# Run backend test suite
+# Navigate to backend and run tests
+cd backend
 poetry run pytest
 ```

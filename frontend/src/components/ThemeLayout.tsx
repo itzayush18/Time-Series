@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -14,8 +14,11 @@ import {
   Compass,
   FileText,
   Database,
-  Search
+  Search,
+  Shield
 } from 'lucide-react';
+import { contentApi, PageContent } from '@/services/api';
+import { GUIDE_CONTENT_READY } from '@/components/DynamicGuidePage';
 
 interface SidebarSubItem {
   name: string;
@@ -82,6 +85,12 @@ const searchIndex: SearchItem[] = [
 
 export default function ThemeLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+
+  // Bypass ThemeLayout entirely for admin routes — they have their own layout
+  if (pathname.startsWith('/admin')) {
+    return <>{children}</>;
+  }
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [guideExpanded, setGuideExpanded] = useState(false);
@@ -97,6 +106,10 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
   const [activeHeadingId, setActiveHeadingId] = useState<string>('');
   const [mounted, setMounted] = useState(false);
 
+  // Dynamic sidebar data from API
+  const [apiGuidePages, setApiGuidePages] = useState<PageContent[]>([]);
+  const [apiDatasetPages, setApiDatasetPages] = useState<PageContent[]>([]);
+
   // Search state variables
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<SearchItem[]>([]);
@@ -109,6 +122,17 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
     if (saved === 'true') {
       setIsCollapsed(true);
     }
+    // Fetch all pages from the API to build the dynamic sidebar
+    contentApi.listPages().then(pages => {
+      const guidePages = pages
+        .filter(p => p.slug.startsWith('guide/') && !p.slug.startsWith('guide/datasets/'))
+        .sort((a, b) => (a.sort_order ?? 99) - (b.sort_order ?? 99));
+      const datasetPages = pages
+        .filter(p => p.slug.startsWith('guide/datasets/'))
+        .sort((a, b) => (a.sort_order ?? 99) - (b.sort_order ?? 99));
+      setApiGuidePages(guidePages);
+      setApiDatasetPages(datasetPages);
+    }).catch(() => { /* fallback to hardcoded if API fails */ });
   }, []);
 
   // Handle click outside search container
@@ -172,65 +196,49 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
     }
   }, [pathname]);
 
-  // Dynamically index guide headings and populate sidebar subheadings
-  useEffect(() => {
+  // Index guide headings and populate sidebar — runs on pathname change AND when dynamic content loads
+  const indexHeadings = useCallback(() => {
     if (!pathname.startsWith('/guide')) {
       setDynamicSubItems([]);
       return;
     }
 
-    const timer = setTimeout(() => {
-      const headings = document.querySelectorAll('.guide-content h2, .guide-content h3');
-      const items: { name: string; id: string; level: number }[] = [];
-      let h2Index = 0;
-      let h3Index = 0;
+    const headings = document.querySelectorAll('.guide-content h2, .guide-content h3');
+    const items: { name: string; id: string; level: number }[] = [];
 
-      headings.forEach((heading, idx) => {
-        const text = heading.getAttribute('data-original-text') || heading.textContent || '';
-        if (!heading.hasAttribute('data-original-text')) {
-          heading.setAttribute('data-original-text', text);
-        }
+    headings.forEach((heading) => {
+      const text = heading.textContent || '';
+      const isH2 = heading.tagName.toLowerCase() === 'h2';
 
-        // Clean any existing numbering prefix (e.g. "1. ", "2.1 ")
-        const cleanText = text.replace(/^(\d+(\.\d+)?\.?)\s*[-\u2014]?\s*/, '').trim();
+      let id = (heading as HTMLElement).id;
+      if (!id) {
+        id = text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || `heading-${Math.random()}`;
+        (heading as HTMLElement).id = id;
+      }
 
-        let prefix = '';
-        const isH2 = heading.tagName.toLowerCase() === 'h2';
+      items.push({ name: text, id, level: isH2 ? 2 : 3 });
+    });
 
-        if (isH2) {
-          h2Index++;
-          h3Index = 0; // reset sub-counter
-          prefix = `${h2Index}. `;
-        } else {
-          h3Index++;
-          prefix = `${h2Index}.${h3Index} `;
-        }
-
-        // Generate dynamic ID if it doesn't have a stable one
-        let id = heading.id;
-        if (!id) {
-          id = cleanText.toLowerCase()
-            .replace(/[^a-z0-9]+/g, '-')
-            .replace(/(^-|-$)/g, '');
-          if (!id) id = `heading-${h2Index}-${h3Index}`;
-          heading.id = id;
-        }
-
-        // Update the heading text in the DOM with the correct index!
-        heading.innerHTML = `<span class="text-amber-500 font-bold mr-2 select-none">${prefix}</span>${cleanText}`;
-
-        items.push({
-          name: `${prefix}${cleanText}`,
-          id: id,
-          level: isH2 ? 2 : 3
-        });
-      });
-
-      setDynamicSubItems(items);
-    }, 150);
-
-    return () => clearTimeout(timer);
+    setDynamicSubItems(items);
+    setActiveHeadingId('');
   }, [pathname]);
+
+  // Re-index when pathname changes (clear stale items immediately)
+  useEffect(() => {
+    setDynamicSubItems([]);
+    setActiveHeadingId('');
+    const timer = setTimeout(indexHeadings, 200);
+    return () => clearTimeout(timer);
+  }, [pathname, indexHeadings]);
+
+  // Re-index when dynamic content fires its ready event
+  useEffect(() => {
+    const handler = () => {
+      setTimeout(indexHeadings, 80);
+    };
+    window.addEventListener(GUIDE_CONTENT_READY, handler);
+    return () => window.removeEventListener(GUIDE_CONTENT_READY, handler);
+  }, [indexHeadings]);
 
   // Observer to track active heading on scroll
   useEffect(() => {
@@ -289,6 +297,151 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
     localStorage.setItem('sidebar-collapsed', 'false');
   };
 
+  const renderDynamicSubItems = () => {
+    if (!mounted || dynamicSubItems.length === 0) return null;
+    return (
+      <div id="sidebar-dynamic-container" className="relative mt-1.5 ml-3 space-y-1 border-l border-slate-800/60 pl-2 pr-1 py-1 max-h-[250px] overflow-y-auto sidebar-scrollbar transition-all duration-300">
+        {dynamicSubItems.map((topic, idx) => {
+          const isTopicActive = activeHeadingId === topic.id;
+          return (
+            <a
+              id={`sidebar-link-${topic.id}`}
+              key={`${topic.id}-${idx}`}
+              href={`#${topic.id}`}
+              onClick={(e) => {
+                e.preventDefault();
+                document.getElementById(topic.id)?.scrollIntoView({ behavior: 'smooth' });
+                setActiveHeadingId(topic.id);
+              }}
+              className={`block text-[11px] py-1.5 px-2.5 rounded transition-all duration-150 whitespace-normal break-words leading-tight focus:outline-none focus:text-amber-400 focus-visible:ring-1 focus-visible:ring-amber-500/20 ${
+                topic.level === 3 ? 'ml-3 font-normal' : 'font-semibold'
+              } ${
+                isTopicActive
+                  ? 'text-amber-400 font-bold bg-amber-500/15'
+                  : topic.level === 3
+                    ? 'text-slate-300/80 hover:text-slate-200 hover:bg-slate-800/20'
+                    : 'text-slate-200 hover:text-white hover:bg-slate-800/25'
+              }`}
+              title={topic.name.replace(/^(\d+(\.\d+)?\.?)\s*/, '')}
+            >
+              {topic.name}
+            </a>
+          );
+        })}
+      </div>
+    );
+  };
+
+  // Build sidebar guide pages from API data (falls back to hardcoded if empty)
+  const guideSubItems = apiGuidePages.length > 0
+    ? apiGuidePages.map((p, i) => ({
+        name: `${i + 1}. ${p.breadcrumb_label || p.title}`,
+        href: `/${p.slug}`,
+      }))
+    : [
+        { name: '1. Introduction', href: '/guide/introduction' },
+        { name: '2. Long-Term Forecasting', href: '/guide/long-term-forecasting' },
+        { name: '3. Short-Term Forecasting', href: '/guide/short-term-forecasting' },
+        { name: '4. Imputation', href: '/guide/imputation' },
+        { name: '5. Classification', href: '/guide/classification' },
+        { name: '6. Anomaly Detection', href: '/guide/anomaly-detection' },
+      ];
+
+  // Build dataset sub-groups from API data
+  const TASK_SLUGS: Record<string, string> = {
+    'long-term-forecasting': 'Long-term Forecasting',
+    'short-term-forecasting': 'Short-term Forecasting',
+    'imputation': 'Imputation',
+    'classification': 'Classification',
+    'anomaly-detection': 'Anomaly Detection',
+  };
+
+  const datasetSubItems = (() => {
+    if (apiDatasetPages.length === 0) {
+      // Hardcoded fallback
+      return [
+        { name: 'Long-term forecasting', items: [
+          { name: 'ETTm1', href: '/guide/datasets/long-term-forecasting/ettm1' },
+          { name: 'ETTm2', href: '/guide/datasets/long-term-forecasting/ettm2' },
+          { name: 'ETTh1', href: '/guide/datasets/long-term-forecasting/etth1' },
+          { name: 'ETTh2', href: '/guide/datasets/long-term-forecasting/etth2' },
+          { name: 'Weather', href: '/guide/datasets/long-term-forecasting/weather' },
+          { name: 'Electricity', href: '/guide/datasets/long-term-forecasting/electricity' },
+          { name: 'Traffic', href: '/guide/datasets/long-term-forecasting/traffic' },
+          { name: 'Exchange', href: '/guide/datasets/long-term-forecasting/exchange' },
+          { name: 'ILI', href: '/guide/datasets/long-term-forecasting/ili' },
+        ]},
+        { name: 'Short-term forecasting', items: [
+          { name: 'M4-Yearly', href: '/guide/datasets/short-term-forecasting/m4-yearly' },
+          { name: 'M4-Quarterly', href: '/guide/datasets/short-term-forecasting/m4-quarterly' },
+          { name: 'M4-Monthly', href: '/guide/datasets/short-term-forecasting/m4-monthly' },
+          { name: 'M4-Weekly', href: '/guide/datasets/short-term-forecasting/m4-weekly' },
+          { name: 'M4-Daily', href: '/guide/datasets/short-term-forecasting/m4-daily' },
+          { name: 'M4-Hourly', href: '/guide/datasets/short-term-forecasting/m4-hourly' },
+        ]},
+        { name: 'Imputation', items: [
+          { name: 'ETTh1', href: '/guide/datasets/imputation/etth1' },
+          { name: 'ETTh2', href: '/guide/datasets/imputation/etth2' },
+          { name: 'Electricity', href: '/guide/datasets/imputation/electricity' },
+          { name: 'Weather', href: '/guide/datasets/imputation/weather' },
+        ]},
+        { name: 'Classification', items: [
+          { name: 'EthanolConcentration', href: '/guide/datasets/classification/ethanol-concentration' },
+          { name: 'FaceDetection', href: '/guide/datasets/classification/face-detection' },
+          { name: 'Handwriting', href: '/guide/datasets/classification/handwriting' },
+          { name: 'Heartbeat', href: '/guide/datasets/classification/heartbeat' },
+          { name: 'SelfRegulationSCP1', href: '/guide/datasets/classification/selfregulationscp1' },
+          { name: 'SpokenArabicDigits', href: '/guide/datasets/classification/spokenarabicdigits' },
+        ]},
+        { name: 'Anomaly Detection', items: [
+          { name: 'SMD', href: '/guide/datasets/anomaly-detection/smd' },
+          { name: 'MSL', href: '/guide/datasets/anomaly-detection/msl' },
+          { name: 'SMAP', href: '/guide/datasets/anomaly-detection/smap' },
+          { name: 'SWaT', href: '/guide/datasets/anomaly-detection/swat' },
+          { name: 'PSM', href: '/guide/datasets/anomaly-detection/psm' },
+        ]},
+      ];
+    }
+    // Group pages by taskSlug and sort by sort_order within each task stably
+    const groups: Record<string, PageContent[]> = {};
+    apiDatasetPages.forEach(p => {
+      const parts = p.slug.split('/');
+      if (parts.length < 4) return;
+      const taskSlug = parts[2];
+      if (!groups[taskSlug]) groups[taskSlug] = [];
+      groups[taskSlug].push(p);
+    });
+
+    const TASK_ORDER = [
+      'long-term-forecasting',
+      'short-term-forecasting',
+      'imputation',
+      'classification',
+      'anomaly-detection'
+    ];
+
+    const orderedGroups: { name: string; items: { name: string; href: string }[] }[] = [];
+    TASK_ORDER.forEach(taskSlug => {
+      const pages = groups[taskSlug];
+      if (pages && pages.length > 0) {
+        // Sort pages in this group by sort_order
+        const sortedPages = [...pages].sort((a, b) => (a.sort_order ?? 99) - (b.sort_order ?? 99));
+        orderedGroups.push({
+          name: TASK_SLUGS[taskSlug] || taskSlug,
+          items: sortedPages.map(p => {
+            const parts = p.slug.split('/');
+            const datasetSlug = parts[3];
+            return {
+              name: p.breadcrumb_label || datasetSlug,
+              href: `/${p.slug}`,
+            };
+          })
+        });
+      }
+    });
+    return orderedGroups;
+  })();
+
   const menuItems: SidebarItem[] = [
     { name: 'Dashboard', href: '/', icon: LayoutDashboard },
     { name: 'Overall Leaderboard', href: '/leaderboard', icon: TrendingUp },
@@ -296,14 +449,7 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
       name: 'Time Series Guide',
       href: '#guide',
       icon: Compass,
-      subItems: [
-        { name: '1. Introduction', href: '/guide/introduction' },
-        { name: '2. Long-Term Forecasting', href: '/guide/long-term-forecasting' },
-        { name: '3. Short-Term Forecasting', href: '/guide/short-term-forecasting' },
-        { name: '4. Imputation', href: '/guide/imputation' },
-        { name: '5. Classification', href: '/guide/classification' },
-        { name: '6. Anomaly Detection', href: '/guide/anomaly-detection' }
-      ]
+      subItems: guideSubItems,
     },
     {
       name: 'Benchmark Tasks',
@@ -314,85 +460,18 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
         { name: 'Short-Term Forecasting', href: '/leaderboard/short_term_forecasting' },
         { name: 'Imputation', href: '/leaderboard/imputation' },
         { name: 'Classification', href: '/leaderboard/classification' },
-        { name: 'Anomaly Detection', href: '/leaderboard/anomaly_detection' }
-      ]
+        { name: 'Anomaly Detection', href: '/leaderboard/anomaly_detection' },
+      ],
     },
     {
       name: 'Datasets',
       href: '#datasets',
       icon: Database,
-      subItems: [
-        {
-          name: 'Long-term forecasting',
-          items: [
-            { name: 'ETTm1', href: '/guide/datasets/long-term-forecasting/ettm1' },
-            { name: 'ETTm2', href: '/guide/datasets/long-term-forecasting/ettm2' },
-            { name: 'ETTh1', href: '/guide/datasets/long-term-forecasting/etth1' },
-            { name: 'ETTh2', href: '/guide/datasets/long-term-forecasting/etth2' },
-            { name: 'Weather', href: '/guide/datasets/long-term-forecasting/weather' },
-            { name: 'Electricity', href: '/guide/datasets/long-term-forecasting/electricity' },
-            { name: 'Traffic', href: '/guide/datasets/long-term-forecasting/traffic' },
-            { name: 'Exchange', href: '/guide/datasets/long-term-forecasting/exchange' },
-            { name: 'ILI', href: '/guide/datasets/long-term-forecasting/ili' },
-            { name: 'PEMSO3', href: '/guide/datasets/long-term-forecasting/pemso3' },
-            { name: 'PEMSO4', href: '/guide/datasets/long-term-forecasting/pemso4' },
-            { name: 'PEMSO7', href: '/guide/datasets/long-term-forecasting/pemso7' },
-            { name: 'PEMSO8', href: '/guide/datasets/long-term-forecasting/pemso8' }
-          ]
-        },
-        {
-          name: 'Short-term forecasting',
-          items: [
-            { name: 'M4-Yearly', href: '/guide/datasets/short-term-forecasting/m4-yearly' },
-            { name: 'M4-Quarterly', href: '/guide/datasets/short-term-forecasting/m4-quarterly' },
-            { name: 'M4-Monthly', href: '/guide/datasets/short-term-forecasting/m4-monthly' },
-            { name: 'M4-Weakly', href: '/guide/datasets/short-term-forecasting/m4-weekly' },
-            { name: 'M4-Daily', href: '/guide/datasets/short-term-forecasting/m4-daily' },
-            { name: 'M4-Hourly', href: '/guide/datasets/short-term-forecasting/m4-hourly' }
-          ]
-        },
-        {
-          name: 'Imputation',
-          items: [
-            { name: 'ETTm1', href: '/guide/datasets/imputation/ettm1' },
-            { name: 'ETTm2', href: '/guide/datasets/imputation/ettm2' },
-            { name: 'ETTh1', href: '/guide/datasets/imputation/etth1' },
-            { name: 'ETTh2', href: '/guide/datasets/imputation/etth2' },
-            { name: 'Electricity', href: '/guide/datasets/imputation/electricity' },
-            { name: 'Weather', href: '/guide/datasets/imputation/weather' }
-          ]
-        },
-        {
-          name: 'Classification',
-          items: [
-            { name: 'EthanolConcentration', href: '/guide/datasets/classification/ethanol-concentration' },
-            { name: 'FaceDetection', href: '/guide/datasets/classification/face-detection' },
-            { name: 'Handwriting', href: '/guide/datasets/classification/handwriting' },
-            { name: 'Heartbeat', href: '/guide/datasets/classification/heartbeat' },
-            { name: 'JapaneseVowels', href: '/guide/datasets/classification/japanese-vowels' },
-            { name: 'PEMS-SF', href: '/guide/datasets/classification/pems-sf' },
-            { name: 'SelfRegulationSCP1', href: '/guide/datasets/classification/selfregulationscp1' },
-            { name: 'SelfRegulationSCP2', href: '/guide/datasets/classification/selfregulationscp2' },
-            { name: 'SpokenArabicDigits', href: '/guide/datasets/classification/spokenarabicdigits' },
-            { name: 'UWaveGestureLibrary', href: '/guide/datasets/classification/uwavegesturelibrary' }
-        
-          ]
-        },
-        {
-         name: 'Anomaly Detection',
-          items: [
-            { name: 'SMD', href: '/guide/datasets/anomaly-detection/smd' },
-            { name: 'MSL', href: '/guide/datasets/anomaly-detection/msl' },
-            { name: 'SMAP', href: '/guide/datasets/anomaly-detection/smap' },
-            { name: 'SWaT', href: '/guide/datasets/anomaly-detection/swat' },
-            { name: 'PSM', href: '/guide/datasets/anomaly-detection/psm' }
-
-      ]
-    }
-      ]
+      subItems: datasetSubItems,
     },
-    { name: 'Research Papers', href: '/papers', icon: FileText }
+    { name: 'Research Papers', href: '/papers', icon: FileText },
   ];
+
 
   const isRouteActive = (href: string) => {
     if (href === '/') return pathname === '/';
@@ -499,17 +578,19 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
                                   {sub.items.map((child: any) => {
                                     const childActive = pathname === child.href;
                                     return (
-                                      <Link
-                                        key={child.name}
-                                        href={child.href}
-                                        onClick={handleLinkClick}
-                                        className={`group flex items-center rounded-md px-3 py-1.5 text-xs font-medium transition-all focus:outline-none focus:bg-slate-800/35 focus:text-white focus-visible:ring-1 focus-visible:ring-amber-500/20 ${childActive
-                                          ? 'bg-blue-950/50 text-[#38bdf8] font-bold border-l-2 border-[#0ea5e9] pl-2'
-                                          : 'text-slate-300 hover:bg-slate-800/25 hover:text-white hover:translate-x-0.5'
-                                          }`}
-                                      >
-                                        <span>{child.name}</span>
-                                      </Link>
+                                      <div key={child.name} className="space-y-0.5">
+                                        <Link
+                                          href={child.href}
+                                          onClick={handleLinkClick}
+                                          className={`group flex items-center rounded-md px-3 py-1.5 text-xs font-medium transition-all focus:outline-none focus:bg-slate-800/35 focus:text-white focus-visible:ring-1 focus-visible:ring-amber-500/20 ${childActive
+                                            ? 'bg-blue-950/50 text-[#38bdf8] font-bold border-l-2 border-[#0ea5e9] pl-2'
+                                            : 'text-slate-300 hover:bg-slate-800/25 hover:text-white hover:translate-x-0.5'
+                                            }`}
+                                        >
+                                          <span>{child.name}</span>
+                                        </Link>
+                                        {childActive && renderDynamicSubItems()}
+                                      </div>
                                     );
                                   })}
                                 </div>
@@ -531,35 +612,7 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
                             >
                               <span>{sub.name}</span>
                             </Link>
-                            {mounted && subActive && dynamicSubItems.length > 0 && (
-                              <div id="sidebar-dynamic-container" className="relative mt-1.5 ml-3 space-y-1 border-l border-slate-800/60 pl-2 pr-1 py-1 max-h-[250px] overflow-y-auto sidebar-scrollbar transition-all duration-300">
-                                {dynamicSubItems.map((topic, idx) => {
-                                  const isTopicActive = activeHeadingId === topic.id;
-                                  return (
-                                    <a
-                                      id={`sidebar-link-${topic.id}`}
-                                      key={`${topic.id}-${idx}`}
-                                      href={`#${topic.id}`}
-                                      onClick={(e) => {
-                                        e.preventDefault();
-                                        document.getElementById(topic.id)?.scrollIntoView({ behavior: 'smooth' });
-                                        setActiveHeadingId(topic.id);
-                                      }}
-                                      className={`block text-[11px] py-1.5 px-2.5 rounded transition-all duration-150 whitespace-normal break-words leading-tight focus:outline-none focus:text-amber-400 focus-visible:ring-1 focus-visible:ring-amber-500/20 ${topic.level === 3 ? 'ml-3 font-normal' : 'font-semibold'
-                                        } ${isTopicActive
-                                          ? 'text-amber-400 font-bold bg-amber-500/15'
-                                          : topic.level === 3
-                                            ? 'text-slate-300/80 hover:text-slate-200 hover:bg-slate-800/20'
-                                            : 'text-slate-200 hover:text-white hover:bg-slate-800/25'
-                                        }`}
-                                      title={topic.name.replace(/^(\d+(\.\d+)?\.?)\s*/, '')}
-                                    >
-                                      {topic.name}
-                                    </a>
-                                  );
-                                })}
-                              </div>
-                            )}
+                            {subActive && renderDynamicSubItems()}
                           </div>
                         );
                       })}
@@ -666,6 +719,15 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
               {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
             </button>
           </div>
+
+          {/* Admin Login Button */}
+          <Link
+            href="/admin/login"
+            className="hidden sm:flex items-center gap-1.5 mr-3 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-amber-600 hover:bg-amber-50 border border-slate-200 hover:border-amber-200 transition-all"
+          >
+            <Shield className="h-3.5 w-3.5" />
+            Admin
+          </Link>
 
           {/* Functional Search Bar */}
           <div className="flex-1 flex justify-end items-center" ref={searchContainerRef}>

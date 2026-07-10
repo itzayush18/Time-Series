@@ -20,13 +20,16 @@ TORTOISE_ORM = {
 }
 
 async def init_db() -> None:
-    """Initialize Tortoise ORM connection."""
+    """Initialize Tortoise ORM connection and ensure all tables exist."""
     if Tortoise._inited:
         return
     await Tortoise.init(config=TORTOISE_ORM)
+    # Generate any missing tables (safe=True means no-op if already exist)
+    await Tortoise.generate_schemas(safe=True)
 
 async def close_db() -> None:
     """Close Tortoise ORM connection."""
     if not Tortoise._inited:
         return
     await Tortoise.close_connections()
+
