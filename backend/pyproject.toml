@@ -16,7 +16,6 @@ asyncpg = "^0.29.0"
 pydantic = "^2.7.4"
 pydantic-settings = "^2.3.3"
 bcrypt = "^5.0.0"
-a2wsgi = "^1.10.10"
 python-jose = {extras = ["cryptography"], version = "^3.5.0"}
 
 [tool.poetry.group.dev.dependencies]
