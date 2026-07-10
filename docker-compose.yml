@@ -7,23 +7,22 @@ services:
     restart: unless-stopped
 
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: ts_leaderboard
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
 
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d ts_leaderboard"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
       retries: 5
 
   backend:
-    image: ghcr.io/itzayush18/Time-Series/backend:latest
+    image: ghcr.io/itzayush19/time-series/backend:latest
     container_name: ts_leaderboard_backend
-
     restart: unless-stopped
 
     env_file:
@@ -36,17 +35,29 @@ services:
       db:
         condition: service_healthy
 
-  frontend:
-    image: ghcr.io/itzayush18/Time-Series/frontend:latest
-    container_name: ts_leaderboard_frontend
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
 
+  frontend:
+    image: ghcr.io/itzayush19/time-series/frontend:latest
+    container_name: ts_leaderboard_frontend
     restart: unless-stopped
 
     ports:
       - "127.0.0.1:3000:3000"
 
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
 
 volumes:
   postgres_data:
