@@ -21,7 +21,7 @@ services:
       retries: 5
 
   backend:
-    image: ghcr.io/itzayush19/time-series/backend:latest
+    image: ghcr.io/itzayush18/time-series/backend:latest
     container_name: ts_leaderboard_backend
     restart: unless-stopped
 
@@ -42,7 +42,7 @@ services:
       retries: 5
 
   frontend:
-    image: ghcr.io/itzayush19/time-series/frontend:latest
+    image: ghcr.io/itzayush18/time-series/frontend:latest
     container_name: ts_leaderboard_frontend
     restart: unless-stopped
 
