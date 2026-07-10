@@ -112,7 +112,6 @@ export interface ResearchPaper {
 export interface AdminUser {
   id: number;
   username: string;
-  email: string;
   role: string;
   is_active: boolean;
 }
@@ -256,13 +255,13 @@ export const adminApi = {
   // Users (superadmin only)
   listUsers: () =>
     fetchAPI<AdminUser[]>('/admin/users', { headers: getAuthHeader() }),
-  createUser: (body: { username: string; email: string; password: string; role: string }) =>
+  createUser: (body: { username: string; password: string; role: string }) =>
     fetchAPI<AdminUser>('/admin/users', {
       method: 'POST',
       body: JSON.stringify(body),
       headers: getAuthHeader(),
     }),
-  updateUser: (id: number, body: { email?: string; password?: string; role?: string; is_active?: boolean }) =>
+  updateUser: (id: number, body: { password?: string; role?: string; is_active?: boolean }) =>
     fetchAPI<AdminUser>(`/admin/users/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(body),

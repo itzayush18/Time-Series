@@ -53,14 +53,12 @@ async def seed_admin_users() -> None:
     from app.auth import hash_password
 
     superadmin_username = os.getenv("SUPERADMIN_USERNAME", "superadmin")
-    superadmin_email = os.getenv("SUPERADMIN_EMAIL", "superadmin@timeseries.local")
     superadmin_password = os.getenv("SUPERADMIN_PASSWORD", "ChangeMe123!")
 
     existing = await AdminUser.get_or_none(username=superadmin_username)
     if not existing:
         await AdminUser.create(
             username=superadmin_username,
-            email=superadmin_email,
             password_hash=hash_password(superadmin_password),
             role="superadmin",
         )

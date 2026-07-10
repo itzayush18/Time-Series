@@ -37,7 +37,6 @@ class TokenResponse(BaseModel):
 class AdminUserRead(BaseModel):
     id: int
     username: str
-    email: str
     role: str
     is_active: bool
 
@@ -46,12 +45,10 @@ class AdminUserRead(BaseModel):
 
 class AdminUserCreate(BaseModel):
     username: str
-    email: str
     password: str
     role: str = "admin"
 
 class AdminUserUpdate(BaseModel):
-    email: Optional[str] = None
     password: Optional[str] = None
     role: Optional[str] = None
     is_active: Optional[bool] = None
@@ -245,14 +242,10 @@ async def create_admin(body: AdminUserCreate, current_admin=Depends(get_current_
     existing = await AdminUser.get_or_none(username=body.username)
     if existing:
         raise HTTPException(status_code=409, detail=f"Username '{body.username}' is already taken")
-    email_exists = await AdminUser.get_or_none(email=body.email)
-    if email_exists:
-        raise HTTPException(status_code=409, detail=f"Email '{body.email}' is already registered")
     if body.role not in ("admin", "superadmin"):
         raise HTTPException(status_code=422, detail="role must be 'admin' or 'superadmin'")
     user = await AdminUser.create(
         username=body.username,
-        email=body.email,
         password_hash=hash_password(body.password),
         role=body.role,
         created_by=current_admin,
@@ -265,8 +258,6 @@ async def update_admin(user_id: int, body: AdminUserUpdate, _=Depends(get_curren
     user = await AdminUser.get_or_none(id=user_id)
     if not user:
         raise HTTPException(status_code=404, detail="Admin user not found")
-    if body.email is not None:
-        user.email = body.email
     if body.password is not None:
         user.password_hash = hash_password(body.password)
     if body.role is not None:

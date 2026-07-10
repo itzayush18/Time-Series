@@ -27,7 +27,6 @@ interface CreateModalProps {
 
 function CreateUserModal({ onClose, onCreated }: CreateModalProps) {
   const [username, setUsername] = useState('');
-  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [role, setRole] = useState<'admin' | 'superadmin'>('admin');
@@ -36,18 +35,18 @@ function CreateUserModal({ onClose, onCreated }: CreateModalProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!username.trim() || !email.trim() || !password.trim()) {
+    if (!username.trim() || !password.trim()) {
       setError('All fields are required.');
       return;
     }
     setLoading(true);
     setError('');
     try {
-      const user = await adminApi.createUser({ username, email, password, role });
+      const user = await adminApi.createUser({ username, password, role });
       onCreated(user);
       onClose();
     } catch (err: any) {
-      setError('Failed to create user. Username or email may already be taken.');
+      setError('Failed to create user. Username may already be taken.');
     } finally {
       setLoading(false);
     }
@@ -77,11 +76,7 @@ function CreateUserModal({ onClose, onCreated }: CreateModalProps) {
               <input type="text" value={username} onChange={e => setUsername(e.target.value)} placeholder="username"
                 className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-amber-500/60 focus:ring-1 focus:ring-amber-500/25 transition-all" />
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wider">Email</label>
-              <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="admin@example.com"
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-amber-500/60 focus:ring-1 focus:ring-amber-500/25 transition-all" />
-            </div>
+
             <div>
               <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wider">Password</label>
               <div className="relative">
@@ -206,7 +201,6 @@ export default function AdminUsersPage() {
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50">
                   <th className="text-left px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">User</th>
-                  <th className="text-left px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider hidden sm:table-cell">Email</th>
                   <th className="text-left px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">Role</th>
                   <th className="text-left px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider hidden md:table-cell">Status</th>
                   <th className="px-4 py-3" />
@@ -230,9 +224,7 @@ export default function AdminUsersPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3 hidden sm:table-cell">
-                        <span className="text-xs text-slate-500">{user.email}</span>
-                      </td>
+
                       <td className="px-4 py-3">
                         <RoleBadge role={user.role} />
                       </td>

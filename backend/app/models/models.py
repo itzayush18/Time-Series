@@ -114,7 +114,6 @@ class AdminUser(TortoiseModel):
     """Admin users who can edit site content. superadmin role can manage other admins."""
     id = fields.IntField(primary_key=True)
     username = fields.CharField(max_length=100, unique=True, db_index=True)
-    email = fields.CharField(max_length=255, unique=True, db_index=True)
     password_hash = fields.CharField(max_length=512)
     role = fields.CharField(max_length=50, default="admin")  # "admin" or "superadmin"
     is_active = fields.BooleanField(default=True)
