@@ -142,6 +142,14 @@ async function fetchAPI<T>(endpoint: string, options?: RequestInit): Promise<T> 
       },
     });
     if (!response.ok) {
+      if (response.status === 401 && !url.includes('/admin/login')) {
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('admin_token');
+          localStorage.removeItem('admin_username');
+          localStorage.removeItem('admin_role');
+          window.location.href = '/admin/login';
+        }
+      }
       throw new Error(`API Error: ${response.status} ${response.statusText}`);
     }
     return (await response.json()) as T;

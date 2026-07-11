@@ -54,6 +54,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [username, setUsername] = useState('');
   const [role, setRole] = useState('');
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [authorized, setAuthorized] = useState(false);
 
   // Dynamic pages list for layout hierarchy
   const [apiGuidePages, setApiGuidePages] = useState<PageContent[]>([]);
@@ -76,6 +77,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     if (!token) { router.replace('/admin/login'); return; }
     setUsername(localStorage.getItem('admin_username') || '');
     setRole(localStorage.getItem('admin_role') || '');
+    setAuthorized(true);
 
     // Load pages to build dynamic navigation edit list
     adminApi.listPages().then(pages => {
@@ -387,6 +389,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </div>
     </div>
   );
+
+  if (!authorized) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-[#0c1730]">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
+          <p className="text-sm font-medium text-slate-300">Checking credentials...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-screen bg-slate-50 overflow-hidden">
