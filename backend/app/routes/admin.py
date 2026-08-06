@@ -120,11 +120,37 @@ class SiteSettingRead(BaseModel):
 
 class TaskDescriptionUpdate(BaseModel):
     description: str
+    content: Optional[str] = None
 
 class TaskRead(BaseModel):
     id: int
     name: str
     description: Optional[str] = None
+    content: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+
+class DatasetWrite(BaseModel):
+    name: str
+    domain: str
+    description: Optional[str] = None
+    time_series_count: int = 1
+    frequency: str = "Hourly"
+    variables_count: int = 1
+    content: Optional[str] = None
+
+
+class DatasetReadAdmin(BaseModel):
+    id: int
+    name: str
+    domain: str
+    description: Optional[str] = None
+    time_series_count: int
+    frequency: str
+    variables_count: int
+    content: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -226,6 +252,8 @@ async def update_task(task_name: str, body: TaskDescriptionUpdate, _=Depends(get
     if not task:
         raise HTTPException(status_code=404, detail=f"Task '{task_name}' not found")
     task.description = body.description
+    if body.content is not None:
+        task.content = body.content
     await task.save()
     return task
 
@@ -319,3 +347,61 @@ async def delete_paper(paper_id: int, _=Depends(get_current_admin)):
     if not paper:
         raise HTTPException(status_code=404, detail="Research paper not found")
     await paper.delete()
+
+
+# ─── Dataset Management ────────────────────────────────────────────────────────
+
+@admin_router.get("/datasets", response_model=List[DatasetReadAdmin])
+async def list_datasets_admin(_=Depends(get_current_admin)):
+    from app.models.models import Dataset
+    return await Dataset.all().order_by("name")
+
+
+@admin_router.post("/datasets", response_model=DatasetReadAdmin, status_code=201)
+async def create_dataset(body: DatasetWrite, _=Depends(get_current_admin)):
+    from app.models.models import Dataset
+    existing = await Dataset.get_or_none(name=body.name.strip())
+    if existing:
+        raise HTTPException(status_code=409, detail=f"Dataset '{body.name}' already exists")
+    dataset = await Dataset.create(
+        name=body.name.strip(),
+        domain=body.domain.strip(),
+        description=body.description,
+        time_series_count=body.time_series_count,
+        frequency=body.frequency,
+        variables_count=body.variables_count,
+        content=body.content,
+    )
+    return dataset
+
+
+@admin_router.put("/datasets/{dataset_id}", response_model=DatasetReadAdmin)
+async def update_dataset(dataset_id: int, body: DatasetWrite, _=Depends(get_current_admin)):
+    from app.models.models import Dataset
+    dataset = await Dataset.get_or_none(id=dataset_id)
+    if not dataset:
+        raise HTTPException(status_code=404, detail="Dataset not found")
+    # Check name uniqueness if changing name
+    if body.name.strip() != dataset.name:
+        conflict = await Dataset.get_or_none(name=body.name.strip())
+        if conflict:
+            raise HTTPException(status_code=409, detail=f"Dataset '{body.name}' already exists")
+    dataset.name = body.name.strip()
+    dataset.domain = body.domain.strip()
+    dataset.description = body.description
+    dataset.time_series_count = body.time_series_count
+    dataset.frequency = body.frequency
+    dataset.variables_count = body.variables_count
+    if body.content is not None:
+        dataset.content = body.content
+    await dataset.save()
+    return dataset
+
+
+@admin_router.delete("/datasets/{dataset_id}", status_code=204)
+async def delete_dataset(dataset_id: int, _=Depends(get_current_superadmin)):
+    from app.models.models import Dataset
+    dataset = await Dataset.get_or_none(id=dataset_id)
+    if not dataset:
+        raise HTTPException(status_code=404, detail="Dataset not found")
+    await dataset.delete()

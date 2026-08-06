@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
@@ -79,6 +79,16 @@ export default function TiptapEditor({ content, onChange, placeholder = 'Start w
     },
     immediatelyRender: false,
   });
+
+  // useEditor reads `content` once, at init. Without this the editor keeps its
+  // old document when the parent replaces content — e.g. the account page
+  // clearing the form after a successful submission. Typing is unaffected:
+  // onUpdate feeds back the same HTML, so the guard short-circuits.
+  useEffect(() => {
+    if (editor && content !== editor.getHTML()) {
+      editor.commands.setContent(content, { emitUpdate: false });
+    }
+  }, [content, editor]);
 
   const setLink = useCallback(() => {
     if (!editor) return;
@@ -198,7 +208,7 @@ export default function TiptapEditor({ content, onChange, placeholder = 'Start w
       {/* Word count footer */}
       <div className="flex justify-end px-4 py-1.5 border-t border-slate-200 bg-slate-50">
         <span className="text-[10px] text-slate-400 font-mono">
-          {editor.storage.characterCount?.characters?.() ?? editor.getText().length} chars
+          {editor.getText().length} chars
         </span>
       </div>
     </div>

@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Compass, ChevronRight, Info, Database, Loader2, AlertCircle } from 'lucide-react';
 import { useParams } from 'next/navigation';
-import { contentApi, PageContent } from '@/services/api';
+import { api, DatasetRead } from '@/services/api';
 
 // ─── Benchmark tables (static) ────────────────────────────────────────────────
 
@@ -55,7 +55,6 @@ function formatTaskName(str: string): string {
 
 function formatDatasetName(str: string): string {
   if (!str) return '';
-  const upper = str.toUpperCase();
   const classificationMapping: Record<string, string> = {
     'ethanol-concentration': 'EthanolConcentration',
     'face-detection': 'FaceDetection',
@@ -69,13 +68,14 @@ function formatDatasetName(str: string): string {
     'uwavegesturelibrary': 'UWaveGestureLibrary',
     'smd': 'SMD', 'msl': 'MSL', 'smap': 'SMAP', 'swat': 'SWaT', 'psm': 'PSM',
     'pemso3': 'PEMS03', 'pemso4': 'PEMS04', 'pemso7': 'PEMS07', 'pemso8': 'PEMS08',
+    'electricity': 'ECL',
   };
   const lower = str.toLowerCase();
   if (classificationMapping[lower]) return classificationMapping[lower];
+  const upper = str.toUpperCase();
   if (upper === 'ETTM1' || upper === 'ETTM2') return upper.slice(0, 3) + upper.slice(3).toLowerCase();
   if (upper === 'ETTH1' || upper === 'ETTH2') return upper.slice(0, 3) + upper.slice(3).toLowerCase();
   if (lower.startsWith('m4-')) return 'M4-' + lower.slice(3).charAt(0).toUpperCase() + lower.slice(4);
-  if (lower === 'electricity') return 'Electricity';
   if (lower === 'traffic') return 'Traffic';
   if (lower === 'weather') return 'Weather';
   if (lower === 'exchange') return 'Exchange';
@@ -88,6 +88,7 @@ function isRowCurrent(itemDatasetName: string, dataset: string): boolean {
   let normDataset = dataset.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/o/g, '0');
   if (normItem.includes(normDataset)) return true;
   if (normDataset === 'electricity' && normItem.includes('ecl')) return true;
+  if (normDataset === 'ecl' && normItem.includes('electricity')) return true;
   return false;
 }
 
@@ -109,31 +110,34 @@ export default function DatasetDetailPage() {
 
   const cleanTask = formatTaskName(task);
   const cleanDataset = formatDatasetName(dataset);
-  const slug = `guide/datasets/${task}/${dataset}`;
+  // Resolve dataset name for API lookup (e.g. 'electricity' slug -> 'ECL' in DB)
+  const datasetApiName = cleanDataset;
 
-  const [page, setPage] = useState<PageContent | null>(null);
+  const [datasetRecord, setDatasetRecord] = useState<DatasetRead | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
   useEffect(() => {
     if (!task || !dataset) { setLoading(false); return; }
-    contentApi.getPage(slug)
-      .then(setPage)
+    setLoading(true);
+    setError(false);
+    api.getDatasetByName(datasetApiName)
+      .then(setDatasetRecord)
       .catch(() => setError(true))
       .finally(() => setLoading(false));
-  }, [slug, task, dataset]);
+  }, [datasetApiName, task, dataset]);
 
-  const taskFilter = getBenchmarkTaskFilter(task);
-  const filteredBenchmarks = taskFilter ? datasetBenchmarks.filter(b => b.task === taskFilter) : [];
-
-  // After content renders, fire the custom event so the sidebar re-indexes headings
+  // Fire content-ready event for sidebar heading re-index
   useEffect(() => {
-    if (!page) return;
+    if (!datasetRecord?.content) return;
     const t = setTimeout(() => {
       window.dispatchEvent(new CustomEvent('guide:content-ready'));
     }, 80);
     return () => clearTimeout(t);
-  }, [page]);
+  }, [datasetRecord]);
+
+  const taskFilter = getBenchmarkTaskFilter(task);
+  const filteredBenchmarks = taskFilter ? datasetBenchmarks.filter(b => b.task === taskFilter) : [];
 
   return (
     <div className="space-y-6">
@@ -156,7 +160,9 @@ export default function DatasetDetailPage() {
               <Database className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-3xl font-black text-slate-900 leading-none my-0 tracking-tight">{page?.title || cleanDataset}</h1>
+              <h1 className="text-3xl font-black text-slate-900 leading-none my-0 tracking-tight">
+                {datasetRecord?.name || cleanDataset}
+              </h1>
               <span className="text-xs font-bold text-amber-500 tracking-wider uppercase block mt-1">{cleanTask} Task Dataset</span>
             </div>
           </div>
@@ -220,7 +226,14 @@ export default function DatasetDetailPage() {
                 <Loader2 className="h-5 w-5 animate-spin text-amber-500" />
                 <span className="text-sm">Loading dataset guide...</span>
               </div>
-            ) : error || !page ? (
+            ) : error ? (
+              <div className="flex items-center gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+                <AlertCircle className="h-4 w-4 text-amber-500 shrink-0" />
+                <p className="text-sm text-amber-700">
+                  Dataset <strong>{cleanDataset}</strong> could not be found. Check that the backend is running.
+                </p>
+              </div>
+            ) : !datasetRecord?.content ? (
               <div className="flex items-center gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
                 <AlertCircle className="h-4 w-4 text-amber-500 shrink-0" />
                 <p className="text-sm text-amber-700">
@@ -230,10 +243,11 @@ export default function DatasetDetailPage() {
               </div>
             ) : (
               <div
-                dangerouslySetInnerHTML={{ __html: page.content.replace(/^<h1>.*?<\/h1>\s*<hr\s*\/?>\s*/i, '') }}
+                dangerouslySetInnerHTML={{ __html: datasetRecord.content.replace(/^<h1>.*?<\/h1>\s*<hr\s*\/?>\s*/i, '') }}
               />
             )}
           </div>
+
         </div>
       </article>
     </div>

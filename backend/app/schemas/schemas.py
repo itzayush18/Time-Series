@@ -35,6 +35,7 @@ class DatasetBase(BaseModel):
     time_series_count: int = Field(..., ge=0)
     frequency: str = "Hourly"
     variables_count: int = Field(1, ge=0)
+    content: Optional[str] = None  # Rich HTML guide content
 
     @field_validator("name", "domain")
     @classmethod
@@ -52,25 +53,15 @@ class DatasetRead(DatasetBase):
     model_config = ConfigDict(from_attributes=True)
 
 # ----------------- Task Schemas -----------------
-TASK_CHOICES = {
-    "long_term_forecasting",
-    "short_term_forecasting",
-    "imputation",
-    "anomaly_detection",
-    "classification",
-}
-
 class TaskBase(BaseModel):
     name: str
     description: Optional[str] = None
+    content: Optional[str] = None  # Rich HTML guide content
 
     @field_validator("name")
     @classmethod
     def validate_name(cls, v: str) -> str:
-        name_clean = v.strip()
-        if name_clean not in TASK_CHOICES:
-            raise ValueError(f"Task name must be one of: {', '.join(sorted(TASK_CHOICES))}")
-        return name_clean
+        return v.strip()
 
 class TaskCreate(TaskBase):
     pass

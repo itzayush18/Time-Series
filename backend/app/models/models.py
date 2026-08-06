@@ -25,6 +25,7 @@ class Dataset(TortoiseModel):
     time_series_count = fields.IntField()
     frequency = fields.CharField(max_length=50, default="Hourly")
     variables_count = fields.IntField(default=1)
+    content = fields.TextField(null=True)  # Rich HTML guide content for this dataset
 
     class Meta:
         table = "datasets"
@@ -36,6 +37,7 @@ class Task(TortoiseModel):
     id = fields.IntField(primary_key=True)
     name = fields.CharField(max_length=100, unique=True, db_index=True)
     description = fields.TextField(null=True)
+    content = fields.TextField(null=True)  # Rich HTML guide content for this task
 
     class Meta:
         table = "tasks"

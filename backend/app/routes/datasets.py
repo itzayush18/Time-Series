@@ -27,6 +27,15 @@ async def list_datasets(service: DatasetService = Depends(get_dataset_service)):
     """List all registered datasets."""
     return await service.list_datasets()
 
+@router.get("/{name}", response_model=DatasetRead)
+async def get_dataset_by_name(name: str):
+    """Fetch a single dataset by name (includes content field)."""
+    from app.models.models import Dataset
+    dataset = await Dataset.get_or_none(name=name)
+    if not dataset:
+        raise HTTPException(status_code=404, detail=f"Dataset '{name}' not found")
+    return DatasetRead.model_validate(dataset)
+
 @router.get("/{name}/details", response_model=DatasetDetailRead)
 async def get_dataset_details(
     name: str,
@@ -40,3 +49,4 @@ async def get_dataset_details(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(e)
         )
+

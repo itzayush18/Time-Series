@@ -18,7 +18,8 @@ import {
   ExternalLink,
   Compass,
   Database,
-  BookOpen
+  BookOpen,
+  UploadCloud
 } from 'lucide-react';
 import { adminApi, PageContent } from '@/services/api';
 
@@ -74,7 +75,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const token = localStorage.getItem('admin_token');
-    if (!token) { router.replace('/admin/login'); return; }
+    if (!token) { router.replace('/login?mode=admin'); return; }
     setUsername(localStorage.getItem('admin_username') || '');
     setRole(localStorage.getItem('admin_role') || '');
     setAuthorized(true);
@@ -114,11 +115,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }, [pathname]);
 
   const handleLogout = () => {
-    localStorage.removeItem('admin_token');
-    localStorage.removeItem('admin_username');
-    localStorage.removeItem('admin_role');
-    router.replace('/admin/login');
+    localStorage.clear();
+    router.replace('/login?mode=admin');
   };
+
 
   const getPageTitle = () => {
     const seg = pathname.split('/admin/')[1]?.split('/')[0] || '';
@@ -172,7 +172,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           T
         </div>
         <div>
-          <h1 className="font-extrabold text-sm leading-none tracking-tight !text-white">Time Series</h1>
+          <h1 className="font-extrabold text-sm leading-none tracking-tight text-white">Time Series</h1>
           <span className="text-[10px] font-bold text-amber-400 tracking-wider uppercase block mt-0.5">Admin Panel</span>
         </div>
       </div>
@@ -205,6 +205,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         >
           <FileText className={`h-4 w-4 shrink-0 ${pathname.startsWith('/admin/landing') ? 'text-amber-400' : 'text-slate-500 group-hover:text-slate-300'}`} />
           <span className="flex-1">Landing Page</span>
+        </Link>
+
+        {/* Dataset Requests */}
+        <Link
+          href="/admin/requests"
+          className={`group flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150 ${
+            pathname.startsWith('/admin/requests')
+              ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+              : 'text-slate-300 hover:bg-slate-800/40 hover:text-white'
+          }`}
+        >
+          <UploadCloud className={`h-4 w-4 shrink-0 ${pathname.startsWith('/admin/requests') ? 'text-amber-400' : 'text-slate-500 group-hover:text-slate-300'}`} />
+          <span className="flex-1">Dataset Requests</span>
         </Link>
 
         {/* Collapsible: Time Series Guide */}

@@ -74,8 +74,11 @@ body {
 }
 
 /* Global Heading Enhancements */
+/* No `color` here on purpose: this rule is unlayered, so it outranks every
+   Tailwind utility (which v4 emits inside a cascade layer) regardless of
+   specificity. Pinning black here turned `text-white` into a no-op for any
+   heading on a dark surface. Headings inherit body color on light pages. */
 h1, h2, h3, h4, h5, h6 {
-  color: #000000;
   letter-spacing: -0.02em;
 }
 

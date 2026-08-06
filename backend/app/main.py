@@ -9,8 +9,10 @@ from app.routes import (
     tasks_router,
     results_router,
     leaderboard_router,
+    stats_router,
     admin_router,
     content_router,
+    auth_router,
 )
 
 
@@ -46,5 +48,8 @@ app.include_router(datasets_router)
 app.include_router(tasks_router)
 app.include_router(results_router)
 app.include_router(leaderboard_router)
+app.include_router(stats_router)
 app.include_router(admin_router)
 app.include_router(content_router)
+app.include_router(auth_router)
+

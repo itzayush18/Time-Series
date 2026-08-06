@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { api, contentApi, TaskSummary, OverallLeaderboardEntry } from '@/services/api';
+import { api, contentApi, TaskSummary } from '@/services/api';
 
 import {
   TrendingUp,
@@ -41,7 +41,6 @@ const TASK_DESCRIPTIONS: Record<string, string> = {
 
 export default function Dashboard() {
   const [tasks, setTasks] = useState<TaskSummary[]>([]);
-  const [leaderboard, setLeaderboard] = useState<OverallLeaderboardEntry[]>([]);
   const [stats, setStats] = useState({ modelsCount: 0, datasetsCount: 0, resultsCount: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -71,21 +70,17 @@ export default function Dashboard() {
         setLoading(true);
         setError(null);
 
-        const [tasksSummary, overallLdb, models, datasets, results, settingsList] = await Promise.all([
+        const [tasksSummary, dashStats, settingsList] = await Promise.all([
           api.getTasksSummary(),
-          api.getOverallLeaderboard(),
-          api.getModels(),
-          api.getDatasets(),
-          api.getResults(),
+          api.getStats(),
           contentApi.getSettings().catch(() => [])
         ]);
 
         setTasks(tasksSummary);
-        setLeaderboard(overallLdb);
         setStats({
-          modelsCount: models.length,
-          datasetsCount: datasets.length,
-          resultsCount: results.length
+          modelsCount: dashStats.models_count,
+          datasetsCount: dashStats.datasets_count,
+          resultsCount: dashStats.results_count
         });
 
         if (settingsList && settingsList.length > 0) {

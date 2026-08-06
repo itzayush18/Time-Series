@@ -47,8 +47,8 @@ def decode_token(token: str) -> dict:
 
 # ─── FastAPI Dependencies ─────────────────────────────────────────────────────
 
-async def get_current_admin(credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme)):
-    """Dependency that validates JWT and returns admin user data."""
+async def get_current_user(credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme)):
+    """Dependency that validates JWT and returns any active user (user, admin, superadmin)."""
     if not credentials:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -63,7 +63,18 @@ async def get_current_admin(credentials: Optional[HTTPAuthorizationCredentials] 
     from app.models.models import AdminUser
     user = await AdminUser.get_or_none(username=username, is_active=True)
     if not user:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Admin user not found or inactive")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found or inactive")
+    return user
+
+
+async def get_current_admin(credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme)):
+    """Dependency that validates JWT and returns admin or superadmin user data."""
+    user = await get_current_user(credentials)
+    if user.role not in ["admin", "superadmin"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin privileges required for this action",
+        )
     return user
 
 
@@ -75,3 +86,4 @@ async def get_current_superadmin(current_admin=Depends(get_current_admin)):
             detail="Superadmin privileges required for this action",
         )
     return current_admin
+

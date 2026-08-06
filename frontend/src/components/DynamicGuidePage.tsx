@@ -2,42 +2,60 @@
 
 import React, { useEffect, useState } from 'react';
 import { Compass, ChevronRight, AlertCircle, Loader2, BookOpen } from 'lucide-react';
-import { contentApi, PageContent } from '@/services/api';
+import { contentApi, api, PageContent, TaskRead } from '@/services/api';
 
 interface DynamicGuidePageProps {
   slug: string;
   breadcrumbLabel: string;
   fallbackContent?: React.ReactNode;
+  /** When set, content is fetched from /tasks/{taskName} instead of page_content */
+  taskName?: string;
 }
 
 // Custom event fired after guide content is rendered into the DOM so
 // ThemeLayout can re-index headings for the scroll-sync sidebar.
 export const GUIDE_CONTENT_READY = 'guide:content-ready';
 
-export default function DynamicGuidePage({ slug, breadcrumbLabel, fallbackContent }: DynamicGuidePageProps) {
-  const [page, setPage] = useState<PageContent | null>(null);
+export default function DynamicGuidePage({ slug, breadcrumbLabel, fallbackContent, taskName }: DynamicGuidePageProps) {
+  const [content, setContent] = useState<string | null>(null);
+  const [title, setTitle] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    setPage(null);
+    setContent(null);
     setLoading(true);
     setError(false);
-    contentApi.getPage(slug)
-      .then(setPage)
-      .catch(() => setError(true))
-      .finally(() => setLoading(false));
-  }, [slug]);
+
+    if (taskName) {
+      // Fetch from tasks API — content lives in Task.content
+      api.getTaskByName(taskName)
+        .then((task: TaskRead) => {
+          setTitle(task.name.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()));
+          setContent(task.content ?? null);
+        })
+        .catch(() => setError(true))
+        .finally(() => setLoading(false));
+    } else {
+      // Legacy: fetch from page_content (for standalone guide pages like introduction)
+      contentApi.getPage(slug)
+        .then((page: PageContent) => {
+          setTitle(page.title);
+          setContent(page.content);
+        })
+        .catch(() => setError(true))
+        .finally(() => setLoading(false));
+    }
+  }, [slug, taskName]);
 
   // After content renders, fire the custom event so the sidebar re-indexes headings
   useEffect(() => {
-    if (!page) return;
-    // Small delay to ensure dangerouslySetInnerHTML has committed to DOM
+    if (!content) return;
     const t = setTimeout(() => {
       window.dispatchEvent(new CustomEvent(GUIDE_CONTENT_READY));
     }, 80);
     return () => clearTimeout(t);
-  }, [page]);
+  }, [content]);
 
   const breadcrumb = (
     <div className="flex items-center gap-1.5 text-xs text-slate-500 font-semibold uppercase tracking-wider">
@@ -71,7 +89,7 @@ export default function DynamicGuidePage({ slug, breadcrumbLabel, fallbackConten
     );
   }
 
-  if (error || !page) {
+  if (error || !content) {
     if (fallbackContent) return <>{fallbackContent}</>;
     return (
       <div className="space-y-6">
@@ -89,7 +107,7 @@ export default function DynamicGuidePage({ slug, breadcrumbLabel, fallbackConten
   }
 
   // Strip leading <h1>...</h1> and <hr/> from HTML if they exist to prevent duplication
-  const cleanHtml = page.content.replace(/^<h1>.*?<\/h1>\s*<hr\s*\/?>\s*/i, '');
+  const cleanHtml = content.replace(/^<h1>.*?<\/h1>\s*<hr\s*\/?>\s*/i, '');
 
   return (
     <div className="space-y-6">
@@ -101,7 +119,7 @@ export default function DynamicGuidePage({ slug, breadcrumbLabel, fallbackConten
             <BookOpen className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-3xl font-black text-slate-900 leading-none my-0 tracking-tight">{page.title}</h1>
+            <h1 className="text-3xl font-black text-slate-900 leading-none my-0 tracking-tight">{title || breadcrumbLabel}</h1>
             <span className="text-xs font-bold text-amber-500 tracking-wider uppercase block mt-1">Core Guide Page</span>
           </div>
         </div>

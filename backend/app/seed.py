@@ -55,6 +55,7 @@ async def seed_admin_users() -> None:
     superadmin_username = os.getenv("SUPERADMIN_USERNAME", "superadmin")
     superadmin_password = os.getenv("SUPERADMIN_PASSWORD", "ChangeMe123!")
 
+    # Seed superadmin
     existing = await AdminUser.get_or_none(username=superadmin_username)
     if not existing:
         await AdminUser.create(
@@ -65,6 +66,21 @@ async def seed_admin_users() -> None:
         print(f"[SEED] Superadmin '{superadmin_username}' created.")
     else:
         print(f"[SEED] Superadmin '{superadmin_username}' already exists — skipping.")
+
+    # Seed default user
+    default_user_username = "user"
+    default_user_password = "UserPassword123!"
+    existing_user = await AdminUser.get_or_none(username=default_user_username)
+    if not existing_user:
+        await AdminUser.create(
+            username=default_user_username,
+            password_hash=hash_password(default_user_password),
+            role="user",
+        )
+        print(f"[SEED] Default standard user '{default_user_username}' created.")
+    else:
+        print(f"[SEED] Default standard user '{default_user_username}' already exists — skipping.")
+
 
 
 async def seed_site_settings() -> None:
