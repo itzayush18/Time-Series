@@ -60,8 +60,8 @@ async def get_current_user(credentials: Optional[HTTPAuthorizationCredentials] =
     if not username:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token payload")
 
-    from app.models.models import AdminUser
-    user = await AdminUser.get_or_none(username=username, is_active=True)
+    from app.models.models import User
+    user = await User.get_or_none(username=username, is_active=True)
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found or inactive")
     return user

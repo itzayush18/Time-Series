@@ -7,7 +7,7 @@ os.environ["DATABASE_URL"] = "postgres://postgres:postgres@localhost:5432/ts_lea
 
 from app.database import init_db, close_db
 from app.models import Model, Dataset, Result, Task, Metric
-from app.main import seed_tasks_and_metrics
+from app.seed import seed_tasks_and_metrics
 
 @pytest.fixture(autouse=True)
 async def clean_database():

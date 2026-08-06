@@ -13,7 +13,7 @@ TORTOISE_ORM = {
     },
     "apps": {
         "models": {
-            "models": ["app.models", "aerich.models"],
+            "models": ["app.models.models", "aerich.models"],
             "default_connection": "default",
         }
     },

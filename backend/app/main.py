@@ -13,6 +13,7 @@ from app.routes import (
     admin_router,
     content_router,
     auth_router,
+    dataset_submissions_router,
 )
 
 
@@ -52,4 +53,5 @@ app.include_router(stats_router)
 app.include_router(admin_router)
 app.include_router(content_router)
 app.include_router(auth_router)
+app.include_router(dataset_submissions_router)
 

@@ -9,7 +9,7 @@ from app.auth import (
     get_current_user,
     ACCESS_TOKEN_EXPIRE_MINUTES,
 )
-from app.models.models import AdminUser
+from app.models.models import User
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -51,17 +51,17 @@ async def register(payload: RegisterRequest):
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Password must be at least 6 characters long",
         )
-    
-    existing = await AdminUser.get_or_none(username=username_clean)
+
+    existing = await User.get_or_none(username=username_clean)
     if not existing:
-        existing = await AdminUser.get_or_none(username__iexact=username_clean)
+        existing = await User.get_or_none(username__iexact=username_clean)
     if existing:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Username is already taken",
         )
-    
-    user = await AdminUser.create(
+
+    user = await User.create(
         username=username_clean,
         password_hash=hash_password(payload.password),
         role="user",
@@ -79,9 +79,9 @@ async def register(payload: RegisterRequest):
 @router.post("/login", response_model=TokenResponse)
 async def login(payload: LoginRequest):
     username_clean = payload.username.strip().lower()
-    user = await AdminUser.get_or_none(username=username_clean, is_active=True)
+    user = await User.get_or_none(username=username_clean, is_active=True)
     if not user:
-        user = await AdminUser.get_or_none(username__iexact=username_clean, is_active=True)
+        user = await User.get_or_none(username__iexact=username_clean, is_active=True)
         
     if not user or not verify_password(payload.password, user.password_hash):
         raise HTTPException(
@@ -103,7 +103,7 @@ async def login(payload: LoginRequest):
     return TokenResponse(access_token=token, role=user.role, username=user.username)
 
 @router.get("/me", response_model=UserProfileRead)
-async def get_me(current_user: AdminUser = Depends(get_current_user)):
+async def get_me(current_user: User = Depends(get_current_user)):
     return UserProfileRead(
         id=current_user.id,
         username=current_user.username,

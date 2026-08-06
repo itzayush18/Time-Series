@@ -31,7 +31,7 @@ async def list_datasets(service: DatasetService = Depends(get_dataset_service)):
 async def get_dataset_by_name(name: str):
     """Fetch a single dataset by name (includes content field)."""
     from app.models.models import Dataset
-    dataset = await Dataset.get_or_none(name=name)
+    dataset = await Dataset.get_or_none(name=name, is_published=True, approval_status="approved")
     if not dataset:
         raise HTTPException(status_code=404, detail=f"Dataset '{name}' not found")
     return DatasetRead.model_validate(dataset)

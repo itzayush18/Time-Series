@@ -1,3 +1,4 @@
+import uuid
 from tortoise import fields
 from tortoise.models import Model as TortoiseModel
 
@@ -17,21 +18,74 @@ class Model(TortoiseModel):
     def __str__(self) -> str:
         return self.name
 
+class StoredFile(TortoiseModel):
+    uuid = fields.UUIDField(pk=True, default=uuid.uuid4)
+    original_filename = fields.CharField(max_length=255)
+    storage_path = fields.CharField(max_length=512)
+    mime_type = fields.CharField(max_length=100)
+    file_size_bytes = fields.BigIntField()
+    checksum_sha256 = fields.CharField(max_length=64, db_index=True)
+    status = fields.CharField(max_length=50, default="temp")  # "temp", "published", "cleanup_pending", "deleted"
+    created_at = fields.DatetimeField(auto_now_add=True)
+
+    class Meta:
+        table = "stored_files"
+
+    def __str__(self) -> str:
+        return f"StoredFile({self.original_filename}, {self.checksum_sha256[:8]})"
+
 class Dataset(TortoiseModel):
     id = fields.IntField(primary_key=True)
-    name = fields.CharField(max_length=255, unique=True, db_index=True)
+    uuid = fields.UUIDField(default=uuid.uuid4, unique=True, db_index=True)
+    name = fields.CharField(max_length=255, db_index=True)
     domain = fields.CharField(max_length=255)
     description = fields.TextField(null=True)
-    time_series_count = fields.IntField()
+    time_series_count = fields.IntField(default=0)
     frequency = fields.CharField(max_length=50, default="Hourly")
     variables_count = fields.IntField(default=1)
     content = fields.TextField(null=True)  # Rich HTML guide content for this dataset
+
+    # Extended Research Metadata
+    license = fields.CharField(max_length=100, null=True)
+    citation = fields.TextField(null=True)
+    doi = fields.CharField(max_length=255, null=True, db_index=True)
+    homepage = fields.CharField(max_length=512, null=True)
+    paper_url = fields.CharField(max_length=512, null=True)
+    authors = fields.JSONField(null=True)
+    publication_year = fields.IntField(null=True)
+    tags = fields.JSONField(null=True)
+    supported_tasks = fields.JSONField(null=True)
+
+    # File & Approval Lifecycle
+    file = fields.ForeignKeyField("models.StoredFile", related_name="datasets", null=True, on_delete=fields.SET_NULL)
+    approval_status = fields.CharField(max_length=50, default="approved")  # "pending", "approved", "rejected"
+    is_published = fields.BooleanField(default=True)  # False for user submissions until approved
+    submitted_by = fields.ForeignKeyField("models.User", related_name="submitted_datasets", null=True, on_delete=fields.SET_NULL)
+    reviewed_by = fields.ForeignKeyField("models.User", related_name="reviewed_datasets", null=True, on_delete=fields.SET_NULL)
+    reviewed_at = fields.DatetimeField(null=True)
+    admin_notes = fields.TextField(null=True)
+    created_at = fields.DatetimeField(auto_now_add=True)
+    updated_at = fields.DatetimeField(auto_now=True)
 
     class Meta:
         table = "datasets"
 
     def __str__(self) -> str:
         return self.name
+
+class DatasetAuditLog(TortoiseModel):
+    uuid = fields.UUIDField(pk=True, default=uuid.uuid4)
+    dataset = fields.ForeignKeyField("models.Dataset", related_name="audit_logs", on_delete=fields.CASCADE)
+    action = fields.CharField(max_length=50)  # "submitted", "approved", "rejected", "updated", "unpublished"
+    performed_by = fields.ForeignKeyField("models.User", related_name="dataset_actions", on_delete=fields.SET_NULL, null=True)
+    notes = fields.TextField(null=True)
+    created_at = fields.DatetimeField(auto_now_add=True)
+
+    class Meta:
+        table = "dataset_audit_logs"
+
+    def __str__(self) -> str:
+        return f"DatasetAuditLog({self.action}, {self.created_at})"
 
 class Task(TortoiseModel):
     id = fields.IntField(primary_key=True)
@@ -110,24 +164,24 @@ class SiteSetting(TortoiseModel):
         return f"SiteSetting({self.key})"
 
 
-# ─── Admin Users ──────────────────────────────────────────────────────────────
+# ─── Users ────────────────────────────────────────────────────────────────────
 
-class AdminUser(TortoiseModel):
-    """Admin users who can edit site content. superadmin role can manage other admins."""
+class User(TortoiseModel):
+    """All users including regular users, admins, and superadmins."""
     id = fields.IntField(primary_key=True)
     username = fields.CharField(max_length=100, unique=True, db_index=True)
     password_hash = fields.CharField(max_length=512)
-    role = fields.CharField(max_length=50, default="admin")  # "admin" or "superadmin"
+    role = fields.CharField(max_length=50, default="user")  # "user", "admin", or "superadmin"
     is_active = fields.BooleanField(default=True)
     created_at = fields.DatetimeField(auto_now_add=True)
     updated_at = fields.DatetimeField(auto_now=True)
-    created_by = fields.ForeignKeyField("models.AdminUser", related_name="created_admins", null=True, on_delete=fields.SET_NULL)
+    created_by = fields.ForeignKeyField("models.User", related_name="created_users", null=True, on_delete=fields.SET_NULL)
 
     class Meta:
-        table = "admin_users"
+        table = "users"
 
     def __str__(self) -> str:
-        return f"AdminUser({self.username}, {self.role})"
+        return f"User({self.username}, {self.role})"
 
 
 class ResearchPaper(TortoiseModel):

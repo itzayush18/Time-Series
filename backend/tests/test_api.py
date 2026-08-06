@@ -219,7 +219,7 @@ async def test_invalid_lookups():
 
 def test_timesnet_first_in_seed_dict():
     import ast
-    with open("app/main.py", "r", encoding="utf-8") as f:
+    with open("app/seed.py", "r", encoding="utf-8") as f:
         source = f.read()
     tree = ast.parse(source)
     
@@ -230,7 +230,7 @@ def test_timesnet_first_in_seed_dict():
             func_node = node
             break
             
-    assert func_node is not None, "seed_mock_data function not found in app/main.py"
+    assert func_node is not None, "seed_mock_data function not found in app/seed.py"
     
     # Find the models_to_seed dictionary definition
     dict_node = None

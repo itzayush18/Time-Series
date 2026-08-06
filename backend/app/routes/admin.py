@@ -17,7 +17,7 @@ from app.auth import (
     get_current_superadmin,
     ACCESS_TOKEN_EXPIRE_MINUTES,
 )
-from app.models.models import AdminUser, PageContent, SiteSetting, Task
+from app.models.models import User, PageContent, SiteSetting, Task
 
 admin_router = APIRouter(prefix="/admin", tags=["Admin"])
 
@@ -34,7 +34,7 @@ class TokenResponse(BaseModel):
     role: str
     username: str
 
-class AdminUserRead(BaseModel):
+class UserRead(BaseModel):
     id: int
     username: str
     role: str
@@ -43,12 +43,12 @@ class AdminUserRead(BaseModel):
     class Config:
         from_attributes = True
 
-class AdminUserCreate(BaseModel):
+class UserCreate(BaseModel):
     username: str
     password: str
     role: str = "admin"
 
-class AdminUserUpdate(BaseModel):
+class UserUpdate(BaseModel):
     password: Optional[str] = None
     role: Optional[str] = None
     is_active: Optional[bool] = None
@@ -160,7 +160,7 @@ class DatasetReadAdmin(BaseModel):
 
 @admin_router.post("/login", response_model=TokenResponse)
 async def login(payload: LoginRequest):
-    user = await AdminUser.get_or_none(username=payload.username, is_active=True)
+    user = await User.get_or_none(username=payload.username, is_active=True)
     if not user or not verify_password(payload.password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -173,7 +173,7 @@ async def login(payload: LoginRequest):
     return TokenResponse(access_token=token, role=user.role, username=user.username)
 
 
-@admin_router.get("/me", response_model=AdminUserRead)
+@admin_router.get("/me", response_model=UserRead)
 async def get_me(current_admin=Depends(get_current_admin)):
     return current_admin
 
@@ -260,19 +260,19 @@ async def update_task(task_name: str, body: TaskDescriptionUpdate, _=Depends(get
 
 # ─── Admin User Management (Superadmin Only) ──────────────────────────────────
 
-@admin_router.get("/users", response_model=List[AdminUserRead])
+@admin_router.get("/users", response_model=List[UserRead])
 async def list_admins(_=Depends(get_current_superadmin)):
-    return await AdminUser.all()
+    return await User.all()
 
 
-@admin_router.post("/users", response_model=AdminUserRead, status_code=201)
-async def create_admin(body: AdminUserCreate, current_admin=Depends(get_current_superadmin)):
-    existing = await AdminUser.get_or_none(username=body.username)
+@admin_router.post("/users", response_model=UserRead, status_code=201)
+async def create_admin(body: UserCreate, current_admin=Depends(get_current_superadmin)):
+    existing = await User.get_or_none(username=body.username)
     if existing:
         raise HTTPException(status_code=409, detail=f"Username '{body.username}' is already taken")
-    if body.role not in ("admin", "superadmin"):
-        raise HTTPException(status_code=422, detail="role must be 'admin' or 'superadmin'")
-    user = await AdminUser.create(
+    if body.role not in ("user", "admin", "superadmin"):
+        raise HTTPException(status_code=422, detail="role must be 'user', 'admin', or 'superadmin'")
+    user = await User.create(
         username=body.username,
         password_hash=hash_password(body.password),
         role=body.role,
@@ -281,9 +281,9 @@ async def create_admin(body: AdminUserCreate, current_admin=Depends(get_current_
     return user
 
 
-@admin_router.patch("/users/{user_id}", response_model=AdminUserRead)
-async def update_admin(user_id: int, body: AdminUserUpdate, _=Depends(get_current_superadmin)):
-    user = await AdminUser.get_or_none(id=user_id)
+@admin_router.patch("/users/{user_id}", response_model=UserRead)
+async def update_admin(user_id: int, body: UserUpdate, _=Depends(get_current_superadmin)):
+    user = await User.get_or_none(id=user_id)
     if not user:
         raise HTTPException(status_code=404, detail="Admin user not found")
     if body.password is not None:
@@ -300,7 +300,7 @@ async def update_admin(user_id: int, body: AdminUserUpdate, _=Depends(get_curren
 
 @admin_router.delete("/users/{user_id}", status_code=204)
 async def delete_admin(user_id: int, current_admin=Depends(get_current_superadmin)):
-    user = await AdminUser.get_or_none(id=user_id)
+    user = await User.get_or_none(id=user_id)
     if not user:
         raise HTTPException(status_code=404, detail="Admin user not found")
     if user.id == current_admin.id:

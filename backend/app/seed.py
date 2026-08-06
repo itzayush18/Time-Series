@@ -48,17 +48,17 @@ async def seed_tasks_and_metrics() -> None:
     print("[SEED] Tasks and metrics seeded.")
 
 
-async def seed_admin_users() -> None:
-    from app.models.models import AdminUser
+async def seed_users() -> None:
+    from app.models.models import User
     from app.auth import hash_password
 
     superadmin_username = os.getenv("SUPERADMIN_USERNAME", "superadmin")
     superadmin_password = os.getenv("SUPERADMIN_PASSWORD", "ChangeMe123!")
 
     # Seed superadmin
-    existing = await AdminUser.get_or_none(username=superadmin_username)
+    existing = await User.get_or_none(username=superadmin_username)
     if not existing:
-        await AdminUser.create(
+        await User.create(
             username=superadmin_username,
             password_hash=hash_password(superadmin_password),
             role="superadmin",
@@ -70,9 +70,9 @@ async def seed_admin_users() -> None:
     # Seed default user
     default_user_username = "user"
     default_user_password = "UserPassword123!"
-    existing_user = await AdminUser.get_or_none(username=default_user_username)
+    existing_user = await User.get_or_none(username=default_user_username)
     if not existing_user:
-        await AdminUser.create(
+        await User.create(
             username=default_user_username,
             password_hash=hash_password(default_user_password),
             role="user",
@@ -992,7 +992,7 @@ async def main():
     await init_db()
     await Tortoise.generate_schemas()
     await seed_tasks_and_metrics()
-    await seed_admin_users()
+    await seed_users()
     await seed_site_settings()
     await seed_page_content()
     await seed_mock_data()

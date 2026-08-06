@@ -33,5 +33,7 @@ COPY . /app/
 
 EXPOSE 8000
 
-# Start script
-CMD ["poetry", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Apply database migrations, then start the API. Migrations are idempotent, so
+# this is a no-op on every restart after the first. If a migration fails the
+# container exits non-zero rather than serving a half-migrated database.
+CMD ["sh", "-c", "poetry run python -m app.migrate && exec poetry run uvicorn app.main:app --host 0.0.0.0 --port 8000"]

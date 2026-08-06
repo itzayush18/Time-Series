@@ -17,6 +17,7 @@ pydantic = "^2.7.4"
 pydantic-settings = "^2.3.3"
 bcrypt = "^5.0.0"
 python-jose = {extras = ["cryptography"], version = "^3.5.0"}
+nh3 = "^0.2.18"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.2.2"

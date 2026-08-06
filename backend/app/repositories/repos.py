@@ -35,16 +35,17 @@ class DatasetRepository:
     @staticmethod
     async def create(schema: DatasetCreate) -> DatasetRead:
         orm_model = await ORMDataset.create(**schema.model_dump())
+        await orm_model.fetch_related("file")
         return DatasetRead.model_validate(orm_model)
 
     @staticmethod
     async def get_all() -> List[DatasetRead]:
-        orm_models = await ORMDataset.all().order_by("name")
+        orm_models = await ORMDataset.filter(is_published=True, approval_status="approved").prefetch_related("file").order_by("name")
         return [DatasetRead.model_validate(d) for d in orm_models]
 
     @staticmethod
     async def get_by_name(name: str) -> Optional[DatasetRead]:
-        orm_model = await ORMDataset.filter(name=name).first()
+        orm_model = await ORMDataset.filter(name=name, is_published=True, approval_status="approved").prefetch_related("file").first()
         if not orm_model:
             return None
         return DatasetRead.model_validate(orm_model)
@@ -121,7 +122,7 @@ class ResultRepository:
             prediction_horizon=prediction_horizon,
             lookback_window=lookback_window,
         )
-        await orm_model.fetch_related("model", "dataset", "task", "metric")
+        await orm_model.fetch_related("model", "dataset", "dataset__file", "task", "metric")
         return ResultRead.model_validate(orm_model)
 
     @staticmethod
@@ -134,7 +135,7 @@ class ResultRepository:
             task_id=task_id,
             dataset_id=dataset_id,
             metric_id=metric_id,
-        ).prefetch_related("model", "dataset", "task", "metric")
+        ).prefetch_related("model", "dataset", "dataset__file", "task", "metric")
         return [ResultRead.model_validate(r) for r in orm_models]
 
     @staticmethod
@@ -153,5 +154,5 @@ class ResultRepository:
             filters["task_id"] = task_id
         if metric_id is not None:
             filters["metric_id"] = metric_id
-        orm_models = await ORMResult.filter(**filters).prefetch_related("model", "dataset", "task", "metric")
+        orm_models = await ORMResult.filter(**filters).prefetch_related("model", "dataset", "dataset__file", "task", "metric")
         return [ResultRead.model_validate(r) for r in orm_models]

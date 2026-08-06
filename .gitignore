@@ -1,2 +1,7 @@
 __pycache__
+*.pyc
 .env
+
+# User-uploaded dataset files — runtime data, not source.
+# On the VPS these should live on a mounted volume, not in the image.
+backend/uploads/

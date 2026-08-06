@@ -8,6 +8,7 @@ from .stats import router as stats_router
 from .admin import admin_router
 from .content import content_router
 from .auth import router as auth_router
+from .dataset_submissions import router as dataset_submissions_router
 
 __all__ = [
     "health_router",
@@ -20,5 +21,6 @@ __all__ = [
     "admin_router",
     "content_router",
     "auth_router",
+    "dataset_submissions_router",
 ]
 

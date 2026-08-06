@@ -1,6 +1,9 @@
+import uuid
 from datetime import datetime
-from typing import Optional
+from typing import Optional, Any
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.sanitize import sanitize_guide_html
 
 # ----------------- Model Schemas -----------------
 class ModelBase(BaseModel):
@@ -27,15 +30,46 @@ class ModelRead(ModelBase):
 
     model_config = ConfigDict(from_attributes=True)
 
+# ----------------- Stored File Schemas -----------------
+class StoredFileRead(BaseModel):
+    uuid: str
+    original_filename: str
+    storage_path: str
+    mime_type: str
+    file_size_bytes: int
+    checksum_sha256: str
+    status: str
+    created_at: datetime
+
+    @field_validator("uuid", mode="before")
+    @classmethod
+    def convert_uuid(cls, v: Any) -> Any:
+        if isinstance(v, uuid.UUID):
+            return str(v)
+        return v
+
+    model_config = ConfigDict(from_attributes=True)
+
 # ----------------- Dataset Schemas -----------------
 class DatasetBase(BaseModel):
     name: str
     domain: str
     description: Optional[str] = None
-    time_series_count: int = Field(..., ge=0)
+    time_series_count: int = Field(0, ge=0)
     frequency: str = "Hourly"
     variables_count: int = Field(1, ge=0)
     content: Optional[str] = None  # Rich HTML guide content
+
+    # Research Metadata
+    license: Optional[str] = None
+    citation: Optional[str] = None
+    doi: Optional[str] = None
+    homepage: Optional[str] = None
+    paper_url: Optional[str] = None
+    authors: Optional[list[str]] = None
+    publication_year: Optional[int] = None
+    tags: Optional[list[str]] = None
+    supported_tasks: Optional[list[str]] = None
 
     @field_validator("name", "domain")
     @classmethod
@@ -44,11 +78,75 @@ class DatasetBase(BaseModel):
             raise ValueError("String fields cannot be empty or whitespace")
         return v.strip()
 
+    # Runs on submit and register (untrusted authors) and on read, so rows that
+    # predate this validator are also cleaned before they reach a browser.
+    @field_validator("content")
+    @classmethod
+    def clean_content(cls, v: Optional[str]) -> Optional[str]:
+        return sanitize_guide_html(v)
+
 class DatasetCreate(DatasetBase):
-    pass
+    file_uuid: Optional[str] = None
+
+class DatasetSubmissionCreate(DatasetBase):
+    file_uuid: Optional[str] = None
+
+class DatasetReviewPayload(BaseModel):
+    status: str  # "approved" or "rejected"
+    admin_notes: Optional[str] = None
+
+class DatasetAuditLogRead(BaseModel):
+    uuid: str
+    action: str
+    performed_by_username: Optional[str] = None
+    notes: Optional[str] = None
+    created_at: datetime
+
+    @field_validator("uuid", mode="before")
+    @classmethod
+    def convert_uuid(cls, v: Any) -> Any:
+        if isinstance(v, uuid.UUID):
+            return str(v)
+        return v
+
+    model_config = ConfigDict(from_attributes=True)
+
+class DuplicateWarning(BaseModel):
+    match_type: str  # "MATCH_CHECKSUM" | "MATCH_NAME" | "MATCH_DOI" | "MATCH_HOMEPAGE"
+    existing_dataset_name: str
+    existing_dataset_uuid: str
+    message: str
 
 class DatasetRead(DatasetBase):
     id: int
+    uuid: str
+    approval_status: str = "approved"
+    is_published: bool = True
+    file_uuid: Optional[str] = None
+    file: Optional[StoredFileRead] = None
+    submitted_by_username: Optional[str] = None
+    reviewed_by_username: Optional[str] = None
+    reviewed_at: Optional[datetime] = None
+    admin_notes: Optional[str] = None
+    created_at: Optional[datetime] = None
+
+    @field_validator("uuid", "file_uuid", mode="before")
+    @classmethod
+    def convert_uuid(cls, v: Any) -> Any:
+        if v is None:
+            return None
+        if isinstance(v, uuid.UUID):
+            return str(v)
+        return str(v)
+
+    @field_validator("file", mode="before")
+    @classmethod
+    def validate_file_relation(cls, v: Any) -> Any:
+        if v is None:
+            return None
+        if not hasattr(v, "original_filename") or not hasattr(v, "checksum_sha256"):
+            return None
+        return v
 
     model_config = ConfigDict(from_attributes=True)
 
