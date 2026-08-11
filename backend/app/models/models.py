@@ -87,6 +87,56 @@ class DatasetAuditLog(TortoiseModel):
     def __str__(self) -> str:
         return f"DatasetAuditLog({self.action}, {self.created_at})"
 
+
+class ModelSubmission(TortoiseModel):
+    """User-submitted model proposals awaiting admin review."""
+    id = fields.IntField(primary_key=True)
+    uuid = fields.UUIDField(default=uuid.uuid4, unique=True, db_index=True)
+    name = fields.CharField(max_length=255, db_index=True)
+    description = fields.TextField(null=True)
+    paper_url = fields.CharField(max_length=512, null=True)
+    github_url = fields.CharField(max_length=512, null=True)
+    paper_title = fields.CharField(max_length=512, null=True)
+    authors = fields.JSONField(null=True)
+    publication_year = fields.IntField(null=True)
+    tags = fields.JSONField(null=True)
+    supported_tasks = fields.JSONField(null=True)
+    content = fields.TextField(null=True)  # Rich HTML description / docs
+
+    # File & Approval Lifecycle
+    file = fields.ForeignKeyField("models.StoredFile", related_name="model_submissions", null=True, on_delete=fields.SET_NULL)
+    approval_status = fields.CharField(max_length=50, default="pending")  # "pending", "approved", "rejected"
+    is_published = fields.BooleanField(default=False)
+    submitted_by = fields.ForeignKeyField("models.User", related_name="submitted_models", null=True, on_delete=fields.SET_NULL)
+    reviewed_by = fields.ForeignKeyField("models.User", related_name="reviewed_models", null=True, on_delete=fields.SET_NULL)
+    reviewed_at = fields.DatetimeField(null=True)
+    admin_notes = fields.TextField(null=True)
+    created_at = fields.DatetimeField(auto_now_add=True)
+    updated_at = fields.DatetimeField(auto_now=True)
+
+    class Meta:
+        table = "model_submissions"
+
+    def __str__(self) -> str:
+        return f"ModelSubmission({self.name}, {self.approval_status})"
+
+
+class ModelSubmissionAuditLog(TortoiseModel):
+    uuid = fields.UUIDField(pk=True, default=uuid.uuid4)
+    model_submission = fields.ForeignKeyField("models.ModelSubmission", related_name="audit_logs", on_delete=fields.CASCADE)
+    action = fields.CharField(max_length=50)  # "submitted", "approved", "rejected"
+    performed_by = fields.ForeignKeyField("models.User", related_name="model_submission_actions", on_delete=fields.SET_NULL, null=True)
+    notes = fields.TextField(null=True)
+    created_at = fields.DatetimeField(auto_now_add=True)
+
+    class Meta:
+        table = "model_submission_audit_logs"
+
+    def __str__(self) -> str:
+        return f"ModelSubmissionAuditLog({self.action}, {self.created_at})"
+
+
+
 class Task(TortoiseModel):
     id = fields.IntField(primary_key=True)
     name = fields.CharField(max_length=100, unique=True, db_index=True)

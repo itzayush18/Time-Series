@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { 
   adminApi, 
+  fileApi,
   DatasetSubmission, 
   DuplicateWarning, 
   AuditLogEntry 
@@ -24,8 +25,11 @@ import {
   User,
   Calendar,
   Check,
-  X
+  X,
+  Download,
+  Trash2
 } from 'lucide-react';
+
 
 export default function AdminDatasetRequestsPage() {
   const [submissions, setSubmissions] = useState<DatasetSubmission[]>([]);
@@ -102,6 +106,21 @@ export default function AdminDatasetRequestsPage() {
       setActionLoading(false);
     }
   };
+
+  const handleDelete = async (uuid: string) => {
+    if (!confirm('Are you sure you want to delete this dataset submission request?')) return;
+    setActionLoading(true);
+    try {
+      await adminApi.deleteDatasetSubmission(uuid);
+      setSelectedSub(null);
+      loadSubmissions();
+    } catch (err: any) {
+      setActionError(err.message || 'Failed to delete submission');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
 
   const filteredList = submissions.filter(s => 
     s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -274,10 +293,20 @@ export default function AdminDatasetRequestsPage() {
               {/* ATTACHED FILE METADATA */}
               {selectedSub.file && (
                 <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4">
-                  <h4 className="font-bold text-slate-800 mb-2 flex items-center gap-2 text-xs">
-                    <FileText className="h-4 w-4 text-amber-500" />
-                    Uploaded File Storage & Verification
-                  </h4>
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="font-bold text-slate-800 flex items-center gap-2 text-xs">
+                      <FileText className="h-4 w-4 text-amber-500" />
+                      Uploaded File Storage & Verification
+                    </h4>
+                    <a
+                      href={fileApi.getDownloadUrl(selectedSub.file.uuid)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-3 py-1 bg-amber-500 hover:bg-amber-400 text-[#0c1730] font-bold text-[11px] rounded-lg shadow-sm inline-flex items-center gap-1.5 transition-all"
+                    >
+                      <Download className="h-3.5 w-3.5" /> Download File
+                    </a>
+                  </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-[11px]">
                     <div>
                       <span className="text-slate-400 block font-semibold uppercase tracking-wider text-[9px]">Filename</span>
@@ -298,6 +327,7 @@ export default function AdminDatasetRequestsPage() {
                   </div>
                 </div>
               )}
+
 
               {/* RESEARCH METADATA GRID */}
               <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
@@ -404,23 +434,32 @@ export default function AdminDatasetRequestsPage() {
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-900 focus:outline-none focus:border-amber-500"
                 />
 
-                <div className="grid grid-cols-2 gap-3 pt-2">
+                <div className="grid grid-cols-3 gap-3 pt-2">
                   <button
                     onClick={() => handleReview('rejected')}
                     disabled={actionLoading}
                     className="py-3 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
                   >
                     <ShieldAlert className="h-4 w-4" />
-                    Reject Submission
+                    Reject
+                  </button>
+
+                  <button
+                    onClick={() => handleDelete(selectedSub.uuid)}
+                    disabled={actionLoading}
+                    className="py-3 bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 font-bold text-xs rounded-xl border border-slate-200 hover:border-rose-200 transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    Delete Request
                   </button>
 
                   <button
                     onClick={() => handleReview('approved')}
                     disabled={actionLoading}
-                    className="py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    className="py-3 bg-amber-500 hover:bg-amber-400 text-[#0c1730] font-bold text-xs rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
                   >
                     <ShieldCheck className="h-4 w-4" />
-                    Approve & Publish Dataset
+                    Approve & Publish
                   </button>
                 </div>
               </div>

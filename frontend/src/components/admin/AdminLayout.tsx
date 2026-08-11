@@ -220,6 +220,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <span className="flex-1">Dataset Requests</span>
         </Link>
 
+        {/* Model Requests */}
+        <Link
+          href="/admin/model-requests"
+          className={`group flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150 ${
+            pathname.startsWith('/admin/model-requests')
+              ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20'
+              : 'text-slate-300 hover:bg-slate-800/40 hover:text-white'
+          }`}
+        >
+          <UploadCloud className={`h-4 w-4 shrink-0 ${pathname.startsWith('/admin/model-requests') ? 'text-indigo-400' : 'text-slate-500 group-hover:text-slate-300'}`} />
+          <span className="flex-1">Model Requests</span>
+        </Link>
+
         {/* Collapsible: Time Series Guide */}
         <div className="space-y-0.5 pt-1">
           <button

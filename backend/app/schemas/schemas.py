@@ -30,6 +30,87 @@ class ModelRead(ModelBase):
 
     model_config = ConfigDict(from_attributes=True)
 
+# ----------------- Model Submission Schemas -----------------
+class ModelSubmissionBase(BaseModel):
+    name: str
+    description: Optional[str] = None
+    paper_url: Optional[str] = None
+    github_url: Optional[str] = None
+    paper_title: Optional[str] = None
+    authors: Optional[list[str]] = None
+    publication_year: Optional[int] = None
+    tags: Optional[list[str]] = None
+    supported_tasks: Optional[list[str]] = None
+    content: Optional[str] = None  # Rich HTML documentation
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("Name cannot be empty or whitespace")
+        return v.strip()
+
+    @field_validator("content")
+    @classmethod
+    def clean_content(cls, v: Optional[str]) -> Optional[str]:
+        return sanitize_guide_html(v)
+
+class ModelSubmissionCreate(ModelSubmissionBase):
+    file_uuid: Optional[str] = None
+
+class ModelSubmissionReviewPayload(BaseModel):
+    status: str  # "approved" or "rejected"
+    admin_notes: Optional[str] = None
+
+class ModelAuditLogRead(BaseModel):
+    uuid: str
+    action: str
+    performed_by_username: Optional[str] = None
+    notes: Optional[str] = None
+    created_at: datetime
+
+    @field_validator("uuid", mode="before")
+    @classmethod
+    def convert_uuid(cls, v: Any) -> Any:
+        if isinstance(v, uuid.UUID):
+            return str(v)
+        return v
+
+    model_config = ConfigDict(from_attributes=True)
+
+class ModelSubmissionRead(ModelSubmissionBase):
+    id: int
+    uuid: str
+    approval_status: str = "pending"
+    is_published: bool = False
+    file_uuid: Optional[str] = None
+    file: Optional["StoredFileRead"] = None
+    submitted_by_username: Optional[str] = None
+    reviewed_by_username: Optional[str] = None
+    reviewed_at: Optional[datetime] = None
+    admin_notes: Optional[str] = None
+    created_at: Optional[datetime] = None
+
+    @field_validator("uuid", "file_uuid", mode="before")
+    @classmethod
+    def convert_uuid(cls, v: Any) -> Any:
+        if v is None:
+            return None
+        if isinstance(v, uuid.UUID):
+            return str(v)
+        return str(v)
+
+    @field_validator("file", mode="before")
+    @classmethod
+    def validate_file_relation(cls, v: Any) -> Any:
+        if v is None:
+            return None
+        if not hasattr(v, "original_filename") or not hasattr(v, "checksum_sha256"):
+            return None
+        return v
+
+    model_config = ConfigDict(from_attributes=True)
+
 # ----------------- Stored File Schemas -----------------
 class StoredFileRead(BaseModel):
     uuid: str

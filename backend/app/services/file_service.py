@@ -8,36 +8,72 @@ from app.models.models import StoredFile
 
 # Configuration
 UPLOAD_BASE_DIR = Path(os.getenv("UPLOAD_STORAGE_DIR", "uploads")).resolve()
+
+# Legacy flat dirs (kept for backward compat with existing stored_files rows)
 TEMP_UPLOAD_DIR = UPLOAD_BASE_DIR / "temp"
 PUBLISHED_UPLOAD_DIR = UPLOAD_BASE_DIR / "published"
 
+# Typed subdirs
+DATASET_TEMP_DIR = UPLOAD_BASE_DIR / "datasets" / "temp"
+DATASET_PUBLISHED_DIR = UPLOAD_BASE_DIR / "datasets" / "published"
+MODEL_TEMP_DIR = UPLOAD_BASE_DIR / "models" / "temp"
+MODEL_PUBLISHED_DIR = UPLOAD_BASE_DIR / "models" / "published"
+
 MAX_FILE_SIZE_BYTES = 500 * 1024 * 1024  # 500 MB
-ALLOWED_EXTENSIONS = {
+
+ALLOWED_DATASET_EXTENSIONS = {
     ".csv", ".tsv", ".parquet", ".json", ".zip",
     ".tar.gz", ".tgz", ".h5", ".npz", ".nc", ".txt"
 }
 
+ALLOWED_MODEL_EXTENSIONS = {
+    ".pt", ".pth", ".pkl", ".onnx", ".h5", ".safetensors",
+    ".bin", ".zip", ".tar.gz", ".tgz", ".json"
+}
+
+# Keep the old set as alias so any existing callers still work
+ALLOWED_EXTENSIONS = ALLOWED_DATASET_EXTENSIONS
+
+
 def ensure_upload_dirs():
     TEMP_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     PUBLISHED_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    DATASET_TEMP_DIR.mkdir(parents=True, exist_ok=True)
+    DATASET_PUBLISHED_DIR.mkdir(parents=True, exist_ok=True)
+    MODEL_TEMP_DIR.mkdir(parents=True, exist_ok=True)
+    MODEL_PUBLISHED_DIR.mkdir(parents=True, exist_ok=True)
 
-async def save_uploaded_file(file: UploadFile) -> StoredFile:
-    """Streams uploaded file to temp storage, calculates SHA-256, validates extension and size."""
+async def save_uploaded_file(file: UploadFile, file_type: str = "dataset") -> StoredFile:
+    """Streams uploaded file to typed temp storage, calculates SHA-256, validates extension and size.
+
+    Args:
+        file: The uploaded file.
+        file_type: Either 'dataset' or 'model'. Controls storage location and allowed extensions.
+    """
     ensure_upload_dirs()
 
-    filename = file.filename or "uploaded_dataset.csv"
+    if file_type == "model":
+        allowed_exts = ALLOWED_MODEL_EXTENSIONS
+        temp_dir = MODEL_TEMP_DIR
+        default_name = "uploaded_model.pt"
+    else:
+        allowed_exts = ALLOWED_DATASET_EXTENSIONS
+        temp_dir = DATASET_TEMP_DIR
+        default_name = "uploaded_dataset.csv"
+
+    filename = file.filename or default_name
     ext = Path(filename).suffix.lower()
     if filename.endswith(".tar.gz"):
         ext = ".tar.gz"
 
-    if ext not in ALLOWED_EXTENSIONS:
+    if ext not in allowed_exts:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid file format '{ext}'. Allowed extensions: {', '.join(sorted(ALLOWED_EXTENSIONS))}"
+            detail=f"Invalid file format '{ext}'. Allowed extensions: {', '.join(sorted(allowed_exts))}"
         )
 
     file_uuid = uuid.uuid4()
-    file_dir = TEMP_UPLOAD_DIR / str(file_uuid)
+    file_dir = temp_dir / str(file_uuid)
     file_dir.mkdir(parents=True, exist_ok=True)
     file_path = file_dir / filename
 
@@ -81,6 +117,7 @@ async def save_uploaded_file(file: UploadFile) -> StoredFile:
     )
 
     return stored_file
+
 
 async def promote_file_to_published(stored_file: StoredFile) -> StoredFile:
     """Moves stored file from temp to published directory and updates DB record."""

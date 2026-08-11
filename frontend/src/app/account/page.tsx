@@ -22,7 +22,9 @@ import {
   Link as LinkIcon,
   Book,
   Plus,
-  AlertCircle
+  AlertCircle,
+  Trash2,
+  Download
 } from 'lucide-react';
 import Link from 'next/link';
 import TiptapEditor from '@/components/admin/TiptapEditor';
@@ -30,19 +32,24 @@ import {
   authApi, 
   api, 
   datasetSubmissionApi, 
+  modelSubmissionApi,
+  fileApi,
   UserProfile, 
   DashboardStats, 
   DatasetSubmission, 
+  ModelSubmission,
   StoredFileRead 
 } from '@/services/api';
+
 
 export default function AccountPage() {
   const router = useRouter();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [submissions, setSubmissions] = useState<DatasetSubmission[]>([]);
+  const [modelSubmissions, setModelSubmissions] = useState<ModelSubmission[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'overview' | 'submissions' | 'submit'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'submissions' | 'submit' | 'my-models' | 'submit-model'>('overview');
 
   // Submit Form state
   const [name, setName] = useState('');
@@ -61,7 +68,7 @@ export default function AccountPage() {
   const [pubYear, setPubYear] = useState<number>(new Date().getFullYear());
   const [tagsStr, setTagsStr] = useState('');
 
-  // Upload file state
+  // Upload file state (dataset)
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadedFile, setUploadedFile] = useState<StoredFileRead | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -69,16 +76,37 @@ export default function AccountPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
+  // Model submission form state
+  const [modelName, setModelName] = useState('');
+  const [modelDescription, setModelDescription] = useState('');
+  const [modelPaperUrl, setModelPaperUrl] = useState('');
+  const [modelGithubUrl, setModelGithubUrl] = useState('');
+  const [modelPaperTitle, setModelPaperTitle] = useState('');
+  const [modelAuthorsStr, setModelAuthorsStr] = useState('');
+  const [modelPubYear, setModelPubYear] = useState<number>(new Date().getFullYear());
+  const [modelTagsStr, setModelTagsStr] = useState('');
+  const [modelSupportedTasksStr, setModelSupportedTasksStr] = useState('');
+
+  // Model upload file state
+  const [selectedModelFile, setSelectedModelFile] = useState<File | null>(null);
+  const [uploadedModelFile, setUploadedModelFile] = useState<StoredFileRead | null>(null);
+  const [uploadingModel, setUploadingModel] = useState(false);
+  const [submittingModel, setSubmittingModel] = useState(false);
+  const [modelError, setModelError] = useState('');
+  const [modelSuccess, setModelSuccess] = useState('');
+
   const loadData = async () => {
     try {
-      const [profileRes, statsRes, mySubmissions] = await Promise.all([
+      const [profileRes, statsRes, mySubmissions, myModelSubs] = await Promise.all([
         authApi.getMe(),
         api.getStats(),
         datasetSubmissionApi.getMySubmissions().catch(() => []),
+        modelSubmissionApi.getMySubmissions().catch(() => []),
       ]);
       setProfile(profileRes);
       setStats(statsRes);
       setSubmissions(mySubmissions);
+      setModelSubmissions(myModelSubs);
     } catch (err) {
       console.error('Error fetching account data:', err);
       localStorage.clear();
@@ -173,7 +201,92 @@ export default function AccountPage() {
     }
   };
 
+  const handleModelFileUpload = async (file: File) => {
+    setSelectedModelFile(file);
+    setUploadingModel(true);
+    setModelError('');
+    try {
+      const stored = await modelSubmissionApi.uploadFile(file);
+      setUploadedModelFile(stored);
+    } catch (err: any) {
+      setModelError(err.message || 'Model file upload failed');
+      setSelectedModelFile(null);
+    } finally {
+      setUploadingModel(false);
+    }
+  };
+
+  const handleSubmitModelProposal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!modelName.trim()) {
+      setModelError('Model Name is required.');
+      return;
+    }
+
+    setSubmittingModel(true);
+    setModelError('');
+    setModelSuccess('');
+
+    try {
+      const authors = modelAuthorsStr ? modelAuthorsStr.split(',').map(s => s.trim()).filter(Boolean) : undefined;
+      const tags = modelTagsStr ? modelTagsStr.split(',').map(s => s.trim()).filter(Boolean) : undefined;
+      const supportedTasks = modelSupportedTasksStr ? modelSupportedTasksStr.split(',').map(s => s.trim()).filter(Boolean) : undefined;
+
+      await modelSubmissionApi.submitProposal({
+        name: modelName.trim(),
+        description: modelDescription.trim() || undefined,
+        paper_url: modelPaperUrl.trim() || undefined,
+        github_url: modelGithubUrl.trim() || undefined,
+        paper_title: modelPaperTitle.trim() || undefined,
+        authors,
+        publication_year: modelPubYear ? Number(modelPubYear) : undefined,
+        tags,
+        supported_tasks: supportedTasks,
+        file_uuid: uploadedModelFile?.uuid,
+      });
+
+      setModelSuccess('Model proposal submitted successfully! It is now pending admin review.');
+      setModelName('');
+      setModelDescription('');
+      setModelPaperUrl('');
+      setModelGithubUrl('');
+      setModelPaperTitle('');
+      setModelAuthorsStr('');
+      setModelTagsStr('');
+      setModelSupportedTasksStr('');
+      setSelectedModelFile(null);
+      setUploadedModelFile(null);
+      setActiveTab('my-models');
+      loadData();
+    } catch (err: any) {
+      setModelError(err.message || 'Failed to submit model proposal.');
+    } finally {
+      setSubmittingModel(false);
+    }
+  };
+
+  const handleDeleteDatasetSubmission = async (uuid: string) => {
+    if (!confirm('Are you sure you want to delete this dataset submission?')) return;
+    try {
+      await datasetSubmissionApi.deleteSubmission(uuid);
+      loadData();
+    } catch (err: any) {
+      alert(err.message || 'Failed to delete submission');
+    }
+  };
+
+  const handleDeleteModelSubmission = async (uuid: string) => {
+    if (!confirm('Are you sure you want to delete this model submission?')) return;
+    try {
+      await modelSubmissionApi.deleteSubmission(uuid);
+      loadData();
+    } catch (err: any) {
+      alert(err.message || 'Failed to delete submission');
+    }
+  };
+
   if (loading) {
+
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
@@ -237,10 +350,17 @@ export default function AccountPage() {
           <div className="flex items-center gap-3">
             <button
               onClick={() => setActiveTab('submit')}
-              className="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-[#0c1730] font-bold text-sm rounded-xl shadow-lg shadow-amber-500/10 active:scale-[0.98] transition-all flex items-center gap-2"
+              className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-[#0c1730] font-bold text-xs rounded-xl shadow-lg shadow-amber-500/10 active:scale-[0.98] transition-all flex items-center gap-2"
             >
               <Plus className="h-4 w-4" />
-              Upload & Submit Dataset
+              Upload Dataset
+            </button>
+            <button
+              onClick={() => setActiveTab('submit-model')}
+              className="px-4 py-2 bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs rounded-xl shadow-lg shadow-indigo-500/10 active:scale-[0.98] transition-all flex items-center gap-2"
+            >
+              <Plus className="h-4 w-4" />
+              Upload Model
             </button>
           </div>
         </div>
@@ -281,7 +401,33 @@ export default function AccountPage() {
             }`}
           >
             <UploadCloud className="h-3.5 w-3.5" />
-            Submit New Dataset
+            Submit Dataset
+          </button>
+          <button
+            onClick={() => setActiveTab('my-models')}
+            className={`pb-3 px-4 font-bold text-xs transition-all border-b-2 flex items-center gap-2 ${
+              activeTab === 'my-models'
+                ? 'border-indigo-400 text-indigo-400'
+                : 'border-transparent text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            My Models
+            {modelSubmissions.length > 0 && (
+              <span className="px-2 py-0.5 rounded-full text-[10px] bg-slate-800 text-slate-300">
+                {modelSubmissions.length}
+              </span>
+            )}
+          </button>
+          <button
+            onClick={() => setActiveTab('submit-model')}
+            className={`pb-3 px-4 font-bold text-xs transition-all border-b-2 flex items-center gap-1.5 ${
+              activeTab === 'submit-model'
+                ? 'border-indigo-400 text-indigo-400'
+                : 'border-transparent text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <UploadCloud className="h-3.5 w-3.5" />
+            Submit Model
           </button>
         </div>
       </div>
@@ -389,9 +535,18 @@ export default function AccountPage() {
                           </span>
                           {/* Status Badge */}
                           {sub.approval_status === 'pending' && (
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200/80 flex items-center gap-1">
-                              <Clock3 className="h-3 w-3" /> Pending Review
-                            </span>
+                            <>
+                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200/80 flex items-center gap-1">
+                                <Clock3 className="h-3 w-3" /> Pending Review
+                              </span>
+                              <button
+                                onClick={() => handleDeleteDatasetSubmission(sub.uuid)}
+                                title="Delete Pending Proposal"
+                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors ml-auto"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </>
                           )}
                           {sub.approval_status === 'approved' && (
                             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 flex items-center gap-1">
@@ -428,20 +583,31 @@ export default function AccountPage() {
                         </div>
                       </div>
 
-                      {/* File Info */}
+                      {/* File Info & Download */}
                       {sub.file && (
-                        <div className="bg-slate-50 border border-slate-200/60 rounded-xl p-3 text-xs shrink-0 max-w-xs">
-                          <div className="font-bold text-slate-700 truncate flex items-center gap-1.5">
-                            <FileText className="h-4 w-4 text-amber-500 shrink-0" />
-                            {sub.file.original_filename}
+                        <div className="bg-slate-50 border border-slate-200/60 rounded-xl p-3 text-xs shrink-0 max-w-xs flex flex-col justify-between">
+                          <div>
+                            <div className="font-bold text-slate-700 truncate flex items-center gap-1.5">
+                              <FileText className="h-4 w-4 text-amber-500 shrink-0" />
+                              {sub.file.original_filename}
+                            </div>
+                            <div className="text-[10px] text-slate-400 mt-1 space-y-0.5 font-mono">
+                              <div>Size: {(sub.file.file_size_bytes / (1024 * 1024)).toFixed(2)} MB</div>
+                              <div className="truncate">SHA-256: {sub.file.checksum_sha256.slice(0, 16)}...</div>
+                            </div>
                           </div>
-                          <div className="text-[10px] text-slate-400 mt-1 space-y-0.5 font-mono">
-                            <div>Size: {(sub.file.file_size_bytes / (1024 * 1024)).toFixed(2)} MB</div>
-                            <div className="truncate">SHA-256: {sub.file.checksum_sha256.slice(0, 16)}...</div>
-                          </div>
+                          <a
+                            href={fileApi.getDownloadUrl(sub.file.uuid)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="mt-2.5 text-[11px] font-bold text-amber-600 hover:text-amber-700 flex items-center gap-1.5 pt-2 border-t border-slate-200/60"
+                          >
+                            <Download className="h-3.5 w-3.5" /> Download Dataset File
+                          </a>
                         </div>
                       )}
                     </div>
+
 
                     {/* Admin rejection note */}
                     {sub.approval_status === 'rejected' && sub.admin_notes && (
@@ -753,6 +919,369 @@ export default function AccountPage() {
                   <>
                     <UploadCloud className="h-5 w-5" />
                     Submit Dataset for Admin Review
+                  </>
+                )}
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* TAB 4: MY MODELS */}
+        {activeTab === 'my-models' && (
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+            <div className="flex justify-between items-center mb-6">
+              <div>
+                <h3 className="text-lg font-black text-slate-900">My Model Submissions</h3>
+                <p className="text-xs text-slate-500 mt-0.5">Track review status for models you contributed to the leaderboard</p>
+              </div>
+              <button
+                onClick={() => setActiveTab('submit-model')}
+                className="px-4 py-2 bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs rounded-xl shadow-sm transition-all flex items-center gap-1.5"
+              >
+                <Plus className="h-4 w-4" />
+                Submit New Model
+              </button>
+            </div>
+
+            {modelSubmissions.length === 0 ? (
+              <div className="text-center py-12 border border-dashed border-slate-200 rounded-2xl bg-slate-50/50">
+                <UploadCloud className="h-10 w-10 text-slate-400 mx-auto mb-3" />
+                <h4 className="text-sm font-bold text-slate-700">No model submissions yet</h4>
+                <p className="text-xs text-slate-400 mt-1">Contribute a new model to the open leaderboard for admin review.</p>
+                <button
+                  onClick={() => setActiveTab('submit-model')}
+                  className="mt-4 px-4 py-2 bg-indigo-500 text-white font-bold text-xs rounded-xl shadow-sm hover:bg-indigo-400 transition-all"
+                >
+                  Submit a Model
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {modelSubmissions.map((sub) => (
+                  <div key={sub.uuid} className="border border-slate-200 rounded-2xl p-5 hover:border-slate-300 transition-all bg-white">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                      <div>
+                        <div className="flex items-center gap-3 flex-wrap">
+                          <h4 className="text-base font-extrabold text-slate-900">{sub.name}</h4>
+                          {sub.paper_title && (
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                              {sub.paper_title}
+                            </span>
+                          )}
+                          {sub.approval_status === 'pending' && (
+                            <>
+                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200/80 flex items-center gap-1">
+                                <Clock3 className="h-3 w-3" /> Pending Review
+                              </span>
+                              <button
+                                onClick={() => handleDeleteModelSubmission(sub.uuid)}
+                                title="Delete Pending Model Proposal"
+                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors ml-auto"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </>
+                          )}
+                          {sub.approval_status === 'approved' && (
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 flex items-center gap-1">
+                              <CheckCircle2 className="h-3 w-3" /> Approved
+                            </span>
+                          )}
+                          {sub.approval_status === 'rejected' && (
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200/80 flex items-center gap-1">
+                              <XCircle className="h-3 w-3" /> Rejected
+                            </span>
+                          )}
+                        </div>
+                        {sub.description && (
+                          <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">{sub.description}</p>
+                        )}
+                        <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400 mt-3 font-medium">
+                          {sub.publication_year && <span>Year: {sub.publication_year}</span>}
+                          {sub.authors && sub.authors.length > 0 && (
+                            <><span>•</span><span>By: {sub.authors.join(', ')}</span></>
+                          )}
+                          {sub.supported_tasks && sub.supported_tasks.length > 0 && (
+                            <><span>•</span><span>Tasks: {sub.supported_tasks.join(', ')}</span></>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap gap-2 mt-2">
+                          {sub.paper_url && (
+                            <a href={sub.paper_url} target="_blank" rel="noreferrer" className="text-[11px] text-amber-600 underline flex items-center gap-1 font-semibold">
+                              <LinkIcon className="h-3 w-3" /> Paper
+                            </a>
+                          )}
+                          {sub.github_url && (
+                            <a href={sub.github_url} target="_blank" rel="noreferrer" className="text-[11px] text-indigo-600 underline flex items-center gap-1 font-semibold">
+                              <LinkIcon className="h-3 w-3" /> Code
+                            </a>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* File Info & Download */}
+                      {sub.file && (
+                        <div className="bg-slate-50 border border-slate-200/60 rounded-xl p-3 text-xs shrink-0 max-w-xs flex flex-col justify-between">
+                          <div>
+                            <div className="font-bold text-slate-700 truncate flex items-center gap-1.5">
+                              <FileText className="h-4 w-4 text-indigo-500 shrink-0" />
+                              {sub.file.original_filename}
+                            </div>
+                            <div className="text-[10px] text-slate-400 mt-1 space-y-0.5 font-mono">
+                              <div>Size: {(sub.file.file_size_bytes / (1024 * 1024)).toFixed(2)} MB</div>
+                              <div className="truncate">SHA-256: {sub.file.checksum_sha256.slice(0, 16)}...</div>
+                            </div>
+                          </div>
+                          <a
+                            href={fileApi.getDownloadUrl(sub.file.uuid)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="mt-2.5 text-[11px] font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1.5 pt-2 border-t border-slate-200/60"
+                          >
+                            <Download className="h-3.5 w-3.5" /> Download Model File
+                          </a>
+                        </div>
+                      )}
+                    </div>
+
+
+                    {sub.approval_status === 'rejected' && sub.admin_notes && (
+                      <div className="mt-4 p-3 bg-rose-50 border border-rose-200/70 rounded-xl text-xs text-rose-800">
+                        <strong className="font-bold">Admin Rejection Note:</strong> {sub.admin_notes}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 5: SUBMIT NEW MODEL */}
+        {activeTab === 'submit-model' && (
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm max-w-4xl mx-auto">
+            <div className="mb-6">
+              <h3 className="text-xl font-extrabold text-slate-900">Submit New Model Proposal</h3>
+              <p className="text-xs text-slate-500 mt-1">
+                Upload your model weights, specify metadata, and submit for admin review to be listed on the leaderboard.
+              </p>
+            </div>
+
+            {modelError && (
+              <div className="flex items-start gap-2.5 mb-5 bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-xs text-red-700">
+                <AlertCircle className="h-4.5 w-4.5 text-red-500 shrink-0 mt-0.5" />
+                <p>{modelError}</p>
+              </div>
+            )}
+
+            {modelSuccess && (
+              <div className="flex items-start gap-2.5 mb-5 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 text-xs text-emerald-700">
+                <CheckCircle2 className="h-4.5 w-4.5 text-emerald-500 shrink-0 mt-0.5" />
+                <p>{modelSuccess}</p>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmitModelProposal} className="space-y-6">
+
+              {/* Model File Upload Box */}
+              <div className="border-2 border-dashed border-indigo-200 rounded-2xl p-6 text-center hover:border-indigo-400 bg-indigo-50/20 transition-colors">
+                <UploadCloud className="h-10 w-10 text-indigo-500 mx-auto mb-2" />
+                <h4 className="text-sm font-bold text-slate-800">Upload Model Weights (Optional)</h4>
+                <p className="text-xs text-slate-400 mt-1 mb-4">
+                  Supported formats: .pt, .pth, .pkl, .onnx, .safetensors, .h5, .bin, .zip (Max: 500 MB)
+                </p>
+
+                <input
+                  type="file"
+                  id="model-file-input"
+                  className="hidden"
+                  onChange={(e) => {
+                    if (e.target.files && e.target.files[0]) {
+                      handleModelFileUpload(e.target.files[0]);
+                    }
+                  }}
+                />
+
+                <label
+                  htmlFor="model-file-input"
+                  className="px-4 py-2 bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs rounded-xl shadow-sm cursor-pointer inline-flex items-center gap-1.5 transition-all"
+                >
+                  <FileText className="h-4 w-4" />
+                  Select Model File
+                </label>
+
+                {uploadingModel && (
+                  <div className="mt-4 flex items-center justify-center gap-2 text-xs text-indigo-600 font-semibold">
+                    <svg className="animate-spin h-4 w-4 text-indigo-500" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                    </svg>
+                    Streaming model file & generating SHA-256 checksum...
+                  </div>
+                )}
+
+                {uploadedModelFile && (
+                  <div className="mt-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 text-left max-w-md mx-auto">
+                    <div className="flex items-center gap-2 font-bold">
+                      <FileCheck className="h-4 w-4 text-emerald-600 shrink-0" />
+                      Model File Uploaded & Validated
+                    </div>
+                    <div className="mt-1 text-[11px] space-y-0.5 text-emerald-700">
+                      <div>Name: {uploadedModelFile.original_filename}</div>
+                      <div>Size: {(uploadedModelFile.file_size_bytes / (1024 * 1024)).toFixed(2)} MB</div>
+                      <div className="font-mono text-[10px] truncate">SHA-256: {uploadedModelFile.checksum_sha256}</div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Core fields */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1 uppercase tracking-wider">
+                    Model Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={modelName}
+                    onChange={(e) => setModelName(e.target.value)}
+                    placeholder="e.g. TimesNet, PatchTST"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1 uppercase tracking-wider">
+                    Paper Title
+                  </label>
+                  <input
+                    type="text"
+                    value={modelPaperTitle}
+                    onChange={(e) => setModelPaperTitle(e.target.value)}
+                    placeholder="Full paper title"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1 uppercase tracking-wider">
+                  Short Description
+                </label>
+                <textarea
+                  rows={2}
+                  value={modelDescription}
+                  onChange={(e) => setModelDescription(e.target.value)}
+                  placeholder="Brief description of the model architecture, key contributions..."
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1 uppercase tracking-wider">
+                    Paper URL
+                  </label>
+                  <input
+                    type="url"
+                    value={modelPaperUrl}
+                    onChange={(e) => setModelPaperUrl(e.target.value)}
+                    placeholder="https://arxiv.org/abs/..."
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1 uppercase tracking-wider">
+                    GitHub / Code URL
+                  </label>
+                  <input
+                    type="url"
+                    value={modelGithubUrl}
+                    onChange={(e) => setModelGithubUrl(e.target.value)}
+                    placeholder="https://github.com/..."
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+              </div>
+
+              {/* Research Metadata */}
+              <div className="pt-4 border-t border-slate-200">
+                <h4 className="text-sm font-bold text-slate-800 flex items-center gap-2 mb-3">
+                  <Book className="h-4 w-4 text-indigo-500" />
+                  Research Metadata
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1 uppercase tracking-wider">
+                      Authors (comma-separated)
+                    </label>
+                    <input
+                      type="text"
+                      value={modelAuthorsStr}
+                      onChange={(e) => setModelAuthorsStr(e.target.value)}
+                      placeholder="John Doe, Jane Smith"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1 uppercase tracking-wider">
+                      Publication Year
+                    </label>
+                    <input
+                      type="number"
+                      value={modelPubYear}
+                      onChange={(e) => setModelPubYear(Number(e.target.value))}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1 uppercase tracking-wider">
+                      Tags (comma-separated)
+                    </label>
+                    <input
+                      type="text"
+                      value={modelTagsStr}
+                      onChange={(e) => setModelTagsStr(e.target.value)}
+                      placeholder="transformer, attention, forecasting"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1 uppercase tracking-wider">
+                      Supported Tasks (comma-separated)
+                    </label>
+                    <input
+                      type="text"
+                      value={modelSupportedTasksStr}
+                      onChange={(e) => setModelSupportedTasksStr(e.target.value)}
+                      placeholder="long_term_forecasting, imputation"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Submit Button */}
+              <button
+                type="submit"
+                disabled={submittingModel}
+                className="w-full py-3.5 bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-sm rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                {submittingModel ? (
+                  <>
+                    <svg className="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                    </svg>
+                    Submitting Model Proposal...
+                  </>
+                ) : (
+                  <>
+                    <UploadCloud className="h-5 w-5" />
+                    Submit Model for Admin Review
                   </>
                 )}
               </button>

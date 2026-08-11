@@ -35,6 +35,7 @@ from tortoise import Tortoise
 from app.database import TORTOISE_ORM
 from app.migrate_admin_to_users import migrate as admin_users_to_users
 from app.migrate_add_missing_columns import migrate as add_missing_columns
+from app.migrate_model_submissions import migrate as add_model_submissions
 
 # (label, coroutine function) — applied top to bottom.
 # Order matters: rename tables before reconciling their columns, so the
@@ -42,6 +43,7 @@ from app.migrate_add_missing_columns import migrate as add_missing_columns
 MIGRATIONS = [
     ("consolidate admin_users into users", admin_users_to_users),
     ("add missing columns to existing tables", add_missing_columns),
+    ("add model_submissions and audit_log tables", add_model_submissions),
 ]
 
 

@@ -14,6 +14,7 @@ from app.routes import (
     content_router,
     auth_router,
     dataset_submissions_router,
+    model_submissions_router,
 )
 
 
@@ -44,6 +45,9 @@ app.add_middleware(
 )
 
 app.include_router(health_router)
+app.include_router(auth_router)
+app.include_router(dataset_submissions_router)
+app.include_router(model_submissions_router)
 app.include_router(models_router)
 app.include_router(datasets_router)
 app.include_router(tasks_router)
@@ -52,6 +56,4 @@ app.include_router(leaderboard_router)
 app.include_router(stats_router)
 app.include_router(admin_router)
 app.include_router(content_router)
-app.include_router(auth_router)
-app.include_router(dataset_submissions_router)
 

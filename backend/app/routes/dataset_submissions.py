@@ -2,9 +2,10 @@ import uuid
 from datetime import datetime
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, status, Query
+from fastapi.responses import FileResponse
 from tortoise.transactions import in_transaction
 
-from app.auth import get_current_user, get_current_admin
+from app.auth import get_current_user, get_current_admin, get_user_from_token_or_param
 from app.models.models import Dataset, StoredFile, DatasetAuditLog, User
 from app.schemas.schemas import (
     StoredFileRead,
@@ -14,10 +15,11 @@ from app.schemas.schemas import (
     DatasetAuditLogRead,
     DuplicateWarning,
 )
-from app.services.file_service import save_uploaded_file, promote_file_to_published, mark_file_for_cleanup
+from app.services.file_service import save_uploaded_file, promote_file_to_published, mark_file_for_cleanup, UPLOAD_BASE_DIR
 from app.services.duplicate_detector import detect_duplicates_for_dataset
 
 router = APIRouter(tags=["Dataset Submissions"])
+
 
 async def build_dataset_read(dataset: Dataset) -> DatasetRead:
     """Helper to convert Dataset ORM model to DatasetRead schema with preloaded relations."""
@@ -248,3 +250,53 @@ async def get_dataset_audit_trail(
             created_at=log.created_at,
         ))
     return res
+
+
+@router.delete("/datasets/submissions/{uuid_str}", status_code=status.HTTP_200_OK)
+async def delete_dataset_submission(
+    uuid_str: str,
+    current_user: User = Depends(get_current_user)
+):
+    """Deletes a dataset proposal. Users can delete their own pending proposals; admins can delete any."""
+    dataset = await Dataset.get_or_none(uuid=uuid_str).prefetch_related("submitted_by", "file")
+    if not dataset:
+        raise HTTPException(status_code=404, detail="Dataset proposal not found")
+
+    is_owner = dataset.submitted_by and dataset.submitted_by.id == current_user.id
+    is_admin = current_user.role in ["admin", "superadmin"]
+
+    if not is_admin:
+        if not is_owner:
+            raise HTTPException(status_code=403, detail="You do not have permission to delete this submission")
+        if dataset.approval_status != "pending":
+            raise HTTPException(status_code=400, detail="Cannot delete a submission that has already been reviewed")
+
+    async with in_transaction():
+        if dataset.file:
+            await mark_file_for_cleanup(dataset.file)
+        await DatasetAuditLog.filter(dataset=dataset).delete()
+        await dataset.delete()
+
+    return {"message": "Dataset proposal deleted successfully"}
+
+
+@router.get("/files/download/{file_uuid}")
+async def download_stored_file(
+    file_uuid: str,
+    current_user: User = Depends(get_user_from_token_or_param)
+):
+    """Securely streams uploaded file for admin review or submitter inspection."""
+    stored_file = await StoredFile.get_or_none(uuid=file_uuid)
+    if not stored_file:
+        raise HTTPException(status_code=404, detail="File record not found")
+
+    file_path = (UPLOAD_BASE_DIR.parent / stored_file.storage_path).resolve()
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="File content not found on disk")
+
+    return FileResponse(
+        path=str(file_path),
+        filename=stored_file.original_filename,
+        media_type=stored_file.mime_type or "application/octet-stream"
+    )
+

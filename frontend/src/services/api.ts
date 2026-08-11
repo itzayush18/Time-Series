@@ -352,7 +352,38 @@ export const adminApi = {
     fetchAPI<AuditLogEntry[]>(`/admin/datasets/submissions/${uuid}/audit-trail`, {
       headers: getAuthHeader(),
     }),
+
+  deleteDatasetSubmission: (uuid: string) =>
+    fetchAPI<{ message: string }>(`/datasets/submissions/${uuid}`, {
+      method: 'DELETE',
+      headers: getAuthHeader(),
+    }),
+
+  // Model Submissions (Admin)
+  listModelSubmissions: (status?: string) =>
+    fetchAPI<ModelSubmission[]>(`/admin/models/submissions${status ? `?status=${status}` : ''}`, {
+      headers: getAuthHeader(),
+    }),
+
+  reviewModelSubmission: (uuid: string, status: 'approved' | 'rejected', adminNotes?: string) =>
+    fetchAPI<ModelSubmission>(`/admin/models/submissions/${uuid}/review`, {
+      method: 'POST',
+      body: JSON.stringify({ status, admin_notes: adminNotes }),
+      headers: getAuthHeader(),
+    }),
+
+  getModelAuditTrail: (uuid: string) =>
+    fetchAPI<ModelAuditLogEntry[]>(`/admin/models/submissions/${uuid}/audit-trail`, {
+      headers: getAuthHeader(),
+    }),
+
+  deleteModelSubmission: (uuid: string) =>
+    fetchAPI<{ message: string }>(`/models/submissions/${uuid}`, {
+      method: 'DELETE',
+      headers: getAuthHeader(),
+    }),
 };
+
 
 export interface UserProfile {
   id: number;
@@ -485,5 +516,106 @@ export const datasetSubmissionApi = {
     fetchAPI<DatasetSubmission[]>('/datasets/my-submissions', {
       headers: getAuthHeader(),
     }),
+
+  deleteSubmission: (uuid: string) =>
+    fetchAPI<{ message: string }>(`/datasets/submissions/${uuid}`, {
+      method: 'DELETE',
+      headers: getAuthHeader(),
+    }),
 };
+
+// ─── Model Submission Types ───────────────────────────────────────────────────
+
+export interface ModelSubmissionCreate {
+  name: string;
+  description?: string;
+  paper_url?: string;
+  github_url?: string;
+  paper_title?: string;
+  authors?: string[];
+  publication_year?: number;
+  tags?: string[];
+  supported_tasks?: string[];
+  content?: string;
+  file_uuid?: string;
+}
+
+export interface ModelSubmission {
+  id: number;
+  uuid: string;
+  name: string;
+  description: string | null;
+  paper_url: string | null;
+  github_url: string | null;
+  paper_title: string | null;
+  authors: string[] | null;
+  publication_year: number | null;
+  tags: string[] | null;
+  supported_tasks: string[] | null;
+  content: string | null;
+  approval_status: string;
+  is_published: boolean;
+  file_uuid: string | null;
+  file: StoredFileRead | null;
+  submitted_by_username: string | null;
+  reviewed_by_username: string | null;
+  reviewed_at: string | null;
+  admin_notes: string | null;
+  created_at: string | null;
+}
+
+export interface ModelAuditLogEntry {
+  uuid: string;
+  action: string;
+  performed_by_username: string | null;
+  notes: string | null;
+  created_at: string;
+}
+
+// ─── Model Submission API ─────────────────────────────────────────────────────
+
+export const modelSubmissionApi = {
+  uploadFile: async (file: File): Promise<StoredFileRead> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const headers = getAuthHeader();
+    const response = await fetch(`${BASE_URL}/models/upload-file`, {
+      method: 'POST',
+      headers: { ...headers },
+      body: formData,
+    });
+    if (!response.ok) {
+      const errJson = await response.json().catch(() => null);
+      throw new Error(errJson?.detail || `Upload failed with status ${response.status}`);
+    }
+    return response.json();
+  },
+
+  submitProposal: (payload: ModelSubmissionCreate) =>
+    fetchAPI<ModelSubmission>('/models/submit', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      headers: getAuthHeader(),
+    }),
+
+  getMySubmissions: () =>
+    fetchAPI<ModelSubmission[]>('/models/my-submissions', {
+      headers: getAuthHeader(),
+    }),
+
+  deleteSubmission: (uuid: string) =>
+    fetchAPI<{ message: string }>(`/models/submissions/${uuid}`, {
+      method: 'DELETE',
+      headers: getAuthHeader(),
+    }),
+};
+
+export const fileApi = {
+  getDownloadUrl: (fileUuid: string): string => {
+    const token = typeof window !== 'undefined' ? (localStorage.getItem('token') || localStorage.getItem('admin_token')) : '';
+    return `${BASE_URL}/files/download/${fileUuid}${token ? `?token=${encodeURIComponent(token)}` : ''}`;
+  },
+};
+
+
 
