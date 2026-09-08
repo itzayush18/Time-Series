@@ -237,47 +237,43 @@ R2_SECRET_ACCESS_KEY=
 
 ---
 
-### Step 4: Start Database & Inject Data
+### Step 4: Launch the Platform & Automatic Database Injection
 
-1. **Start the database container:**
-   ```bash
-   docker compose up -d db
-   ```
+`docker-compose.yml` mounts `./prod.sql` into PostgreSQL's `/docker-entrypoint-initdb.d/init.sql`.
 
-2. **Wait for the database healthcheck to pass (approx. 5–10 seconds):**
-   ```bash
-   docker compose ps db
-   ```
+When you run Docker Compose for the first time on a new server, PostgreSQL **automatically executes `prod.sql` on startup**—creating all 16 tables, restoring all 1,016 rows, research papers, benchmark results, and sequence IDs with zero manual intervention.
 
-3. **Inject the SQL dump into PostgreSQL:**
-   ```bash
-   docker compose exec -T db psql -U postgres -d ts_leaderboard < prod.sql
-   ```
-   *This command restores all 16 tables, 1,000+ benchmark results, research papers, CMS guide content, and sequences in one transaction.*
-
----
-
-### Step 5: Start Backend & Frontend Services
-
-Start all services in detached mode:
+Simply start all services in detached mode:
 
 ```bash
 # Run with published container images:
 docker compose up -d
 
-# OR if you cloned the full repo and wish to build containers locally on the server:
+# OR if you wish to build the containers locally on the server:
 docker compose up -d --build
 ```
 
-Check running container status:
+Verify that all three services are running and healthy:
 ```bash
 docker compose ps
 ```
 
-You should see:
-- `ts_leaderboard_db` (healthy, port 5432)
+You will see:
+- `ts_leaderboard_db` (healthy, port 5432) — populated with your data
 - `ts_leaderboard_backend` (healthy, port 8000)
 - `ts_leaderboard_frontend` (running, port 3000)
+
+---
+
+### Step 5: (Optional) Manual Database Re-Injection
+
+If you ever need to re-import, overwrite, or update the database on an existing container without wiping the Docker volume:
+
+```bash
+# Re-inject the SQL dump directly into the running database:
+docker compose exec -T db psql -U postgres -d ts_leaderboard < prod.sql
+```
+*(Since `prod.sql` was generated with clean cascade statements, this cleanly replaces existing tables and data idempotently).*
 
 ---
 
