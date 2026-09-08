@@ -12,6 +12,7 @@ import {
   Loader2
 } from 'lucide-react';
 import { contentApi } from '@/services/api';
+import { taskLabel, taskTheme, useTaskConfigs } from '@/lib/tasks';
 
 interface Paper {
   title: string;
@@ -22,88 +23,19 @@ interface Paper {
   starred: boolean;
 }
 
-function getNormalizedCategory(paper: Paper): string {
-  const cat = paper.category;
-  if (cat === 'Time Series Anomaly Detection' || cat === 'Anomaly Detection') {
-    return 'Anomaly Detection';
-  }
-  if (cat === 'Time Series Early Classification' || cat === 'Classification') {
-    return 'Classification';
-  }
-  if (cat === 'Irregular Time Series Learning' || cat === 'Imputation') {
-    return 'Imputation';
-  }
-  if (cat === 'Time Series Foundation Model') {
-    return 'Others';
-  }
-  if (cat === 'Time Series Forecasting' || cat === 'Long-Term Forecasting' || cat === 'Short-Term Forecasting') {
-    const title = paper.title.toLowerCase();
-    if (title.includes('short') || title.includes('st-') || title.includes('near-term') || title.includes('real-time')) {
-      return 'Short-Term Forecasting';
-    }
-    return 'Long-Term Forecasting';
-  }
-  return 'Others';
+/** Chip and row colour for a research area. Hashed from the name like every task
+ *  colour on the site, so any category — including one an admin introduces —
+ *  gets a stable colour without a lookup table. */
+function categoryColor(category: string): string {
+  return category === 'All' ? '#1d4ed8' : taskTheme(category).hex;
 }
-
-const CATEGORY_COLOR_MAP: Record<string, string> = {
-  'Long-Term Forecasting': '--color-task-ltf',
-  'Short-Term Forecasting': '--color-task-stf',
-  'Imputation': '--color-task-imp',
-  'Classification': '--color-task-cls',
-  'Anomaly Detection': '--color-task-ad',
-  'Others': '--color-muted-foreground'
-};
-
-const CATEGORY_STYLE_MAP: Record<string, { activeBg: string, hoverBg: string, hoverBorder: string, hoverText: string }> = {
-  'All': {
-    activeBg: '#1d4ed8',
-    hoverBg: '#eff6ff',
-    hoverBorder: '#bfdbfe',
-    hoverText: '#1e40af'
-  },
-  'Long-Term Forecasting': {
-    activeBg: '#2563eb',
-    hoverBg: '#eff6ff',
-    hoverBorder: '#bfdbfe',
-    hoverText: '#1d4ed8'
-  },
-  'Short-Term Forecasting': {
-    activeBg: '#0ea5e9',
-    hoverBg: '#f0f9ff',
-    hoverBorder: '#bae6fd',
-    hoverText: '#0369a1'
-  },
-  'Imputation': {
-    activeBg: '#f59e0b',
-    hoverBg: '#fffbeb',
-    hoverBorder: '#fde68a',
-    hoverText: '#b45309'
-  },
-  'Classification': {
-    activeBg: '#7c3aed',
-    hoverBg: '#f5f3ff',
-    hoverBorder: '#ddd6fe',
-    hoverText: '#6d28d9'
-  },
-  'Anomaly Detection': {
-    activeBg: '#ef4444',
-    hoverBg: '#fef2f2',
-    hoverBorder: '#fecaca',
-    hoverText: '#b91c1c'
-  },
-  'Others': {
-    activeBg: '#64748b',
-    hoverBg: '#f8fafc',
-    hoverBorder: '#cbd5e1',
-    hoverText: '#334155'
-  }
-};
 
 export default function ResearchPapers() {
   const [papers, setPapers] = useState<Paper[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Only used to order the chips: benchmark tasks first, in task order.
+  const { configs } = useTaskConfigs();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -139,16 +71,18 @@ export default function ResearchPapers() {
     };
   }, []);
 
-  // Available Categories (5 main + Others)
-  const categories = [
-    'All',
-    'Long-Term Forecasting',
-    'Short-Term Forecasting',
-    'Imputation',
-    'Classification',
-    'Anomaly Detection',
-    'Others'
-  ];
+  /**
+   * Chips are the categories actually stored on the papers — same approach as the
+   * venue filter below. Benchmark-task categories come first in task order, the
+   * rest alphabetically, so nothing is bucketed into a hardcoded "Others" and no
+   * paper becomes unreachable when an admin adds a research area.
+   */
+  const categories = useMemo(() => {
+    const present = new Set(papers.map(p => p.category).filter(Boolean));
+    const taskFirst = configs.map(c => taskLabel(c.name)).filter(l => present.has(l));
+    const rest = Array.from(present).filter(c => !taskFirst.includes(c)).sort();
+    return ['All', ...taskFirst, ...rest];
+  }, [papers, configs]);
 
   // Major Venues for filtering (e.g. KDD, ICLR, NeurIPS, AAAI, IJCAI)
   const venues = useMemo(() => {
@@ -163,48 +97,34 @@ export default function ResearchPapers() {
   // Filter and sort papers based on search, filters, and custom ordering
   const filteredPapers = useMemo(() => {
     const list = papers.filter((p) => {
-      const normalizedCat = getNormalizedCategory(p);
-      
       // Category filter
-      if (selectedCategory !== 'All' && normalizedCat !== selectedCategory) return false;
-      
+      if (selectedCategory !== 'All' && p.category !== selectedCategory) return false;
+
       // Venue filter
       if (selectedVenue !== 'All') {
         const vPrefix = p.venue.split(' ')[0];
         if (vPrefix !== selectedVenue) return false;
       }
-      
+
       // Search query filter
       if (!searchQuery) return true;
       const q = searchQuery.toLowerCase().trim();
       return (
         p.title.toLowerCase().includes(q) ||
         p.venue.toLowerCase().includes(q) ||
-        normalizedCat.toLowerCase().includes(q)
+        p.category.toLowerCase().includes(q)
       );
     });
 
-    const CATEGORY_ORDER = [
-      'Long-Term Forecasting',
-      'Short-Term Forecasting',
-      'Imputation',
-      'Classification',
-      'Anomaly Detection',
-      'Others'
-    ];
-
-    // Sort list: MSTN on top, then grouped by CATEGORY_ORDER sequence, then alphabetically by title
+    // Sort list: MSTN on top, then grouped in chip order, then alphabetically by title
     return [...list].sort((a, b) => {
       const aIsMstn = a.title.toLowerCase().includes('mstn');
       const bIsMstn = b.title.toLowerCase().includes('mstn');
       if (aIsMstn && !bIsMstn) return -1;
       if (!aIsMstn && bIsMstn) return 1;
 
-      const catA = getNormalizedCategory(a);
-      const catB = getNormalizedCategory(b);
-      const idxA = CATEGORY_ORDER.indexOf(catA);
-      const idxB = CATEGORY_ORDER.indexOf(catB);
-      
+      const idxA = categories.indexOf(a.category);
+      const idxB = categories.indexOf(b.category);
       const orderA = idxA === -1 ? 99 : idxA;
       const orderB = idxB === -1 ? 99 : idxB;
 
@@ -214,7 +134,7 @@ export default function ResearchPapers() {
 
       return a.title.localeCompare(b.title);
     });
-  }, [papers, searchQuery, selectedCategory, selectedVenue]);
+  }, [papers, searchQuery, selectedCategory, selectedVenue, categories]);
 
   // Statistics
   const stats = useMemo(() => {
@@ -304,18 +224,18 @@ export default function ResearchPapers() {
             <span className="text-xs text-slate-900 font-semibold uppercase tracking-wider">Research Area</span>
             <div className="flex flex-wrap gap-1.5">
               {categories.map((cat) => {
-                const styles = CATEGORY_STYLE_MAP[cat] || CATEGORY_STYLE_MAP['Others'];
+                const color = categoryColor(cat);
                 const isActive = selectedCategory === cat;
                 const isHovered = hoveredCategory === cat;
 
                 const buttonStyle: React.CSSProperties = {};
                 if (isActive) {
-                  buttonStyle.backgroundColor = styles.activeBg;
-                  buttonStyle.borderColor = styles.activeBg;
+                  buttonStyle.backgroundColor = color;
+                  buttonStyle.borderColor = color;
                 } else if (isHovered) {
-                  buttonStyle.backgroundColor = styles.hoverBg;
-                  buttonStyle.borderColor = styles.hoverBorder;
-                  buttonStyle.color = styles.hoverText;
+                  buttonStyle.backgroundColor = `color-mix(in srgb, ${color} 8%, transparent)`;
+                  buttonStyle.borderColor = `color-mix(in srgb, ${color} 30%, transparent)`;
+                  buttonStyle.color = color;
                 }
 
                 return (
@@ -371,10 +291,9 @@ export default function ResearchPapers() {
               </thead>
               <tbody className="divide-y divide-[var(--line)]/60 bg-white">
                 {filteredPapers.map((paper, idx) => {
-                  const normalizedCat = getNormalizedCategory(paper);
-                  const catColorVar = CATEGORY_COLOR_MAP[normalizedCat] || '--color-task-ltf';
+                  const catColor = categoryColor(paper.category);
                   return (
-                    <tr key={idx} className="hover:bg-slate-50/50 transition-colors" style={{ borderLeft: `4px solid var(${catColorVar})` }}>
+                    <tr key={idx} className="hover:bg-slate-50/50 transition-colors" style={{ borderLeft: `4px solid ${catColor}` }}>
                       <td className="px-4 py-4.5">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-sm font-bold text-black leading-snug">
@@ -385,13 +304,13 @@ export default function ResearchPapers() {
                               Key Paper
                             </span>
                           )}
-                          <span className="text-[9px] font-bold px-2 py-0.5 rounded" style={{ backgroundColor: `color-mix(in srgb, var(${catColorVar}) 15%, transparent)`, color: `var(${catColorVar})` }}>
-                            {normalizedCat}
+                          <span className="text-[9px] font-bold px-2 py-0.5 rounded" style={{ backgroundColor: `color-mix(in srgb, ${catColor} 15%, transparent)`, color: catColor }}>
+                            {paper.category}
                           </span>
                         </div>
                       </td>
                       <td className="px-4 py-4.5 whitespace-nowrap text-xs text-[var(--muted)]">
-                        <span className="inline-flex items-center rounded-md px-2 py-1 text-[10px] font-bold border" style={{ backgroundColor: `color-mix(in srgb, var(${catColorVar}) 10%, transparent)`, color: `var(${catColorVar})`, borderColor: `color-mix(in srgb, var(${catColorVar}) 20%, transparent)` }}>
+                        <span className="inline-flex items-center rounded-md px-2 py-1 text-[10px] font-bold border" style={{ backgroundColor: `color-mix(in srgb, ${catColor} 10%, transparent)`, color: catColor, borderColor: `color-mix(in srgb, ${catColor} 20%, transparent)` }}>
                           {paper.venue}
                         </span>
                       </td>

@@ -5,17 +5,18 @@ export interface TaskSummary {
   description: string;
   model_count: number;
   dataset_count: number;
-  primary_metric: string;
+  /** Every metric the task accepts, ranking metric first. */
+  metrics: string[];
 }
 
 export interface OverallLeaderboardEntry {
   rank: number;
   model_name: string;
-  long_term: number | null;
-  short_term: number | null;
-  imputation: number | null;
-  classification: number | null;
-  anomaly_detection: number | null;
+  /** Ranking metric per task, keyed by task name. */
+  scores: Record<string, number | null>;
+  /** Every metric with a result, task name -> metric name -> value. */
+  metric_scores: Record<string, Record<string, number>>;
+  supported_tasks?: string[];
   overall_score: number;
 }
 
@@ -51,7 +52,6 @@ export interface ModelDetail {
   model: ModelRead;
   supported_tasks: string[];
   benchmark_scores: ModelPerformanceEntry[];
-  dataset_performance: Record<string, number | string>[];
 }
 
 export interface DatasetRead {
@@ -91,6 +91,9 @@ export interface PageContent {
   content: string;
   breadcrumb_label: string | null;
   sort_order: number;
+  // Admin endpoints only — /content/pages omits both (it is already filtered to published).
+  id?: number;
+  is_published?: boolean;
 }
 
 export interface SiteSetting {
@@ -108,13 +111,37 @@ export interface ResearchPaper {
   starred: boolean;
 }
 
-// ─── Admin ────────────────────────────────────────────────────────────────────
+// ─── Accounts ─────────────────────────────────────────────────────────────────
 
-export interface AdminUser {
+/** One account, as `UserAccountRead` returns it from /auth/me, /admin/me and
+ *  /admin/users. Profile fields are null on accounts created before signup
+ *  started collecting them. */
+export interface UserAccount {
   id: number;
   username: string;
   role: string;
   is_active: boolean;
+  full_name: string | null;
+  email: string | null;
+  phone: string | null;
+  education: string | null;
+  linkedin_url: string | null;
+  github_url: string | null;
+  created_at: string;
+}
+export type AdminUser = UserAccount;
+export type UserProfile = UserAccount;
+
+/** Everything needed to create an account. `/admin/users` adds `role`. */
+export interface AccountCreate {
+  username: string;
+  password: string;
+  full_name: string;
+  email: string;
+  education: string;
+  phone?: string;
+  linkedin_url?: string;
+  github_url?: string;
 }
 
 export interface TokenResponse {
@@ -158,18 +185,19 @@ async function fetchAPI<T>(endpoint: string, options?: RequestInit): Promise<T> 
       let errorMsg = `API Error: ${response.status} ${response.statusText}`;
       try {
         const errorData = await response.json();
-        if (errorData && errorData.detail) {
-          if (typeof errorData.detail === 'string') {
-            errorMsg = errorData.detail;
-          } else if (Array.isArray(errorData.detail)) {
-            errorMsg = errorData.detail.map((e: any) => e.msg).join(', ');
-          }
+        const detail = errorData?.detail;
+        if (typeof detail === 'string') {
+          errorMsg = detail;
+        } else if (Array.isArray(detail)) {
+          errorMsg = detail.map((e: { msg?: string }) => e.msg).filter(Boolean).join(', ') || errorMsg;
         }
-      } catch (_) {
-        // failed to parse json
+      } catch {
+        // response body was not JSON; keep the status-line message
       }
       throw new Error(errorMsg);
     }
+    // DELETE endpoints answer 204 with no body — response.json() would throw.
+    if (response.status === 204) return undefined as T;
     return (await response.json()) as T;
   } catch (error) {
     console.error(`Error calling API endpoint: ${url}`, error);
@@ -183,6 +211,12 @@ function getAuthHeader(): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+/** Message from a caught error. fetchAPI always throws Error, so this beats
+ *  `catch (e: any) { e.message }` without losing the server's detail text. */
+export function errorMessage(e: unknown, fallback: string): string {
+  return e instanceof Error && e.message ? e.message : fallback;
+}
+
 
 // ─── Public API ───────────────────────────────────────────────────────────────
 
@@ -192,8 +226,26 @@ export interface DashboardStats {
   results_count: number;
 }
 
+export interface MetricConfig {
+  name: string;
+  higher_is_better: boolean;
+  is_primary: boolean;
+}
+
+/** A task plus the metrics it accepts, from GET /tasks/config (backed by the
+ *  task_metrics table). Use this rather than hardcoding metric names or sort
+ *  directions — it is what makes an admin-created task work. */
+export interface TaskConfig {
+  id: number;
+  name: string;
+  description: string | null;
+  metrics: MetricConfig[];
+  primary_metric: string | null;
+}
+
 export const api = {
   getTasksSummary: () => fetchAPI<TaskSummary[]>('/tasks/summary'),
+  getTaskConfigs: () => fetchAPI<TaskConfig[]>('/tasks/config'),
   getOverallLeaderboard: () => fetchAPI<OverallLeaderboardEntry[]>('/leaderboard/overall'),
   getLeaderboard: (task: string, dataset: string, metric: string) =>
     fetchAPI<LeaderboardEntry[]>(`/leaderboard?task=${encodeURIComponent(task)}&dataset=${encodeURIComponent(dataset)}&metric=${encodeURIComponent(metric)}`),
@@ -202,7 +254,7 @@ export const api = {
   getModels: () => fetchAPI<ModelRead[]>('/models'),
   getDatasets: () => fetchAPI<DatasetRead[]>('/datasets'),
   getResults: (filters?: { model?: string; dataset?: string; task?: string; metric?: string }) => {
-    let params = new URLSearchParams();
+    const params = new URLSearchParams();
     if (filters?.model) params.append('model', filters.model);
     if (filters?.dataset) params.append('dataset', filters.dataset);
     if (filters?.task) params.append('task', filters.task);
@@ -226,6 +278,52 @@ export const contentApi = {
 };
 
 // ─── Admin API (protected) ────────────────────────────────────────────────────
+
+/** A registered model as the admin panel sees it. `tasks` and `result_count` are
+ *  derived from the model's results — there is no tasks column on a model. */
+export interface AdminModel {
+  id: number;
+  name: string;
+  description: string | null;
+  paper_title: string | null;
+  paper_url: string | null;
+  github_url: string | null;
+  publication_year: number | null;
+  created_at: string;
+  result_count: number;
+  tasks: string[];
+}
+
+export interface ModelWrite {
+  name: string;
+  description?: string | null;
+  paper_title?: string | null;
+  paper_url?: string | null;
+  github_url?: string | null;
+  publication_year?: number | null;
+}
+
+/** A benchmark result flattened to names (GET /admin/models/{id}/results). */
+export interface AdminResult {
+  id: number;
+  model_name: string;
+  task_name: string;
+  dataset_name: string;
+  metric_name: string;
+  value: number;
+  prediction_horizon: number | null;
+  lookback_window: number | null;
+}
+
+export interface ResultWrite {
+  model_name: string;
+  task_name: string;
+  dataset_name: string;
+  metric_name: string;
+  value: number;
+  prediction_horizon?: number | null;
+  lookback_window?: number | null;
+}
 
 export const adminApi = {
   login: (username: string, password: string) =>
@@ -264,7 +362,7 @@ export const adminApi = {
       headers: getAuthHeader(),
     }),
   deletePaper: (id: number) =>
-    fetch(`${BASE_URL}/admin/papers/${id}`, {
+    fetchAPI<void>(`/admin/papers/${id}`, {
       method: 'DELETE',
       headers: getAuthHeader(),
     }),
@@ -278,6 +376,10 @@ export const adminApi = {
       body: JSON.stringify({ description, content }),
       headers: getAuthHeader(),
     }),
+
+  // Every metric, for the tasks that accept any of them (no task_metrics rows).
+  listMetrics: () =>
+    fetchAPI<{ id: number; name: string; higher_is_better: boolean }[]>('/admin/metrics', { headers: getAuthHeader() }),
 
   // Datasets
   listDatasets: () =>
@@ -295,9 +397,52 @@ export const adminApi = {
       headers: getAuthHeader(),
     }),
   deleteDataset: (id: number) =>
-    fetch(`${BASE_URL}/admin/datasets/${id}`, {
+    fetchAPI<void>(`/admin/datasets/${id}`, {
       method: 'DELETE',
-      headers: { ...getAuthHeader(), 'Content-Type': 'application/json' },
+      headers: getAuthHeader(),
+    }),
+
+  // Models
+  listModels: () =>
+    fetchAPI<AdminModel[]>('/admin/models', { headers: getAuthHeader() }),
+  createModel: (body: ModelWrite) =>
+    fetchAPI<AdminModel>('/admin/models', {
+      method: 'POST',
+      body: JSON.stringify(body),
+      headers: getAuthHeader(),
+    }),
+  updateModel: (id: number, body: ModelWrite) =>
+    fetchAPI<AdminModel>(`/admin/models/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+      headers: getAuthHeader(),
+    }),
+  deleteModel: (id: number) =>
+    fetchAPI<void>(`/admin/models/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeader(),
+    }),
+
+  // Benchmark results. A model's tasks are the tasks of its results, so this is
+  // where a model's task coverage is actually changed.
+  listModelResults: (modelId: number) =>
+    fetchAPI<AdminResult[]>(`/admin/models/${modelId}/results`, { headers: getAuthHeader() }),
+  createResult: (body: ResultWrite) =>
+    fetchAPI<unknown>('/results', {
+      method: 'POST',
+      body: JSON.stringify(body),
+      headers: getAuthHeader(),
+    }),
+  updateResult: (id: number, body: ResultWrite) =>
+    fetchAPI<AdminResult>(`/admin/results/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+      headers: getAuthHeader(),
+    }),
+  deleteResult: (id: number) =>
+    fetchAPI<void>(`/admin/results/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeader(),
     }),
 
   // Settings
@@ -313,7 +458,7 @@ export const adminApi = {
   // Users (superadmin only)
   listUsers: () =>
     fetchAPI<AdminUser[]>('/admin/users', { headers: getAuthHeader() }),
-  createUser: (body: { username: string; password: string; role: string }) =>
+  createUser: (body: AccountCreate & { role: string }) =>
     fetchAPI<AdminUser>('/admin/users', {
       method: 'POST',
       body: JSON.stringify(body),
@@ -326,9 +471,9 @@ export const adminApi = {
       headers: getAuthHeader(),
     }),
   deleteUser: (id: number) =>
-    fetch(`${BASE_URL}/admin/users/${id}`, {
+    fetchAPI<void>(`/admin/users/${id}`, {
       method: 'DELETE',
-      headers: { ...getAuthHeader(), 'Content-Type': 'application/json' },
+      headers: getAuthHeader(),
     }),
   // Submissions (Admin)
   listSubmissions: (status?: string) =>
@@ -365,10 +510,15 @@ export const adminApi = {
       headers: getAuthHeader(),
     }),
 
-  reviewModelSubmission: (uuid: string, status: 'approved' | 'rejected', adminNotes?: string) =>
+  reviewModelSubmission: (
+    uuid: string,
+    status: 'approved' | 'rejected' | 'deletion_approved' | 'deletion_rejected',
+    adminNotes?: string,
+    supportedTasks?: string[]
+  ) =>
     fetchAPI<ModelSubmission>(`/admin/models/submissions/${uuid}/review`, {
       method: 'POST',
-      body: JSON.stringify({ status, admin_notes: adminNotes }),
+      body: JSON.stringify({ status, admin_notes: adminNotes, supported_tasks: supportedTasks }),
       headers: getAuthHeader(),
     }),
 
@@ -385,14 +535,6 @@ export const adminApi = {
 };
 
 
-export interface UserProfile {
-  id: number;
-  username: string;
-  role: string;
-  is_active: boolean;
-  created_at: string;
-}
-
 export const authApi = {
   login: (username: string, password: string, adminLogin: boolean = false) =>
     fetchAPI<TokenResponse>('/auth/login', {
@@ -400,10 +542,11 @@ export const authApi = {
       body: JSON.stringify({ username, password, admin_login: adminLogin }),
     }),
 
-  register: (username: string, password: string) =>
-    fetchAPI<UserProfile>('/auth/register', {
+  // Signing up logs you straight in — the response is a token, not a profile.
+  register: (body: AccountCreate) =>
+    fetchAPI<TokenResponse>('/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify(body),
     }),
 
   getMe: () =>
@@ -600,6 +743,26 @@ export const modelSubmissionApi = {
 
   getMySubmissions: () =>
     fetchAPI<ModelSubmission[]>('/models/my-submissions', {
+      headers: getAuthHeader(),
+    }),
+
+  updateSubmission: (uuid: string, payload: ModelSubmissionCreate) =>
+    fetchAPI<ModelSubmission>(`/models/submissions/${uuid}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+      headers: getAuthHeader(),
+    }),
+
+  requestDeletion: (uuid: string, reason?: string) =>
+    fetchAPI<ModelSubmission>(`/models/submissions/${uuid}/request-deletion`, {
+      method: 'POST',
+      body: JSON.stringify({ reason: reason || undefined }),
+      headers: getAuthHeader(),
+    }),
+
+  cancelDeletion: (uuid: string) =>
+    fetchAPI<ModelSubmission>(`/models/submissions/${uuid}/cancel-deletion`, {
+      method: 'POST',
       headers: getAuthHeader(),
     }),
 

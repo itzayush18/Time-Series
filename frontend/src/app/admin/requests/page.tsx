@@ -21,10 +21,8 @@ import {
   ShieldCheck, 
   ShieldAlert,
   Search,
-  Filter,
   User,
   Calendar,
-  Check,
   X,
   Download,
   Trash2
@@ -41,7 +39,6 @@ export default function AdminDatasetRequestsPage() {
   const [selectedSub, setSelectedSub] = useState<DatasetSubmission | null>(null);
   const [duplicates, setDuplicates] = useState<DuplicateWarning[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
-  const [loadingExtras, setLoadingExtras] = useState(false);
 
   // Review action state
   const [reviewNotes, setReviewNotes] = useState('');
@@ -49,28 +46,26 @@ export default function AdminDatasetRequestsPage() {
   const [actionSuccess, setActionSuccess] = useState('');
   const [actionError, setActionError] = useState('');
 
-  const loadSubmissions = async () => {
-    setLoading(true);
-    try {
-      const data = await adminApi.listSubmissions(filterStatus === 'all' ? undefined : filterStatus);
-      setSubmissions(data);
-    } catch (err) {
-      console.error('Failed to load dataset submissions:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  // Bumped after a review/delete to re-run the fetch effect. Calling a loader
+  // function from the effect body instead setStates synchronously on mount.
+  const [reloadKey, setReloadKey] = useState(0);
+  const reload = () => setReloadKey(k => k + 1);
 
   useEffect(() => {
-    loadSubmissions();
-  }, [filterStatus]);
+    let current = true;
+    adminApi.listSubmissions(filterStatus === 'all' ? undefined : filterStatus)
+      .then(data => { if (current) setSubmissions(data); })
+      .catch(err => console.error('Failed to load dataset submissions:', err))
+      .finally(() => { if (current) setLoading(false); });
+    // A fast filter switch can land two responses out of order otherwise.
+    return () => { current = false; };
+  }, [filterStatus, reloadKey]);
 
   const openInspector = async (sub: DatasetSubmission) => {
     setSelectedSub(sub);
     setReviewNotes(sub.admin_notes || '');
     setActionSuccess('');
     setActionError('');
-    setLoadingExtras(true);
 
     try {
       const [dupRes, auditRes] = await Promise.all([
@@ -81,8 +76,6 @@ export default function AdminDatasetRequestsPage() {
       setAuditLogs(auditRes);
     } catch (err) {
       console.error('Error fetching extras:', err);
-    } finally {
-      setLoadingExtras(false);
     }
   };
 
@@ -96,12 +89,12 @@ export default function AdminDatasetRequestsPage() {
       const updated = await adminApi.reviewSubmission(selectedSub.uuid, targetStatus, reviewNotes.trim() || undefined);
       setSelectedSub(updated);
       setActionSuccess(`Dataset successfully ${targetStatus}!`);
-      loadSubmissions();
+      reload();
       // Reload audit logs
       const freshAudit = await adminApi.getAuditTrail(selectedSub.uuid).catch(() => []);
       setAuditLogs(freshAudit);
-    } catch (err: any) {
-      setActionError(err.message || `Failed to set status to ${targetStatus}`);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : `Failed to set status to ${targetStatus}`);
     } finally {
       setActionLoading(false);
     }
@@ -113,9 +106,9 @@ export default function AdminDatasetRequestsPage() {
     try {
       await adminApi.deleteDatasetSubmission(uuid);
       setSelectedSub(null);
-      loadSubmissions();
-    } catch (err: any) {
-      setActionError(err.message || 'Failed to delete submission');
+      reload();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to delete submission');
     } finally {
       setActionLoading(false);
     }

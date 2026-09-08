@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -15,23 +15,22 @@ import {
   FileText,
   Database,
   Search,
-  Shield,
   User,
   LogIn
 } from 'lucide-react';
 import { GUIDE_CONTENT_READY } from '@/components/DynamicGuidePage';
+import { taskLabel, taskSlug, useTaskConfigs } from '@/lib/tasks';
+import { clearStored, setStored, useStored } from '@/lib/stored';
 
-interface SidebarSubItem {
-  name: string;
-  href?: string;
-  items?: { name: string; href: string }[];
-}
+type NavLink = { name: string; href: string };
+/** A collapsible group of links, labelled by task name. */
+type NavGroup = { name: string; items: NavLink[] };
 
 interface SidebarItem {
   name: string;
   href: string;
-  icon: React.ComponentType<any>;
-  subItems?: (SidebarSubItem | { name: string; href: string })[];
+  icon: React.ComponentType<{ className?: string }>;
+  subItems?: (NavLink | NavGroup)[];
 }
 interface SearchItem {
   title: string;
@@ -40,99 +39,142 @@ interface SearchItem {
   snippet: string;
 }
 
-const searchIndex: SearchItem[] = [
-  // Introduction Guide
+// Entries that are not derivable from a task: hand-written anchors into the
+// introduction and the two worked dataset examples. Per-task guide and
+// leaderboard entries are generated from /tasks/config in `searchIndex` below.
+const STATIC_SEARCH_INDEX: SearchItem[] = [
   { title: 'Introduction to Time Series', category: 'Guide', href: '/guide/introduction', snippet: 'Components of Time Series, Trends, Seasonality, Cyclical patterns, and Noise.' },
   { title: 'Trends in Time Series', category: 'Guide', href: '/guide/introduction#1-trend', snippet: 'Long-term progression or direction of time series data.' },
   { title: 'Seasonality in Time Series', category: 'Guide', href: '/guide/introduction#2-seasonality', snippet: 'Repetitive, predictable fluctuations within a fixed period.' },
   { title: 'Cyclical Patterns', category: 'Guide', href: '/guide/introduction#3-cyclical-patterns', snippet: 'Fluctuations without fixed seasonal periods, often economic cycles.' },
   { title: 'Irregular/Noise Component', category: 'Guide', href: '/guide/introduction#4-irregular-noise', snippet: 'Random, unpredictable residuals in time series analysis.' },
   { title: 'Stationarity & Differencing', category: 'Guide', href: '/guide/introduction#stationarity', snippet: 'Mean, variance, and autocovariance remaining constant over time.' },
-
-  // Long-Term Forecasting Guide
-  { title: 'Long-Term Forecasting Guide', category: 'Guide', href: '/guide/long-term-forecasting', snippet: 'Predicting values far into the future, scaling windows, and benchmark tasks.' },
-  { title: 'What is Long-Term Forecasting?', category: 'Guide', href: '/guide/long-term-forecasting#1-introduction', snippet: 'Forecasting horizons exceeding 96 steps or more.' },
-  { title: 'Common Architectures for Long-Term', category: 'Guide', href: '/guide/long-term-forecasting#common-architectures', snippet: 'PatchTST, DLinear, N-BEATS, and vanilla Transformers.' },
-
-  // Short-Term Forecasting Guide
-  { title: 'Short-Term Forecasting Guide', category: 'Guide', href: '/guide/short-term-forecasting', snippet: 'Immediate predictions, next-step modeling, and localized patterns.' },
-  { title: 'Short-Term vs Long-Term Forecasting', category: 'Guide', href: '/guide/short-term-forecasting#1-introduction', snippet: 'Capturing autoregressive transitions and sudden peaks.' },
-
-  // Imputation Guide
-  { title: 'Imputation Guide', category: 'Guide', href: '/guide/imputation', snippet: 'Filling in missing values, sensor failures, and data reconstruction.' },
-
-  // Classification Guide
-  { title: 'Classification Guide', category: 'Guide', href: '/guide/classification', snippet: 'Categorizing time series sequences, heart rate patterns, and gesture recognition.' },
-
-  // Anomaly Detection Guide
-  { title: 'Anomaly Detection Guide', category: 'Guide', href: '/guide/anomaly-detection', snippet: 'Spotting outliers, structural shifts, and unusual spikes in data.' },
-
-  // ETTh1 Dataset
   { title: 'ETTh1 Dataset Guide', category: 'Dataset', href: '/guide/datasets/long-term-forecasting/etth1', snippet: 'Electricity Transformer Temperature dataset containing load and target variables.' },
   { title: 'ETTh1 Target Oil Temperature', category: 'Dataset', href: '/guide/datasets/long-term-forecasting/etth1#2-what-the-dataset-contains', snippet: 'Primary variable indicating electricity transformer health.' },
-
-  // Weather Dataset
   { title: 'Weather Dataset Guide', category: 'Dataset', href: '/guide/datasets/long-term-forecasting/weather', snippet: 'Max Planck Institute dataset with 21 meteorological features recorded at 10-minute intervals.' },
   { title: 'Weather Dataset Tasks', category: 'Dataset', href: '/guide/datasets/long-term-forecasting/weather#4-commonly-used-tasks', snippet: 'Multivariate forecasting, imputation, and anomaly detection.' },
-
-  // Leaderboards
-  { title: 'Overall Leaderboard', category: 'Leaderboard', href: '/leaderboard', snippet: 'Rankings of time series models across all forecasting, imputation, classification, and anomaly detection tasks.' },
-  { title: 'Long-Term Forecasting Leaderboard', category: 'Leaderboard', href: '/leaderboard/long_term_forecasting', snippet: 'Model rankings for long-term horizon forecasting benchmarks.' },
-  { title: 'Short-Term Forecasting Leaderboard', category: 'Leaderboard', href: '/leaderboard/short_term_forecasting', snippet: 'Model rankings for short-term horizon forecasting benchmarks.' },
-  { title: 'Imputation Leaderboard', category: 'Leaderboard', href: '/leaderboard/imputation', snippet: 'Model rankings for time series missing value imputation.' },
-  { title: 'Classification Leaderboard', category: 'Leaderboard', href: '/leaderboard/classification', snippet: 'Model rankings for time series classification.' },
-  { title: 'Anomaly Detection Leaderboard', category: 'Leaderboard', href: '/leaderboard/anomaly_detection', snippet: 'Model rankings for time series anomaly detection.' }
+  { title: 'Overall Leaderboard', category: 'Leaderboard', href: '/leaderboard', snippet: 'Rankings of time series models across every benchmark task.' },
 ];
+
+/**
+ * Which datasets have a guide page, grouped by task name.
+ *
+ * ponytail: still a literal, because the guide URLs use slugs that do not all
+ * round-trip to a dataset name (`electricity` -> `ECL`). Expose
+ * `Dataset.supported_tasks` on `DatasetRead` and drive this from
+ * `GET /datasets` once those slugs are reconciled.
+ */
+const DATASET_NAV: NavGroup[] = [
+  { name: 'long_term_forecasting', items: [
+    { name: 'ETTm1', href: '/guide/datasets/long-term-forecasting/ettm1' },
+    { name: 'ETTm2', href: '/guide/datasets/long-term-forecasting/ettm2' },
+    { name: 'ETTh1', href: '/guide/datasets/long-term-forecasting/etth1' },
+    { name: 'ETTh2', href: '/guide/datasets/long-term-forecasting/etth2' },
+    { name: 'Weather', href: '/guide/datasets/long-term-forecasting/weather' },
+    { name: 'Electricity', href: '/guide/datasets/long-term-forecasting/electricity' },
+    { name: 'Traffic', href: '/guide/datasets/long-term-forecasting/traffic' },
+    { name: 'Exchange', href: '/guide/datasets/long-term-forecasting/exchange' },
+    { name: 'ILI', href: '/guide/datasets/long-term-forecasting/ili' },
+    { name: 'PEMS03', href: '/guide/datasets/long-term-forecasting/pemso3' },
+    { name: 'PEMS04', href: '/guide/datasets/long-term-forecasting/pemso4' },
+    { name: 'PEMS07', href: '/guide/datasets/long-term-forecasting/pemso7' },
+    { name: 'PEMS08', href: '/guide/datasets/long-term-forecasting/pemso8' },
+  ]},
+  { name: 'short_term_forecasting', items: [
+    { name: 'M4-Yearly', href: '/guide/datasets/short-term-forecasting/m4-yearly' },
+    { name: 'M4-Quarterly', href: '/guide/datasets/short-term-forecasting/m4-quarterly' },
+    { name: 'M4-Monthly', href: '/guide/datasets/short-term-forecasting/m4-monthly' },
+    { name: 'M4-Weekly', href: '/guide/datasets/short-term-forecasting/m4-weekly' },
+    { name: 'M4-Daily', href: '/guide/datasets/short-term-forecasting/m4-daily' },
+    { name: 'M4-Hourly', href: '/guide/datasets/short-term-forecasting/m4-hourly' },
+  ]},
+  { name: 'imputation', items: [
+    { name: 'ETTh1', href: '/guide/datasets/imputation/etth1' },
+    { name: 'ETTh2', href: '/guide/datasets/imputation/etth2' },
+    { name: 'ETTm1', href: '/guide/datasets/imputation/ettm1' },
+    { name: 'ETTm2', href: '/guide/datasets/imputation/ettm2' },
+    { name: 'Electricity', href: '/guide/datasets/imputation/electricity' },
+    { name: 'Weather', href: '/guide/datasets/imputation/weather' },
+  ]},
+  { name: 'classification', items: [
+    { name: 'EthanolConcentration', href: '/guide/datasets/classification/ethanol-concentration' },
+    { name: 'FaceDetection', href: '/guide/datasets/classification/face-detection' },
+    { name: 'Handwriting', href: '/guide/datasets/classification/handwriting' },
+    { name: 'Heartbeat', href: '/guide/datasets/classification/heartbeat' },
+    { name: 'JapaneseVowels', href: '/guide/datasets/classification/japanese-vowels' },
+    { name: 'PEMS-SF', href: '/guide/datasets/classification/pems-sf' },
+    { name: 'SelfRegulationSCP1', href: '/guide/datasets/classification/selfregulationscp1' },
+    { name: 'SelfRegulationSCP2', href: '/guide/datasets/classification/selfregulationscp2' },
+    { name: 'SpokenArabicDigits', href: '/guide/datasets/classification/spokenarabicdigits' },
+    { name: 'UWaveGestureLibrary', href: '/guide/datasets/classification/uwavegesturelibrary' },
+  ]},
+  { name: 'anomaly_detection', items: [
+    { name: 'SMD', href: '/guide/datasets/anomaly-detection/smd' },
+    { name: 'MSL', href: '/guide/datasets/anomaly-detection/msl' },
+    { name: 'SMAP', href: '/guide/datasets/anomaly-detection/smap' },
+    { name: 'SWaT', href: '/guide/datasets/anomaly-detection/swat' },
+    { name: 'PSM', href: '/guide/datasets/anomaly-detection/psm' },
+  ]},
+];
+
+/** Reading order across every dataset group, for prev/next pagination and for
+ *  /guide/datasets, which redirects to the first entry. */
+export const FLAT_DATASETS: NavLink[] = DATASET_NAV.flatMap((group) => group.items);
 
 export default function ThemeLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
-  const router = useRouter();
-
-  // Bypass ThemeLayout entirely for admin, login, and account routes — they have their own layouts
+  // Admin, login and account routes bring their own chrome. This is a separate
+  // component so SiteChrome's hooks stay unconditional — the check used to be an
+  // early return sitting above every useState in the same function.
   if (pathname.startsWith('/admin') || pathname === '/login' || pathname === '/account') {
     return <>{children}</>;
   }
+  return <SiteChrome pathname={pathname}>{children}</SiteChrome>;
+}
 
+function SiteChrome({ pathname, children }: { pathname: string; children: React.ReactNode }) {
+  const router = useRouter();
+  // Task tabs, guide links and search entries all come from task_metrics via
+  // GET /tasks/config, so a task an admin adds appears in the nav on its own.
+  const { configs } = useTaskConfigs();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [isCollapsed, setIsCollapsed] = useState(false);
-  const [guideExpanded, setGuideExpanded] = useState(false);
-  const [tasksExpanded, setTasksExpanded] = useState(false);
-  const [datasetsExpanded, setDatasetsExpanded] = useState(false);
-  const [expandedDatasetTasks, setExpandedDatasetTasks] = useState<Record<string, boolean>>({
-    'Long-term forecasting': true,
-    'Short-term forecasting': false,
-    'Imputation': false,
-    'Classification': false
-  });
-  const [dynamicSubItems, setDynamicSubItems] = useState<{ name: string; id: string; level: number }[]>([]);
+  // `null` on a section means "follow the route"; an explicit toggle wins after that.
+  const [guideExpanded, setGuideExpanded] = useState<boolean | null>(null);
+  const [tasksExpanded, setTasksExpanded] = useState<boolean | null>(null);
+  const [datasetsExpanded, setDatasetsExpanded] = useState<boolean | null>(null);
+  const [expandedDatasetTasks, setExpandedDatasetTasks] = useState<Record<string, boolean>>({});
+  const [headings, setHeadings] = useState<{ path: string; items: { name: string; id: string; level: number }[] }>({ path: '', items: [] });
   const [activeHeadingId, setActiveHeadingId] = useState<string>('');
-  const [mounted, setMounted] = useState(false);
-  const [userRole, setUserRole] = useState<string | null>(null);
-  const [userName, setUserName] = useState<string | null>(null);
+
+  // Sidebar width and signed-in identity live in localStorage, read without an effect.
+  const isCollapsed = useStored('sidebar-collapsed') === 'true';
+  const userRole = useStored('role');
+  const storedName = useStored('username');
+  const storedAdminName = useStored('admin_username');
+  const userName = storedName || storedAdminName;
+
+  const onGuideRoute = pathname.startsWith('/guide') && !pathname.startsWith('/guide/datasets');
+  const onDatasetRoute = pathname.startsWith('/guide/datasets');
+  const onTaskRoute = pathname.startsWith('/leaderboard/') && pathname !== '/leaderboard';
+  // Dataset group owning the current route; off-route the first group stays open.
+  const routeDatasetGroup = onDatasetRoute
+    ? DATASET_NAV.find((g) => taskSlug(g.name) === pathname.split('/')[3])?.name
+    : undefined;
+
+  // Stale headings are dropped by the path comparison, so no effect has to clear
+  // them. Memoised because the observer effect below depends on the array identity.
+  const dynamicSubItems = useMemo(
+    () => (headings.path === pathname ? headings.items : []),
+    [headings, pathname],
+  );
 
 
   // Search state variables
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<SearchItem[]>([]);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const searchContainerRef = React.useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setMounted(true);
-    const saved = localStorage.getItem('sidebar-collapsed');
-    if (saved === 'true') {
-      setIsCollapsed(true);
-    }
-    
-    // Retrieve authentication status
-    if (typeof window !== 'undefined') {
-      setUserRole(localStorage.getItem('role'));
-      setUserName(localStorage.getItem('username') || localStorage.getItem('admin_username'));
-    }
-  }, []);
-
 
   // Handle click outside search container
   useEffect(() => {
@@ -158,54 +200,51 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Update search results on query change
-  useEffect(() => {
-    if (!searchQuery.trim()) {
-      setSearchResults([]);
-      return;
-    }
-    const query = searchQuery.toLowerCase();
-    const matches = searchIndex.filter(item =>
+  // Per-task guide and leaderboard entries are generated, so a task an admin
+  // adds becomes searchable without an edit here.
+  const searchIndex = useMemo<SearchItem[]>(() => [
+    ...STATIC_SEARCH_INDEX,
+    ...configs.flatMap((c) => {
+      const label = taskLabel(c.name);
+      return [
+        {
+          title: `${label} Guide`,
+          category: 'Guide' as const,
+          href: `/guide/${taskSlug(c.name)}`,
+          snippet: c.description || `${label} concepts, datasets and metrics.`,
+        },
+        {
+          title: `${label} Leaderboard`,
+          category: 'Leaderboard' as const,
+          href: `/leaderboard/${c.name}`,
+          snippet: `Model rankings for ${label.toLowerCase()} benchmarks.`,
+        },
+      ];
+    }),
+  ], [configs]);
+
+  // Search results are a filter of the index — derived, not synced state.
+  const searchResults = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return [];
+    return searchIndex.filter(item =>
       item.title.toLowerCase().includes(query) ||
       item.snippet.toLowerCase().includes(query) ||
       item.category.toLowerCase().includes(query)
-    );
-    setSearchResults(matches.slice(0, 6));
-  }, [searchQuery]);
-
-  // Auto-expand sections on route change
-  useEffect(() => {
-    if (pathname.startsWith('/guide') && !pathname.startsWith('/guide/datasets')) {
-      setGuideExpanded(true);
-    }
-    if (pathname.startsWith('/guide/datasets')) {
-      setDatasetsExpanded(true);
-      if (pathname.includes('/long-term-forecasting')) {
-        setExpandedDatasetTasks(prev => ({ ...prev, 'Long-term forecasting': true }));
-      } else if (pathname.includes('/short-term-forecasting')) {
-        setExpandedDatasetTasks(prev => ({ ...prev, 'Short-term forecasting': true }));
-      } else if (pathname.includes('/imputation')) {
-        setExpandedDatasetTasks(prev => ({ ...prev, 'Imputation': true }));
-      } else if (pathname.includes('/classification')) {
-        setExpandedDatasetTasks(prev => ({ ...prev, 'Classification': true }));
-      }
-    }
-    if (pathname.startsWith('/leaderboard/') && pathname !== '/leaderboard') {
-      setTasksExpanded(true);
-    }
-  }, [pathname]);
+    ).slice(0, 6);
+  }, [searchQuery, searchIndex]);
 
   // Index guide headings and populate sidebar — runs on pathname change AND when dynamic content loads
   const indexHeadings = useCallback(() => {
     if (!pathname.startsWith('/guide')) {
-      setDynamicSubItems([]);
+      setHeadings({ path: pathname, items: [] });
       return;
     }
 
-    const headings = document.querySelectorAll('.guide-content h2, .guide-content h3');
+    const headingEls = document.querySelectorAll('.guide-content h2, .guide-content h3');
     const items: { name: string; id: string; level: number }[] = [];
 
-    headings.forEach((heading) => {
+    headingEls.forEach((heading) => {
       const text = heading.textContent || '';
       const isH2 = heading.tagName.toLowerCase() === 'h2';
 
@@ -218,17 +257,15 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
       items.push({ name: text, id, level: isH2 ? 2 : 3 });
     });
 
-    setDynamicSubItems(items);
+    setHeadings({ path: pathname, items });
     setActiveHeadingId('');
   }, [pathname]);
 
-  // Re-index when pathname changes (clear stale items immediately)
+  // Re-index after a route change, once the new page has had a chance to render
   useEffect(() => {
-    setDynamicSubItems([]);
-    setActiveHeadingId('');
     const timer = setTimeout(indexHeadings, 200);
     return () => clearTimeout(timer);
-  }, [pathname, indexHeadings]);
+  }, [indexHeadings]);
 
   // Re-index when dynamic content fires its ready event
   useEffect(() => {
@@ -286,18 +323,15 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
   }, [activeHeadingId]);
 
   const toggleSidebar = () => {
-    const nextVal = !isCollapsed;
-    setIsCollapsed(nextVal);
-    localStorage.setItem('sidebar-collapsed', String(nextVal));
+    setStored('sidebar-collapsed', String(!isCollapsed));
   };
 
   const expandSidebar = () => {
-    setIsCollapsed(false);
-    localStorage.setItem('sidebar-collapsed', 'false');
+    setStored('sidebar-collapsed', 'false');
   };
 
   const renderDynamicSubItems = () => {
-    if (!mounted || dynamicSubItems.length === 0) return null;
+    if (dynamicSubItems.length === 0) return null;
     return (
       <div id="sidebar-dynamic-container" className="relative mt-1.5 ml-3 space-y-1 border-l border-slate-800/60 pl-2 pr-1 py-1 max-h-[250px] overflow-y-auto sidebar-scrollbar transition-all duration-300">
         {dynamicSubItems.map((topic, idx) => {
@@ -331,70 +365,15 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
     );
   };
 
-  // Guide nav — fixed structure (task content now lives in Task.content, not page_content)
-  const guideSubItems = [
+  // Guide nav — Introduction, then one entry per task. Task prose lives in
+  // Task.content and the /guide/[task] route renders any of them.
+  const guideSubItems: NavLink[] = useMemo(() => [
     { name: '1. Introduction', href: '/guide/introduction' },
-    { name: '2. Long-Term Forecasting', href: '/guide/long-term-forecasting' },
-    { name: '3. Short-Term Forecasting', href: '/guide/short-term-forecasting' },
-    { name: '4. Imputation', href: '/guide/imputation' },
-    { name: '5. Classification', href: '/guide/classification' },
-    { name: '6. Anomaly Detection', href: '/guide/anomaly-detection' },
-  ];
-
-  // Dataset nav — grouped by task (dataset content now lives in Dataset.content, not page_content)
-  const datasetSubItems = [
-    { name: 'Long-term forecasting', items: [
-      { name: 'ETTm1', href: '/guide/datasets/long-term-forecasting/ettm1' },
-      { name: 'ETTm2', href: '/guide/datasets/long-term-forecasting/ettm2' },
-      { name: 'ETTh1', href: '/guide/datasets/long-term-forecasting/etth1' },
-      { name: 'ETTh2', href: '/guide/datasets/long-term-forecasting/etth2' },
-      { name: 'Weather', href: '/guide/datasets/long-term-forecasting/weather' },
-      { name: 'Electricity', href: '/guide/datasets/long-term-forecasting/electricity' },
-      { name: 'Traffic', href: '/guide/datasets/long-term-forecasting/traffic' },
-      { name: 'Exchange', href: '/guide/datasets/long-term-forecasting/exchange' },
-      { name: 'ILI', href: '/guide/datasets/long-term-forecasting/ili' },
-      { name: 'PEMS03', href: '/guide/datasets/long-term-forecasting/pemso3' },
-      { name: 'PEMS04', href: '/guide/datasets/long-term-forecasting/pemso4' },
-      { name: 'PEMS07', href: '/guide/datasets/long-term-forecasting/pemso7' },
-      { name: 'PEMS08', href: '/guide/datasets/long-term-forecasting/pemso8' },
-    ]},
-    { name: 'Short-term forecasting', items: [
-      { name: 'M4-Yearly', href: '/guide/datasets/short-term-forecasting/m4-yearly' },
-      { name: 'M4-Quarterly', href: '/guide/datasets/short-term-forecasting/m4-quarterly' },
-      { name: 'M4-Monthly', href: '/guide/datasets/short-term-forecasting/m4-monthly' },
-      { name: 'M4-Weekly', href: '/guide/datasets/short-term-forecasting/m4-weekly' },
-      { name: 'M4-Daily', href: '/guide/datasets/short-term-forecasting/m4-daily' },
-      { name: 'M4-Hourly', href: '/guide/datasets/short-term-forecasting/m4-hourly' },
-    ]},
-    { name: 'Imputation', items: [
-      { name: 'ETTh1', href: '/guide/datasets/imputation/etth1' },
-      { name: 'ETTh2', href: '/guide/datasets/imputation/etth2' },
-      { name: 'ETTm1', href: '/guide/datasets/imputation/ettm1' },
-      { name: 'ETTm2', href: '/guide/datasets/imputation/ettm2' },
-      { name: 'Electricity', href: '/guide/datasets/imputation/electricity' },
-      { name: 'Weather', href: '/guide/datasets/imputation/weather' },
-    ]},
-    { name: 'Classification', items: [
-      { name: 'EthanolConcentration', href: '/guide/datasets/classification/ethanol-concentration' },
-      { name: 'FaceDetection', href: '/guide/datasets/classification/face-detection' },
-      { name: 'Handwriting', href: '/guide/datasets/classification/handwriting' },
-      { name: 'Heartbeat', href: '/guide/datasets/classification/heartbeat' },
-      { name: 'JapaneseVowels', href: '/guide/datasets/classification/japanese-vowels' },
-      { name: 'PEMS-SF', href: '/guide/datasets/classification/pems-sf' },
-      { name: 'SelfRegulationSCP1', href: '/guide/datasets/classification/selfregulationscp1' },
-      { name: 'SelfRegulationSCP2', href: '/guide/datasets/classification/selfregulationscp2' },
-      { name: 'SpokenArabicDigits', href: '/guide/datasets/classification/spokenarabicdigits' },
-      { name: 'UWaveGestureLibrary', href: '/guide/datasets/classification/uwavegesturelibrary' },
-    ]},
-    { name: 'Anomaly Detection', items: [
-      { name: 'SMD', href: '/guide/datasets/anomaly-detection/smd' },
-      { name: 'MSL', href: '/guide/datasets/anomaly-detection/msl' },
-      { name: 'SMAP', href: '/guide/datasets/anomaly-detection/smap' },
-      { name: 'SWaT', href: '/guide/datasets/anomaly-detection/swat' },
-      { name: 'PSM', href: '/guide/datasets/anomaly-detection/psm' },
-    ]},
-  ];
-
+    ...configs.map((c, i) => ({
+      name: `${i + 2}. ${taskLabel(c.name)}`,
+      href: `/guide/${taskSlug(c.name)}`,
+    })),
+  ], [configs]);
 
   const menuItems: SidebarItem[] = [
     { name: 'Dashboard', href: '/', icon: LayoutDashboard },
@@ -409,19 +388,16 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
       name: 'Benchmark Tasks',
       href: '#tasks',
       icon: Activity,
-      subItems: [
-        { name: 'Long-Term Forecasting', href: '/leaderboard/long_term_forecasting' },
-        { name: 'Short-Term Forecasting', href: '/leaderboard/short_term_forecasting' },
-        { name: 'Imputation', href: '/leaderboard/imputation' },
-        { name: 'Classification', href: '/leaderboard/classification' },
-        { name: 'Anomaly Detection', href: '/leaderboard/anomaly_detection' },
-      ],
+      subItems: configs.map((c) => ({
+        name: taskLabel(c.name),
+        href: `/leaderboard/${c.name}`,
+      })),
     },
     {
       name: 'Datasets',
       href: '#datasets',
       icon: Database,
-      subItems: datasetSubItems,
+      subItems: DATASET_NAV,
     },
     { name: 'Research Papers', href: '/papers', icon: FileText },
   ];
@@ -486,11 +462,15 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
                   </button>
                 );
               }
-              const isExpanded = item.href === '#guide' ? guideExpanded : item.href === '#tasks' ? tasksExpanded : datasetsExpanded;
+              const isExpanded = item.href === '#guide'
+                ? (guideExpanded ?? onGuideRoute)
+                : item.href === '#tasks'
+                  ? (tasksExpanded ?? onTaskRoute)
+                  : (datasetsExpanded ?? onDatasetRoute);
               const toggleExpanded = () => {
-                if (item.href === '#guide') setGuideExpanded(!guideExpanded);
-                if (item.href === '#tasks') setTasksExpanded(!tasksExpanded);
-                if (item.href === '#datasets') setDatasetsExpanded(!datasetsExpanded);
+                if (item.href === '#guide') setGuideExpanded(!isExpanded);
+                if (item.href === '#tasks') setTasksExpanded(!isExpanded);
+                if (item.href === '#datasets') setDatasetsExpanded(!isExpanded);
               };
 
               return (
@@ -508,13 +488,14 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
                   </button>
                   {isExpanded && (
                     <div className="ml-4 space-y-0.5 border-l border-slate-800/80 pl-1.5">
-                      {item.subItems.map((sub: any) => {
-                        if (sub.items) {
-                          const isTaskExpanded = !!expandedDatasetTasks[sub.name];
+                      {item.subItems.map((sub) => {
+                        if ('items' in sub) {
+                          const isTaskExpanded = expandedDatasetTasks[sub.name]
+                            ?? (routeDatasetGroup ? routeDatasetGroup === sub.name : sub.name === DATASET_NAV[0].name);
                           const toggleTask = () => {
                             setExpandedDatasetTasks(prev => ({
                               ...prev,
-                              [sub.name]: !prev[sub.name]
+                              [sub.name]: !isTaskExpanded
                             }));
                           };
                           return (
@@ -524,12 +505,12 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
                                 onClick={toggleTask}
                                 className="w-full flex items-center justify-between px-2 py-1 text-[10px] font-bold text-slate-400 hover:text-white uppercase tracking-wider select-none cursor-pointer transition-colors focus:outline-none focus:text-white text-left whitespace-nowrap"
                               >
-                                <span>{sub.name}</span>
+                                <span>{taskLabel(sub.name)}</span>
                                 <ChevronRight className={`h-3 w-3 text-slate-500 transition-transform duration-200 ${isTaskExpanded ? 'rotate-90' : ''}`} />
                               </button>
                               {isTaskExpanded && (
                                 <div className="ml-3 space-y-0.5 border-l border-slate-800/50 pl-2">
-                                  {sub.items.map((child: any) => {
+                                  {sub.items.map((child) => {
                                     const childActive = pathname === child.href;
                                     return (
                                       <div key={child.name} className="space-y-0.5">
@@ -557,7 +538,7 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
                         return (
                           <div key={sub.name} className="space-y-0.5">
                             <Link
-                              href={sub.href || '#'}
+                              href={sub.href}
                               onClick={handleLinkClick}
                               className={`group flex items-center rounded-md px-3 py-1.5 text-xs font-medium transition-all focus:outline-none focus:bg-slate-800/35 focus:text-white focus-visible:ring-1 focus-visible:ring-amber-500/20 ${subActive
                                 ? 'bg-blue-950/50 text-[#38bdf8] font-bold border-l-2 border-[#0ea5e9] pl-2'
@@ -609,41 +590,24 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
     </div>
   );
 
-  const guideItems = menuItems.find(item => item.href === '#guide')?.subItems || [];
-  const datasetItems = menuItems.find(item => item.href === '#datasets')?.subItems || [];
-
-  // Flatten datasets items for pagination calculation
-  const flatDatasets = React.useMemo(() => {
-    const list: { name: string; href: string }[] = [];
-    datasetItems.forEach((sub: any) => {
-      if (sub.items) {
-        sub.items.forEach((child: any) => {
-          list.push(child);
-        });
-      } else if (sub.href) {
-        list.push(sub as any);
-      }
-    });
-    return list;
-  }, [datasetItems]);
-
-  const activeGuideIndex = guideItems.findIndex((sub: any) => sub.href === pathname);
-  const activeDatasetIndex = flatDatasets.findIndex((sub: any) => sub.href === pathname);
+  // Prev/next pagination reads the same nav lists the sidebar renders.
+  const activeGuideIndex = guideSubItems.findIndex((sub) => sub.href === pathname);
+  const activeDatasetIndex = FLAT_DATASETS.findIndex((sub) => sub.href === pathname);
 
   const isGuidePage = activeGuideIndex !== -1;
   const isDatasetPage = activeDatasetIndex !== -1;
   const showPagination = isGuidePage || isDatasetPage;
 
   const prevPage = isGuidePage && activeGuideIndex > 0
-    ? guideItems[activeGuideIndex - 1]
+    ? guideSubItems[activeGuideIndex - 1]
     : isDatasetPage && activeDatasetIndex > 0
-      ? flatDatasets[activeDatasetIndex - 1]
+      ? FLAT_DATASETS[activeDatasetIndex - 1]
       : null;
 
-  const nextPage = isGuidePage && activeGuideIndex < guideItems.length - 1
-    ? guideItems[activeGuideIndex + 1]
-    : isDatasetPage && activeDatasetIndex < flatDatasets.length - 1
-      ? flatDatasets[activeDatasetIndex + 1]
+  const nextPage = isGuidePage && activeGuideIndex < guideSubItems.length - 1
+    ? guideSubItems[activeGuideIndex + 1]
+    : isDatasetPage && activeDatasetIndex < FLAT_DATASETS.length - 1
+      ? FLAT_DATASETS[activeDatasetIndex + 1]
       : null;
 
   return (
@@ -690,9 +654,7 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
               <button
                 type="button"
                 onClick={() => {
-                  localStorage.clear();
-                  setUserRole(null);
-                  setUserName(null);
+                  clearStored();
                   router.push('/login');
                 }}
                 className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-red-500 hover:text-red-600 hover:bg-red-50 transition-all"
@@ -788,7 +750,7 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
               <div className="mt-12 flex flex-col sm:flex-row justify-between items-stretch gap-4 border-t border-slate-200/80 pt-8 pb-16">
                 {prevPage ? (
                   <Link
-                    href={prevPage.href || '#'}
+                    href={prevPage.href}
                     className="group flex flex-col items-start gap-1 rounded-xl border border-slate-200 bg-white p-4 hover:border-amber-500/60 hover:shadow-lg hover:shadow-amber-500/5 transition-all duration-300 w-full sm:w-72 active:scale-[0.99]"
                   >
                     <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1 group-hover:text-amber-500 transition-colors">
@@ -804,7 +766,7 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
 
                 {nextPage ? (
                   <Link
-                    href={nextPage.href || '#'}
+                    href={nextPage.href}
                     className="group flex flex-col items-end text-right gap-1 rounded-xl border border-slate-200 bg-white p-4 hover:border-amber-500/60 hover:shadow-lg hover:shadow-amber-500/5 transition-all duration-300 w-full sm:w-72 active:scale-[0.99]"
                   >
                     <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1 group-hover:text-amber-500 transition-colors">

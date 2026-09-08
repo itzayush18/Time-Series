@@ -2,7 +2,9 @@
 
 import React, { useState, useMemo } from 'react';
 import katex from 'katex';
-import { BookOpen, HelpCircle, ArrowUp, ArrowDown, Search, TrendingUp, Clock, Layers, FileCode, AlertCircle } from 'lucide-react';
+import { BookOpen, HelpCircle, ArrowUp, ArrowDown, Search, AlertCircle, Loader2 } from 'lucide-react';
+import { MetricConfig } from '@/services/api';
+import { metricNames, taskLabel, taskTheme, useTaskConfigs } from '@/lib/tasks';
 
 interface Variable {
   symbol: string;
@@ -20,20 +22,12 @@ interface MetricCardProps {
 
 function MetricCard({ name, fullName, formula, description, direction, variables }: MetricCardProps) {
   const htmlFormula = useMemo(() => {
-    try {
-      return katex.renderToString(formula, { displayMode: true, throwOnError: false });
-    } catch (e) {
-      return formula;
-    }
+    if (!formula) return '';
+    return katex.renderToString(formula, { displayMode: true, throwOnError: false });
   }, [formula]);
 
-  const renderSymbolHtml = (sym: string) => {
-    try {
-      return katex.renderToString(sym, { displayMode: false, throwOnError: false });
-    } catch (e) {
-      return sym;
-    }
-  };
+  const renderSymbolHtml = (sym: string) =>
+    katex.renderToString(sym, { displayMode: false, throwOnError: false });
 
   return (
     <div className="bg-[var(--surface)] border border-[var(--line)] rounded-lg p-5 flex flex-col justify-between">
@@ -53,12 +47,14 @@ function MetricCard({ name, fullName, formula, description, direction, variables
           </span>
         </div>
 
-        <div className="bg-[var(--line)]/30 px-4 py-4 rounded-lg border border-[var(--line)]/50 min-h-[4rem] flex items-center justify-start overflow-x-auto">
-          <div
-            className="text-[var(--text)] text-xs sm:text-sm select-all whitespace-nowrap"
-            dangerouslySetInnerHTML={{ __html: htmlFormula }}
-          />
-        </div>
+        {htmlFormula && (
+          <div className="bg-[var(--line)]/30 px-4 py-4 rounded-lg border border-[var(--line)]/50 min-h-[4rem] flex items-center justify-start overflow-x-auto">
+            <div
+              className="text-[var(--text)] text-xs sm:text-sm select-all whitespace-nowrap"
+              dangerouslySetInnerHTML={{ __html: htmlFormula }}
+            />
+          </div>
+        )}
 
         <p className="text-xs text-[var(--muted)] leading-relaxed">
           {description}
@@ -90,57 +86,48 @@ function MetricCard({ name, fullName, formula, description, direction, variables
   );
 }
 
-interface MetricEntry extends MetricCardProps {
-  keywords: string[];
-}
-
-const ALL_METRICS: MetricEntry[] = [
-  {
-    name: 'MSE',
+/** Formula and parameter reference, keyed by the metric name in the database.
+ *  Which task shows which metric is NOT here — that comes from task_metrics via
+ *  GET /tasks/config, as does each metric's optimisation direction. */
+const GLOSSARY: Record<string, Omit<MetricCardProps, 'name' | 'direction'> & { keywords: string[] }> = {
+  MSE: {
     fullName: 'Mean Squared Error',
     formula: 'MSE = \\frac{1}{n} \\sum_{i=1}^{n} (y_i - \\hat{y}_i)^2',
     description: 'Average squared difference between predictions and actual values. Penalizes large errors heavily due to the squaring term.',
-    direction: 'lower',
-    keywords: ['mse', 'mean squared error', 'long term', 'long-term', 'imputation', 'forecasting', 'regression'],
+    keywords: ['mse', 'mean squared error', 'forecasting', 'regression'],
     variables: [
       { symbol: 'y_i', meaning: 'Actual value at time step i' },
       { symbol: '\\hat{y}_i', meaning: 'Predicted value at time step i' },
       { symbol: 'n', meaning: 'Number of evaluation points' }
     ]
   },
-  {
-    name: 'MAE',
+  MAE: {
     fullName: 'Mean Absolute Error',
     formula: 'MAE = \\frac{1}{n} \\sum_{i=1}^{n} |y_i - \\hat{y}_i|',
     description: 'Average absolute difference between predictions and actuals. Treats all deviations equally regardless of direction.',
-    direction: 'lower',
-    keywords: ['mae', 'mean absolute error', 'long term', 'long-term', 'imputation', 'forecasting', 'regression'],
+    keywords: ['mae', 'mean absolute error', 'forecasting', 'regression'],
     variables: [
       { symbol: 'y_i', meaning: 'Actual value at time step i' },
       { symbol: '\\hat{y}_i', meaning: 'Predicted value at time step i' },
       { symbol: 'n', meaning: 'Number of evaluation points' }
     ]
   },
-  {
-    name: 'SMAPE',
+  SMAPE: {
     fullName: 'Symmetric Mean Absolute Percentage Error',
     formula: 'SMAPE = \\frac{200\\%}{n} \\sum_{i=1}^{n} \\frac{|y_i - \\hat{y}_i|}{|y_i| + |\\hat{y}_i|}',
     description: 'Scale-independent percentage error metric. Suitable for comparing across datasets with widely varying scales.',
-    direction: 'lower',
-    keywords: ['smape', 'symmetric mean absolute percentage error', 'short term', 'short-term', 'forecasting'],
+    keywords: ['smape', 'symmetric mean absolute percentage error', 'forecasting'],
     variables: [
       { symbol: 'y_i', meaning: 'Actual value at time step i' },
       { symbol: '\\hat{y}_i', meaning: 'Predicted value at time step i' },
       { symbol: 'n', meaning: 'Number of evaluation points' }
     ]
   },
-  {
-    name: 'MASE',
+  MASE: {
     fullName: 'Mean Absolute Scaled Error',
     formula: 'MASE = \\frac{\\sum_{i=1}^{n} |y_i - \\hat{y}_i|}{\\frac{n}{n-1} \\sum_{i=2}^{n} |y_i - y_{i-1}|}',
     description: 'Compares model MAE against a naive persistence forecast. Values below 1 indicate the model outperforms the baseline.',
-    direction: 'lower',
-    keywords: ['mase', 'mean absolute scaled error', 'short term', 'short-term', 'forecasting'],
+    keywords: ['mase', 'mean absolute scaled error', 'forecasting'],
     variables: [
       { symbol: 'y_i', meaning: 'Actual value at time step i' },
       { symbol: '\\hat{y}_i', meaning: 'Predicted value at time step i' },
@@ -148,13 +135,11 @@ const ALL_METRICS: MetricEntry[] = [
       { symbol: 'n', meaning: 'Number of evaluation points' }
     ]
   },
-  {
-    name: 'OWA',
+  OWA: {
     fullName: 'Overall Weighted Average',
     formula: 'OWA = \\frac{1}{2} \\left( \\frac{\\text{SMAPE}}{\\text{SMAPE}_{\\text{naive2}}} + \\frac{\\text{MASE}}{\\text{MASE}_{\\text{naive2}}} \\right)',
     description: 'M4 competition standard. Averages SMAPE and MASE relative to the Naive2 baseline. Values below 1 indicate outperformance.',
-    direction: 'lower',
-    keywords: ['owa', 'overall weighted average', 'short term', 'short-term', 'forecasting', 'm4'],
+    keywords: ['owa', 'overall weighted average', 'forecasting', 'm4'],
     variables: [
       { symbol: '\\text{SMAPE}', meaning: 'Model symmetric MAPE' },
       { symbol: '\\text{MASE}', meaning: 'Model scaled error' },
@@ -162,12 +147,10 @@ const ALL_METRICS: MetricEntry[] = [
       { symbol: '\\text{MASE}_{\\text{naive2}}', meaning: 'Naive2 baseline MASE' }
     ]
   },
-  {
-    name: 'Accuracy',
+  Accuracy: {
     fullName: 'Classification Accuracy',
     formula: '\\text{Accuracy} = \\frac{TP + TN}{TP + TN + FP + FN}',
     description: 'Ratio of correctly predicted instances out of total evaluations. Standard metric for classification tasks.',
-    direction: 'higher',
     keywords: ['accuracy', 'classification', 'acc'],
     variables: [
       { symbol: 'TP', meaning: 'True positives' },
@@ -176,12 +159,10 @@ const ALL_METRICS: MetricEntry[] = [
       { symbol: 'FN', meaning: 'False negatives' }
     ]
   },
-  {
-    name: 'F1 Score',
+  F1: {
     fullName: 'Balanced F-Score',
     formula: 'F_1 = 2 \\cdot \\frac{\\text{Precision} \\cdot \\text{Recall}}{\\text{Precision} + \\text{Recall}}',
     description: 'Harmonic mean of precision and recall. Balances false positives and false negatives for imbalanced anomaly detection.',
-    direction: 'higher',
     keywords: ['f1', 'f1 score', 'f-score', 'anomaly detection', 'classification'],
     variables: [
       { symbol: 'F_1', meaning: 'Balanced index score (0 to 1)' },
@@ -189,98 +170,72 @@ const ALL_METRICS: MetricEntry[] = [
       { symbol: '\\text{Recall}', meaning: 'TP / (TP + FN)' }
     ]
   },
-  {
-    name: 'Precision',
+  Precision: {
     fullName: 'Positive Predictive Value',
     formula: '\\text{Precision} = \\frac{TP}{TP + FP}',
     description: 'Ratio of correctly identified positive instances out of all instances flagged as positive. Measures the accuracy of positive predictions — critical when false alarms are costly.',
-    direction: 'higher',
     keywords: ['precision', 'positive predictive value', 'anomaly detection', 'classification'],
     variables: [
       { symbol: 'TP', meaning: 'True positives' },
       { symbol: 'FP', meaning: 'False positives' }
     ]
   },
-  {
-    name: 'Recall',
+  Recall: {
     fullName: 'Sensitivity / True Positive Rate',
     formula: '\\text{Recall} = \\frac{TP}{TP + FN}',
     description: 'Ratio of correctly identified positive instances out of all actual positives. Measures the model ability to find all relevant instances — critical when missing a positive is costly.',
-    direction: 'higher',
     keywords: ['recall', 'sensitivity', 'true positive rate', 'anomaly detection', 'classification'],
     variables: [
       { symbol: 'TP', meaning: 'True positives' },
       { symbol: 'FN', meaning: 'False negatives' }
     ]
-  }
-];
+  },
+};
 
-const TASK_GROUPS = [
-  {
-    label: 'Long-Term Forecasting',
-    icon: TrendingUp,
-    colorVar: '--color-task-ltf',
-    metrics: ['MSE', 'MAE']
-  },
-  {
-    label: 'Short-Term Forecasting',
-    icon: Clock,
-    colorVar: '--color-task-stf',
-    metrics: ['SMAPE', 'MASE', 'OWA']
-  },
-  {
-    label: 'Imputation',
-    icon: Layers,
-    colorVar: '--color-task-imp',
-    metrics: ['MSE', 'MAE']
-  },
-  {
-    label: 'Classification',
-    icon: FileCode,
-    colorVar: '--color-task-cls',
-    metrics: ['Accuracy', 'F1 Score', 'Precision', 'Recall']
-  },
-  {
-    label: 'Anomaly Detection',
-    icon: AlertCircle,
-    colorVar: '--color-task-ad',
-    metrics: ['F1 Score', 'Precision', 'Recall']
-  }
-];
+interface MetricEntry extends MetricCardProps {
+  keywords: string[];
+}
+
+/** DB metric + optional glossary detail -> a card. A metric an admin adds shows
+ *  up with its direction and a note, rather than vanishing from the glossary. */
+function toEntry(metric: MetricConfig): MetricEntry {
+  const ref = GLOSSARY[metric.name];
+  return {
+    name: metric.name,
+    fullName: ref?.fullName ?? metric.name,
+    formula: ref?.formula ?? '',
+    description: ref?.description ?? 'No formula has been recorded for this metric yet.',
+    direction: metric.higher_is_better ? 'higher' : 'lower',
+    variables: ref?.variables ?? [],
+    keywords: ref?.keywords ?? [metric.name.toLowerCase()],
+  };
+}
 
 export default function MetricsGlossary() {
   const [searchQuery, setSearchQuery] = useState('');
+  // Groups, their metrics and each metric's direction come from task_metrics.
+  const { configs, loading, error } = useTaskConfigs();
 
-  const isMetricVisible = useMemo(() => {
-    if (!searchQuery) {
-      return () => true;
-    }
-    const q = searchQuery.toLowerCase().trim();
-    return (metric: MetricEntry) =>
-      metric.name.toLowerCase().includes(q) ||
-      metric.fullName.toLowerCase().includes(q) ||
-      metric.description.toLowerCase().includes(q) ||
-      metric.keywords.some(k => k.includes(q));
-  }, [searchQuery]);
+  const query = searchQuery.toLowerCase().trim();
+  const isMetricVisible = (metric: MetricEntry) =>
+    !query ||
+    metric.name.toLowerCase().includes(query) ||
+    metric.fullName.toLowerCase().includes(query) ||
+    metric.description.toLowerCase().includes(query) ||
+    metric.keywords.some(k => k.includes(query));
 
-  const metricMap = useMemo(() => {
-    const map = new Map<string, MetricEntry>();
-    ALL_METRICS.forEach(m => map.set(m.name, m));
-    return map;
-  }, []);
+  const groups = useMemo(() => configs.map((config) => {
+    const order = metricNames(config);
+    const byName = new Map(config.metrics.map((m) => [m.name, m]));
+    return {
+      name: config.name,
+      label: taskLabel(config.name),
+      color: taskTheme(config.name).hex,
+      metrics: order.map((n) => byName.get(n)).filter((m): m is MetricConfig => !!m).map(toEntry),
+    };
+  }), [configs]);
 
-  const groupsWithMetrics = useMemo(() => {
-    return TASK_GROUPS.map(group => {
-      const metrics = group.metrics
-        .map(name => metricMap.get(name))
-        .filter((m): m is MetricEntry => m !== undefined);
-      return { ...group, metrics };
-    });
-  }, [metricMap]);
-
-  const hasAnyVisible = useMemo(() => {
-    return groupsWithMetrics.some(g => g.metrics.some(isMetricVisible));
-  }, [groupsWithMetrics, isMetricVisible]);
+  const hasAnyVisible = groups.some(g => g.metrics.some(isMetricVisible));
 
   return (
     <div className="space-y-8">
@@ -309,21 +264,30 @@ export default function MetricsGlossary() {
         </div>
       </div>
 
-      {!hasAnyVisible ? (
+      {loading ? (
+        <div className="flex items-center justify-center gap-2 py-12 text-sm text-[var(--muted)]">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          <span>Loading metric configuration…</span>
+        </div>
+      ) : error ? (
+        <div className="flex items-center gap-2 py-12 justify-center text-sm text-[var(--destructive)]">
+          <AlertCircle className="h-4 w-4" />
+          <span>{error}</span>
+        </div>
+      ) : !hasAnyVisible ? (
         <div className="text-center py-12 text-sm text-[var(--muted)] bg-[var(--surface)] border border-[var(--line)] rounded-lg">
           No metrics matched your search.
         </div>
       ) : (
         <div className="space-y-8">
-          {groupsWithMetrics.map((group) => {
+          {groups.map((group) => {
             const visibleMetrics = group.metrics.filter(isMetricVisible);
             if (visibleMetrics.length === 0) return null;
 
-            const Icon = group.icon;
             return (
-              <section key={group.label}>
-                <h2 className="text-sm font-bold mb-4 flex items-center gap-2 pl-3" style={{ borderLeft: `3px solid var(${group.colorVar})` }}>
-                  <Icon className="h-4 w-4" style={{ color: `var(${group.colorVar})` }} />
+              <section key={group.name}>
+                <h2 className="text-sm font-bold mb-4 flex items-center gap-2 pl-3" style={{ borderLeft: `3px solid ${group.color}` }}>
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: group.color }} />
                   <span>{group.label}</span>
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

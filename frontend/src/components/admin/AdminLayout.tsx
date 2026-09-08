@@ -1,12 +1,11 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard,
   FileText,
-  Settings,
   Users,
   Activity,
   LogOut,
@@ -19,68 +18,51 @@ import {
   Compass,
   Database,
   BookOpen,
+  Boxes,
   UploadCloud
 } from 'lucide-react';
 import { adminApi, PageContent } from '@/services/api';
-
-interface NavItem {
-  label: string;
-  href: string;
-  icon: React.ComponentType<{ className?: string }>;
-  superadminOnly?: boolean;
-}
-
-const TASK_COLORS_RAW: Record<string, string> = {
-  'long-term-forecasting': '#2563eb',
-  'short-term-forecasting': '#059669',
-  'imputation': '#d97706',
-  'classification': '#7c3aed',
-  'anomaly-detection': '#e11d48',
-  'long_term_forecasting': '#2563eb',
-  'short_term_forecasting': '#059669',
-  'anomaly_detection': '#e11d48',
-};
-
-const TASK_SLUGS: Record<string, string> = {
-  'long-term-forecasting': 'Long-term Forecasting',
-  'short-term-forecasting': 'Short-term Forecasting',
-  'imputation': 'Imputation',
-  'classification': 'Classification',
-  'anomaly-detection': 'Anomaly Detection',
-};
+import { clearStored, useStored } from '@/lib/stored';
+import { taskLabel, taskSlug, taskTheme, useTaskConfigs } from '@/lib/tasks';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [username, setUsername] = useState('');
-  const [role, setRole] = useState('');
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [authorized, setAuthorized] = useState(false);
+  // Identity and the access gate come straight from localStorage, no mount effect.
+  const username = useStored('admin_username') ?? '';
+  const role = useStored('admin_role') ?? '';
+  const authorized = useStored('admin_token') !== null;
 
   // Dynamic pages list for layout hierarchy
   const [apiGuidePages, setApiGuidePages] = useState<PageContent[]>([]);
   const [apiDatasetPages, setApiDatasetPages] = useState<PageContent[]>([]);
-  
-  // Collapsible section states
-  const [guideExpanded, setGuideExpanded] = useState(false);
-  const [datasetsExpanded, setDatasetsExpanded] = useState(false);
-  const [expandedDatasetTasks, setExpandedDatasetTasks] = useState<Record<string, boolean>>({
-    'Long-term Forecasting': true,
-    'Short-term Forecasting': false,
-    'Imputation': false,
-    'Classification': false,
-    'Anomaly Detection': false,
-  });
+  // Task order/labels/colours for the dataset guide groups.
+  const { configs } = useTaskConfigs();
 
+  // `null` = follow the route being edited; an explicit toggle wins after that.
+  const [guideExpanded, setGuideExpanded] = useState<boolean | null>(null);
+  const [datasetsExpanded, setDatasetsExpanded] = useState<boolean | null>(null);
+  // Keyed by task slug; a group with no entry follows the route, else "first is open".
+  const [expandedDatasetTasks, setExpandedDatasetTasks] = useState<Record<string, boolean>>({});
+
+  // pathname format: /admin/pages/guide%2Fdatasets%2F<task-slug>%2F<dataset>
+  const decodedPath = decodeURIComponent(pathname);
+  const editingDatasetTask = decodedPath.includes('/admin/pages/guide/datasets/')
+    ? decodedPath.split('/guide/datasets/')[1]?.split('/')[0]
+    : undefined;
+  const editingGuidePage = decodedPath.includes('/admin/pages/guide/') && !editingDatasetTask;
+  const guideOpen = guideExpanded ?? editingGuidePage;
+  const datasetsOpen = datasetsExpanded ?? !!editingDatasetTask;
+
+  // Read inside the effect rather than from render state: during hydration the
+  // store snapshot is still null, which would bounce a signed-in admin to /login.
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const token = localStorage.getItem('admin_token');
-    if (!token) { router.replace('/login?mode=admin'); return; }
-    setUsername(localStorage.getItem('admin_username') || '');
-    setRole(localStorage.getItem('admin_role') || '');
-    setAuthorized(true);
+    if (!localStorage.getItem('admin_token')) router.replace('/login?mode=admin');
+  }, [router]);
 
-    // Load pages to build dynamic navigation edit list
+  // Pages drive the dynamic navigation edit list.
+  useEffect(() => {
     adminApi.listPages().then(pages => {
       const guidePages = pages
         .filter(p => p.slug.startsWith('guide/') && !p.slug.startsWith('guide/datasets/'))
@@ -91,31 +73,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       setApiGuidePages(guidePages);
       setApiDatasetPages(datasetPages);
     }).catch(console.error);
-  }, [router]);
-
-  // Auto-expand sections on route change if we are editing matching slugs
-  useEffect(() => {
-    // pathname format: /admin/pages/guide%2Fintroduction
-    const decodedPath = decodeURIComponent(pathname);
-    if (decodedPath.includes('/admin/pages/guide/')) {
-      if (decodedPath.includes('/guide/datasets/')) {
-        setDatasetsExpanded(true);
-        const parts = decodedPath.split('/guide/datasets/');
-        if (parts.length > 1) {
-          const taskSegment = parts[1].split('/')[0];
-          const taskName = TASK_SLUGS[taskSegment];
-          if (taskName) {
-            setExpandedDatasetTasks(prev => ({ ...prev, [taskName]: true }));
-          }
-        }
-      } else {
-        setGuideExpanded(true);
-      }
-    }
-  }, [pathname]);
+  }, []);
 
   const handleLogout = () => {
-    localStorage.clear();
+    clearStored();
     router.replace('/login?mode=admin');
   };
 
@@ -128,41 +89,38 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       tasks: 'Task Descriptions',
       landing: 'Landing Page',
       users: 'Admin Users',
-      papers: 'Research Papers'
+      papers: 'Research Papers',
+      models: 'Models'
     };
     return map[seg] || seg.charAt(0).toUpperCase() + seg.slice(1);
   };
 
-  // Group dataset pages by task in stable sequence
-  const groupedDatasets = (() => {
-    const groups: Record<string, PageContent[]> = {};
+  /**
+   * Dataset guide slugs are `guide/datasets/<task-slug>/<dataset>`, so the groups
+   * come from the slugs themselves, ordered by /tasks/config. A slug matching no
+   * task is still listed (last) rather than dropped — the old fixed TASK_ORDER
+   * silently hid pages for any task an admin created.
+   */
+  const groupedDatasets = useMemo(() => {
+    const groups = new Map<string, PageContent[]>();
     apiDatasetPages.forEach(p => {
       const parts = p.slug.split('/');
       if (parts.length < 4) return;
-      const taskSlug = parts[2];
-      if (!groups[taskSlug]) groups[taskSlug] = [];
-      groups[taskSlug].push(p);
+      groups.set(parts[2], [...(groups.get(parts[2]) ?? []), p]);
     });
 
-    const TASK_ORDER = [
-      'long-term-forecasting',
-      'short-term-forecasting',
-      'imputation',
-      'classification',
-      'anomaly-detection'
+    const order = configs.map(c => taskSlug(c.name));
+    const slugs = [
+      ...order.filter(s => groups.has(s)),
+      ...[...groups.keys()].filter(s => !order.includes(s)),
     ];
-
-    const ordered: Record<string, PageContent[]> = {};
-    TASK_ORDER.forEach(taskSlug => {
-      const pages = groups[taskSlug];
-      if (pages && pages.length > 0) {
-        const groupName = TASK_SLUGS[taskSlug] || taskSlug;
-        // Sort pages in this group by sort_order
-        ordered[groupName] = [...pages].sort((a, b) => (a.sort_order ?? 99) - (b.sort_order ?? 99));
-      }
-    });
-    return ordered;
-  })();
+    return slugs.map(slug => ({
+      slug,
+      label: taskLabel(slug),
+      color: taskTheme(slug).hex,
+      pages: [...groups.get(slug)!].sort((a, b) => (a.sort_order ?? 99) - (b.sort_order ?? 99)),
+    }));
+  }, [apiDatasetPages, configs]);
 
   const sidebarContent = (
     <div className="flex h-full flex-col border-r border-slate-800 bg-[#0c1730]">
@@ -207,6 +165,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <span className="flex-1">Landing Page</span>
         </Link>
 
+        {/* Models */}
+        <Link
+          href="/admin/models"
+          className={`group flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150 ${
+            pathname.startsWith('/admin/models')
+              ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+              : 'text-slate-300 hover:bg-slate-800/40 hover:text-white'
+          }`}
+        >
+          <Boxes className={`h-4 w-4 shrink-0 ${pathname.startsWith('/admin/models') ? 'text-amber-400' : 'text-slate-500 group-hover:text-slate-300'}`} />
+          <span className="flex-1">Models</span>
+        </Link>
+
         {/* Dataset Requests */}
         <Link
           href="/admin/requests"
@@ -236,7 +207,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         {/* Collapsible: Time Series Guide */}
         <div className="space-y-0.5 pt-1">
           <button
-            onClick={() => setGuideExpanded(!guideExpanded)}
+            onClick={() => setGuideExpanded(!guideOpen)}
             type="button"
             className="w-full flex items-center justify-between px-3 py-2 text-sm font-semibold text-slate-300 hover:bg-slate-800/40 hover:text-white rounded-lg select-none cursor-pointer transition-colors"
           >
@@ -244,9 +215,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <Compass className="h-4 w-4 shrink-0 text-slate-500" />
               <span>TS Guide Pages</span>
             </div>
-            <ChevronRight className={`h-3.5 w-3.5 text-slate-500 transition-transform duration-200 ${guideExpanded ? 'rotate-90' : ''}`} />
+            <ChevronRight className={`h-3.5 w-3.5 text-slate-500 transition-transform duration-200 ${guideOpen ? 'rotate-90' : ''}`} />
           </button>
-          {guideExpanded && (
+          {guideOpen && (
             <div className="ml-4 space-y-0.5 border-l border-slate-800 pl-2">
               {apiGuidePages.map((page, idx) => {
                 const editHref = `/admin/pages/${encodeURIComponent(page.slug)}`;
@@ -288,7 +259,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         {/* Collapsible: Datasets pages */}
         <div className="space-y-0.5 pt-1">
           <button
-            onClick={() => setDatasetsExpanded(!datasetsExpanded)}
+            onClick={() => setDatasetsExpanded(!datasetsOpen)}
             type="button"
             className="w-full flex items-center justify-between px-3 py-2 text-sm font-semibold text-slate-300 hover:bg-slate-800/40 hover:text-white rounded-lg select-none cursor-pointer transition-colors"
           >
@@ -296,34 +267,33 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <Database className="h-4 w-4 shrink-0 text-slate-500" />
               <span>Dataset Guides</span>
             </div>
-            <ChevronRight className={`h-3.5 w-3.5 text-slate-500 transition-transform duration-200 ${datasetsExpanded ? 'rotate-90' : ''}`} />
+            <ChevronRight className={`h-3.5 w-3.5 text-slate-500 transition-transform duration-200 ${datasetsOpen ? 'rotate-90' : ''}`} />
           </button>
-          {datasetsExpanded && (
+          {datasetsOpen && (
             <div className="ml-4 space-y-0.5 border-l border-slate-800 pl-2">
-              {Object.entries(groupedDatasets).map(([taskName, datasetPages]) => {
-                const isTaskExpanded = !!expandedDatasetTasks[taskName];
+              {groupedDatasets.map((group, idx) => {
+                const isTaskExpanded = expandedDatasetTasks[group.slug]
+                  ?? (editingDatasetTask ? editingDatasetTask === group.slug : idx === 0);
                 const toggleTask = () => {
-                  setExpandedDatasetTasks(prev => ({ ...prev, [taskName]: !prev[taskName] }));
+                  setExpandedDatasetTasks(prev => ({ ...prev, [group.slug]: !isTaskExpanded }));
                 };
-                // Task specific color indicator
-                const taskSlug = Object.keys(TASK_SLUGS).find(key => TASK_SLUGS[key] === taskName) || '';
-                const taskColor = TASK_COLORS_RAW[taskSlug] || '#f59e0b';
-                
+
                 return (
-                  <div key={taskName} className="space-y-0.5 mt-1.5 first:mt-0">
+                  <div key={group.slug} className="space-y-0.5 mt-1.5 first:mt-0">
                     <button
                       type="button"
                       onClick={toggleTask}
                       className="w-full flex items-center justify-between px-2 py-1 text-[10px] font-bold text-slate-400 hover:text-white uppercase tracking-wider select-none cursor-pointer text-left whitespace-nowrap"
                     >
-                      <span className="flex items-center gap-1">
-                        {taskName}
+                      <span className="flex items-center gap-1.5">
+                        <span className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: group.color }} />
+                        {group.label}
                       </span>
                       <ChevronRight className={`h-3 w-3 text-slate-500 transition-transform duration-200 ${isTaskExpanded ? 'rotate-90' : ''}`} />
                     </button>
                     {isTaskExpanded && (
                       <div className="ml-3 space-y-0.5 border-l border-slate-800/50 pl-2">
-                        {datasetPages.map(page => {
+                        {group.pages.map(page => {
                           const editHref = `/admin/pages/${encodeURIComponent(page.slug)}`;
                           const isItemActive = decodeURIComponent(pathname) === `/admin/pages/${page.slug}`;
                           return (

@@ -2,16 +2,19 @@
 
 import React, { useEffect, useState } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
-import { 
-  adminApi, 
+import {
+  adminApi,
   fileApi,
+  errorMessage,
   ModelSubmission,
   ModelAuditLogEntry
 } from '@/services/api';
+import { taskLabel, useTaskConfigs } from '@/lib/tasks';
 import { 
   Clock3, 
   CheckCircle2, 
   XCircle, 
+  AlertTriangle,
   FileText, 
   History, 
   ExternalLink, 
@@ -26,8 +29,17 @@ import {
   Trash2
 } from 'lucide-react';
 
+const STATUS_TABS = [
+  { id: 'pending', label: 'Pending' },
+  { id: 'deletion_requested', label: 'Deletion Requests' },
+  { id: 'approved', label: 'Approved' },
+  { id: 'rejected', label: 'Rejected' },
+  { id: 'all', label: 'All' },
+];
 
 export default function AdminModelRequestsPage() {
+  // Task checkboxes come from task_metrics via GET /tasks/config.
+  const { configs: taskConfigs } = useTaskConfigs();
   const [submissions, setSubmissions] = useState<ModelSubmission[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState<string>('pending');
@@ -40,29 +52,30 @@ export default function AdminModelRequestsPage() {
 
   // Review action state
   const [reviewNotes, setReviewNotes] = useState('');
+  const [editedTasks, setEditedTasks] = useState<string[]>([]);
   const [actionLoading, setActionLoading] = useState(false);
   const [actionSuccess, setActionSuccess] = useState('');
   const [actionError, setActionError] = useState('');
 
-  const loadSubmissions = async () => {
-    setLoading(true);
-    try {
-      const data = await adminApi.listModelSubmissions(filterStatus === 'all' ? undefined : filterStatus);
-      setSubmissions(data);
-    } catch (err) {
-      console.error('Failed to load model submissions:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  // Bumped after a review/delete to re-run the fetch effect. Calling a loader
+  // function from the effect body instead setStates synchronously on mount.
+  const [reloadKey, setReloadKey] = useState(0);
+  const reload = () => setReloadKey(k => k + 1);
 
   useEffect(() => {
-    loadSubmissions();
-  }, [filterStatus]);
+    let current = true;
+    adminApi.listModelSubmissions(filterStatus === 'all' ? undefined : filterStatus)
+      .then(data => { if (current) setSubmissions(data); })
+      .catch(err => console.error('Failed to load model submissions:', err))
+      .finally(() => { if (current) setLoading(false); });
+    // A fast filter switch can land two responses out of order otherwise.
+    return () => { current = false; };
+  }, [filterStatus, reloadKey]);
 
   const openInspector = async (sub: ModelSubmission) => {
     setSelectedSub(sub);
     setReviewNotes(sub.admin_notes || '');
+    setEditedTasks(sub.supported_tasks || []);
     setActionSuccess('');
     setActionError('');
     setLoadingExtras(true);
@@ -77,21 +90,31 @@ export default function AdminModelRequestsPage() {
     }
   };
 
-  const handleReview = async (targetStatus: 'approved' | 'rejected') => {
+  const handleReview = async (targetStatus: 'approved' | 'rejected' | 'deletion_approved' | 'deletion_rejected') => {
     if (!selectedSub) return;
     setActionLoading(true);
     setActionSuccess('');
     setActionError('');
 
     try {
-      const updated = await adminApi.reviewModelSubmission(selectedSub.uuid, targetStatus, reviewNotes.trim() || undefined);
+      const updated = await adminApi.reviewModelSubmission(
+        selectedSub.uuid,
+        targetStatus,
+        reviewNotes.trim() || undefined,
+        editedTasks.length > 0 ? editedTasks : undefined
+      );
       setSelectedSub(updated);
-      setActionSuccess(`Model successfully ${targetStatus}!`);
-      loadSubmissions();
+      const msg = targetStatus === 'deletion_approved'
+        ? 'Model deletion approved and model removed!'
+        : targetStatus === 'deletion_rejected'
+        ? 'Model deletion request rejected; model kept active.'
+        : `Model successfully ${targetStatus}!`;
+      setActionSuccess(msg);
+      reload();
       const freshAudit = await adminApi.getModelAuditTrail(selectedSub.uuid).catch(() => []);
       setAuditLogs(freshAudit);
-    } catch (err: any) {
-      setActionError(err.message || `Failed to set status to ${targetStatus}`);
+    } catch (err: unknown) {
+      setActionError(errorMessage(err, `Failed to update status to ${targetStatus}`));
     } finally {
       setActionLoading(false);
     }
@@ -103,9 +126,9 @@ export default function AdminModelRequestsPage() {
     try {
       await adminApi.deleteModelSubmission(uuid);
       setSelectedSub(null);
-      loadSubmissions();
-    } catch (err: any) {
-      setActionError(err.message || 'Failed to delete submission');
+      reload();
+    } catch (err: unknown) {
+      setActionError(errorMessage(err, 'Failed to delete submission'));
     } finally {
       setActionLoading(false);
     }
@@ -125,22 +148,22 @@ export default function AdminModelRequestsPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
           <div>
             <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">Model Approval Portal</h1>
-            <p className="text-xs text-slate-500 mt-1">Review user-submitted model proposals and publish approved models to the leaderboard.</p>
+            <p className="text-xs text-slate-500 mt-1">Review user-submitted model proposals, edit requests, and deletion requests.</p>
           </div>
 
           {/* Status Tabs */}
-          <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl shrink-0">
-            {['pending', 'approved', 'rejected', 'all'].map((st) => (
+          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl shrink-0 flex-wrap">
+            {STATUS_TABS.map((tab) => (
               <button
-                key={st}
-                onClick={() => setFilterStatus(st)}
-                className={`px-3 py-1.5 text-xs font-bold rounded-lg capitalize transition-all ${
-                  filterStatus === st
+                key={tab.id}
+                onClick={() => setFilterStatus(tab.id)}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
+                  filterStatus === tab.id
                     ? 'bg-white text-slate-900 shadow-sm'
                     : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
-                {st}
+                {tab.label}
               </button>
             ))}
           </div>
@@ -199,6 +222,11 @@ export default function AdminModelRequestsPage() {
                           <XCircle className="h-3 w-3" /> Rejected
                         </span>
                       )}
+                      {sub.approval_status === 'deletion_requested' && (
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 flex items-center gap-1">
+                          <AlertTriangle className="h-3 w-3 text-amber-600" /> Deletion Requested
+                        </span>
+                      )}
                     </div>
                     {sub.description && (
                       <p className="text-xs text-slate-600 line-clamp-1">{sub.description}</p>
@@ -248,6 +276,11 @@ export default function AdminModelRequestsPage() {
                       {selectedSub.paper_title}
                     </span>
                   )}
+                  {selectedSub.approval_status === 'deletion_requested' && (
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white flex items-center gap-1">
+                      <AlertTriangle className="h-3 w-3" /> Deletion Request
+                    </span>
+                  )}
                 </div>
                 <p className="text-xs text-slate-300 mt-1">
                   Submitted by <strong className="text-white">{selectedSub.submitted_by_username}</strong> on {selectedSub.created_at ? new Date(selectedSub.created_at).toLocaleString() : ''}
@@ -263,6 +296,19 @@ export default function AdminModelRequestsPage() {
 
             {/* Modal Body */}
             <div className="p-6 overflow-y-auto space-y-6 flex-1 text-xs">
+
+              {/* DELETION REQUEST NOTICE */}
+              {selectedSub.approval_status === 'deletion_requested' && (
+                <div className="bg-amber-50 border border-amber-300 rounded-2xl p-4 text-amber-900">
+                  <div className="flex items-center gap-2 font-bold text-xs">
+                    <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
+                    Model Deletion Requested by User
+                  </div>
+                  <p className="text-[11px] text-amber-800 mt-1 leading-relaxed">
+                    The author has raised a deletion request for this model. Approving deletion will permanently remove the model from the catalog and leaderboard. Rejecting will keep the model active and published.
+                  </p>
+                </div>
+              )}
 
               {/* ATTACHED FILE METADATA */}
               {selectedSub.file && (
@@ -321,7 +367,7 @@ export default function AdminModelRequestsPage() {
                   </div>
                   <div>
                     <span className="text-slate-400 block font-semibold text-[9px] uppercase">Supported Tasks</span>
-                    <span className="font-semibold text-slate-800">{selectedSub.supported_tasks?.join(', ') || 'N/A'}</span>
+                    <span className="font-semibold text-slate-800">{selectedSub.supported_tasks?.map(taskLabel).join(', ') || 'N/A'}</span>
                   </div>
                   <div>
                     <span className="text-slate-400 block font-semibold text-[9px] uppercase">Paper URL</span>
@@ -383,46 +429,113 @@ export default function AdminModelRequestsPage() {
               )}
 
               {/* REVIEW ACTION SECTION */}
-              <div className="pt-4 border-t border-slate-200 space-y-3">
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  Admin Review Notes / Rejection Reason
-                </label>
-                <textarea
-                  rows={2}
-                  value={reviewNotes}
-                  onChange={(e) => setReviewNotes(e.target.value)}
-                  placeholder="Optional review note or feedback for submitter..."
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
-                />
+              <div className="pt-4 border-t border-slate-200 space-y-4">
 
-                <div className="grid grid-cols-3 gap-3 pt-2">
-                  <button
-                    onClick={() => handleReview('rejected')}
-                    disabled={actionLoading}
-                    className="py-3 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
-                  >
-                    <ShieldAlert className="h-4 w-4" />
-                    Reject
-                  </button>
+                {/* Task Editor (Only for standard proposals) */}
+                {selectedSub.approval_status !== 'deletion_requested' && (
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                      Supported Tasks <span className="font-normal normal-case text-slate-400 ml-1">(admin can override)</span>
+                    </label>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                      {taskConfigs.map(task => {
+                        const checked = editedTasks.includes(task.name);
+                        return (
+                          <button
+                            key={task.name}
+                            type="button"
+                            onClick={() => {
+                              setEditedTasks(prev =>
+                                prev.includes(task.name)
+                                  ? prev.filter(t => t !== task.name)
+                                  : [...prev, task.name]
+                              );
+                            }}
+                            className={`flex items-center gap-1.5 px-2.5 py-2 rounded-lg border text-[11px] font-bold transition-all ${
+                              checked
+                                ? 'bg-indigo-600 border-indigo-600 text-white'
+                                : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-indigo-300 hover:bg-indigo-50'
+                            }`}
+                          >
+                            <span className={`h-3.5 w-3.5 rounded border-2 flex items-center justify-center shrink-0 ${
+                              checked ? 'bg-white border-white' : 'border-slate-300'
+                            }`}>
+                              {checked && (
+                                <svg className="h-2 w-2 text-indigo-600" viewBox="0 0 10 10" fill="none">
+                                  <path d="M1.5 5L4 7.5L8.5 2.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                </svg>
+                              )}
+                            </span>
+                            {taskLabel(task.name)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
-                  <button
-                    onClick={() => handleDelete(selectedSub.uuid)}
-                    disabled={actionLoading}
-                    className="py-3 bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 font-bold text-xs rounded-xl border border-slate-200 hover:border-rose-200 transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                    Delete Request
-                  </button>
-
-                  <button
-                    onClick={() => handleReview('approved')}
-                    disabled={actionLoading}
-                    className="py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
-                  >
-                    <ShieldCheck className="h-4 w-4" />
-                    Approve Model
-                  </button>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Admin Review Notes / Rejection Reason
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={reviewNotes}
+                    onChange={(e) => setReviewNotes(e.target.value)}
+                    placeholder="Optional review note or feedback for submitter..."
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
+                  />
                 </div>
+
+                {selectedSub.approval_status === 'deletion_requested' ? (
+                  <div className="grid grid-cols-2 gap-3">
+                    <button
+                      onClick={() => handleReview('deletion_rejected')}
+                      disabled={actionLoading}
+                      className="py-3 bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    >
+                      <ShieldAlert className="h-4 w-4" />
+                      Reject Deletion (Keep Active)
+                    </button>
+                    <button
+                      onClick={() => handleReview('deletion_approved')}
+                      disabled={actionLoading}
+                      className="py-3 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      Approve Deletion (Remove Model)
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-3 gap-3">
+                    <button
+                      onClick={() => handleReview('rejected')}
+                      disabled={actionLoading}
+                      className="py-3 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    >
+                      <ShieldAlert className="h-4 w-4" />
+                      Reject
+                    </button>
+
+                    <button
+                      onClick={() => handleDelete(selectedSub.uuid)}
+                      disabled={actionLoading}
+                      className="py-3 bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 font-bold text-xs rounded-xl border border-slate-200 hover:border-rose-200 transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      Delete Request
+                    </button>
+
+                    <button
+                      onClick={() => handleReview('approved')}
+                      disabled={actionLoading}
+                      className="py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    >
+                      <ShieldCheck className="h-4 w-4" />
+                      Approve Model
+                    </button>
+                  </div>
+                )}
               </div>
 
             </div>
@@ -432,4 +545,3 @@ export default function AdminModelRequestsPage() {
     </AdminLayout>
   );
 }
-

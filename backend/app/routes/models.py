@@ -1,19 +1,22 @@
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
+from app.auth import get_current_admin
 from app.schemas import ModelCreate, ModelRead, ModelDetailRead
 from app.services import ModelService
 
 router = APIRouter(prefix="/models", tags=["Models"])
- 
+
 def get_model_service() -> ModelService:
     return ModelService()
 
 @router.post("", response_model=ModelRead, status_code=status.HTTP_201_CREATED)
 async def register_model(
     model_in: ModelCreate,
-    service: ModelService = Depends(get_model_service)
+    service: ModelService = Depends(get_model_service),
+    _admin=Depends(get_current_admin),
 ):
-    """Register a new machine learning model."""
+    """Register a new machine learning model. Admin only — users go through
+    POST /models/submit, which requires review."""
     try:
         return await service.register_model(model_in)
     except ValueError as e:

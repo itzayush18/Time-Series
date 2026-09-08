@@ -3,21 +3,21 @@
 import React, { useEffect, useState } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import Link from 'next/link';
-import { FileText, Activity, Settings, Users, ArrowRight, BookOpen, Database, Zap } from 'lucide-react';
-import { adminApi, PageContent, TaskRead } from '@/services/api';
+import { FileText, Activity, Users, ArrowRight, BookOpen, Database, Zap, Boxes } from 'lucide-react';
+import { adminApi, PageContent, TaskRead, AdminModel } from '@/services/api';
+import { useStored } from '@/lib/stored';
 
 export default function AdminDashboard() {
   const [pages, setPages] = useState<PageContent[]>([]);
   const [tasks, setTasks] = useState<TaskRead[]>([]);
+  const [models, setModels] = useState<AdminModel[]>([]);
   const [loading, setLoading] = useState(true);
-  const [role, setRole] = useState('');
-  const [username, setUsername] = useState('');
+  const role = useStored('admin_role') ?? '';
+  const username = useStored('admin_username') ?? '';
 
   useEffect(() => {
-    setRole(localStorage.getItem('admin_role') || '');
-    setUsername(localStorage.getItem('admin_username') || '');
-    Promise.all([adminApi.listPages(), adminApi.listTasks()])
-      .then(([p, t]) => { setPages(p); setTasks(t); })
+    Promise.all([adminApi.listPages(), adminApi.listTasks(), adminApi.listModels()])
+      .then(([p, t, m]) => { setPages(p); setTasks(t); setModels(m); })
       .catch(console.error)
       .finally(() => setLoading(false));
   }, []);
@@ -26,16 +26,17 @@ export default function AdminDashboard() {
   const datasetPages = pages.filter(p => p.slug.startsWith('guide/datasets/'));
 
   const stats = [
+    { label: 'Models', value: loading ? '—' : models.length, sub: `${models.reduce((n, m) => n + m.result_count, 0)} benchmark results`, icon: Boxes, href: '/admin/models' },
     { label: 'Guide Pages', value: loading ? '—' : guidePages.length, sub: 'Core guide articles', icon: BookOpen, href: '/admin/pages' },
     { label: 'Dataset Pages', value: loading ? '—' : datasetPages.length, sub: 'Dataset detail pages', icon: Database, href: '/admin/pages' },
     { label: 'Benchmark Tasks', value: loading ? '—' : tasks.length, sub: 'Task descriptions', icon: Activity, href: '/admin/tasks' },
-    { label: 'Landing Page', value: 'Hero', sub: 'Customize homepage', icon: FileText, href: '/admin/landing' },
   ];
 
+  // Per-task guide pages are reached from the sidebar (built from listPages) and
+  // task prose from /admin/tasks, so no task is named here.
   const quickLinks = [
+    { label: 'Manage Models', href: '/admin/models', icon: Boxes },
     { label: 'Introduction Guide', href: '/admin/pages/guide%2Fintroduction', icon: BookOpen },
-    { label: 'Long-Term Forecasting', href: '/admin/pages/guide%2Flong-term-forecasting', icon: Activity },
-    { label: 'Anomaly Detection Guide', href: '/admin/pages/guide%2Fanomaly-detection', icon: Zap },
     { label: 'Task Descriptions', href: '/admin/tasks', icon: Activity },
     { label: 'Landing Page Settings', href: '/admin/landing', icon: FileText },
     ...(role === 'superadmin' ? [{ label: 'Manage Admin Users', href: '/admin/users', icon: Users }] : []),

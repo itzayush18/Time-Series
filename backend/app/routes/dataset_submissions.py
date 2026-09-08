@@ -1,12 +1,12 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, status, Query
 from fastapi.responses import FileResponse
 from tortoise.transactions import in_transaction
 
 from app.auth import get_current_user, get_current_admin, get_user_from_token_or_param
-from app.models.models import Dataset, StoredFile, DatasetAuditLog, User
+from app.models.models import Dataset, StoredFile, DatasetAuditLog, ModelSubmission, User
 from app.schemas.schemas import (
     StoredFileRead,
     DatasetSubmissionCreate,
@@ -15,7 +15,12 @@ from app.schemas.schemas import (
     DatasetAuditLogRead,
     DuplicateWarning,
 )
-from app.services.file_service import save_uploaded_file, promote_file_to_published, mark_file_for_cleanup, UPLOAD_BASE_DIR
+from app.services.file_service import (
+    save_uploaded_file,
+    promote_file_to_published,
+    mark_file_for_cleanup,
+    resolve_stored_path,
+)
 from app.services.duplicate_detector import detect_duplicates_for_dataset
 
 router = APIRouter(tags=["Dataset Submissions"])
@@ -99,6 +104,11 @@ async def submit_dataset_proposal(
         file_obj = await StoredFile.get_or_none(uuid=payload.file_uuid)
         if not file_obj:
             raise HTTPException(status_code=404, detail="Uploaded file not found")
+        # A published dataset's file_uuid is public, so without this a user could
+        # attach someone else's live file and have it moved or marked for cleanup
+        # when their own submission is rejected or deleted.
+        if file_obj.status != "temp":
+            raise HTTPException(status_code=400, detail="That file is already attached to a submission")
 
     async with in_transaction():
         dataset = await Dataset.create(
@@ -184,9 +194,6 @@ async def review_dataset_submission(
     if not dataset:
         raise HTTPException(status_code=404, detail="Dataset proposal not found")
 
-    if payload.status not in ["approved", "rejected"]:
-        raise HTTPException(status_code=400, detail="Invalid status. Allowed values: 'approved', 'rejected'")
-
     # Idempotency check: if already in requested status, return early
     if dataset.approval_status == payload.status and dataset.is_published == (payload.status == "approved"):
         return await build_dataset_read(dataset)
@@ -196,7 +203,7 @@ async def review_dataset_submission(
             dataset.approval_status = "approved"
             dataset.is_published = True
             dataset.reviewed_by = current_admin
-            dataset.reviewed_at = datetime.utcnow()
+            dataset.reviewed_at = datetime.now(timezone.utc)
             dataset.admin_notes = payload.admin_notes
             await dataset.save()
 
@@ -213,7 +220,7 @@ async def review_dataset_submission(
             dataset.approval_status = "rejected"
             dataset.is_published = False
             dataset.reviewed_by = current_admin
-            dataset.reviewed_at = datetime.utcnow()
+            dataset.reviewed_at = datetime.now(timezone.utc)
             dataset.admin_notes = payload.admin_notes
             await dataset.save()
 
@@ -285,12 +292,26 @@ async def download_stored_file(
     file_uuid: str,
     current_user: User = Depends(get_user_from_token_or_param)
 ):
-    """Securely streams uploaded file for admin review or submitter inspection."""
+    """Streams an uploaded file to an admin, the submitter, or any signed-in user
+    if the file belongs to something already published."""
     stored_file = await StoredFile.get_or_none(uuid=file_uuid)
     if not stored_file:
         raise HTTPException(status_code=404, detail="File record not found")
 
-    file_path = (UPLOAD_BASE_DIR.parent / stored_file.storage_path).resolve()
+    # Being signed in is not authorization: without this check any account could
+    # pull another user's pending or rejected submission by guessing the uuid.
+    if current_user.role not in ("admin", "superadmin"):
+        published = {"is_published": True, "approval_status": "approved"}
+        allowed = (
+            await Dataset.filter(file=stored_file, submitted_by=current_user).exists()
+            or await ModelSubmission.filter(file=stored_file, submitted_by=current_user).exists()
+            or await Dataset.filter(file=stored_file, **published).exists()
+            or await ModelSubmission.filter(file=stored_file, **published).exists()
+        )
+        if not allowed:
+            raise HTTPException(status_code=403, detail="You do not have permission to download this file")
+
+    file_path = resolve_stored_path(stored_file)
     if not file_path.exists():
         raise HTTPException(status_code=404, detail="File content not found on disk")
 

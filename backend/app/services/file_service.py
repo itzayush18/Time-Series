@@ -27,8 +27,7 @@ ALLOWED_DATASET_EXTENSIONS = {
 }
 
 ALLOWED_MODEL_EXTENSIONS = {
-    ".pt", ".pth", ".pkl", ".onnx", ".h5", ".safetensors",
-    ".bin", ".zip", ".tar.gz", ".tgz", ".json"
+    ".py",  # Python model files only (e.g. TimesNet.py, PatchTST.py)
 }
 
 # Keep the old set as alias so any existing callers still work
@@ -55,13 +54,16 @@ async def save_uploaded_file(file: UploadFile, file_type: str = "dataset") -> St
     if file_type == "model":
         allowed_exts = ALLOWED_MODEL_EXTENSIONS
         temp_dir = MODEL_TEMP_DIR
-        default_name = "uploaded_model.pt"
+        default_name = "uploaded_model.py"
     else:
         allowed_exts = ALLOWED_DATASET_EXTENSIONS
         temp_dir = DATASET_TEMP_DIR
         default_name = "uploaded_dataset.csv"
 
-    filename = file.filename or default_name
+    # Starlette does not strip path components from the client-supplied filename,
+    # so take the basename only. Without this, "../../../../app/main.py" passes the
+    # .py extension check for model uploads and overwrites application source.
+    filename = Path(file.filename or default_name).name or default_name
     ext = Path(filename).suffix.lower()
     if filename.endswith(".tar.gz"):
         ext = ".tar.gz"
@@ -76,6 +78,11 @@ async def save_uploaded_file(file: UploadFile, file_type: str = "dataset") -> St
     file_dir = temp_dir / str(file_uuid)
     file_dir.mkdir(parents=True, exist_ok=True)
     file_path = file_dir / filename
+    # Belt and braces: the basename above already makes escape impossible, but a
+    # stored path outside the upload root is what turns into arbitrary file read
+    # on download, so refuse it here rather than trusting one check.
+    if not file_path.resolve().is_relative_to(UPLOAD_BASE_DIR):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid filename")
 
     sha256_hash = hashlib.sha256()
     file_size = 0
@@ -119,20 +126,56 @@ async def save_uploaded_file(file: UploadFile, file_type: str = "dataset") -> St
     return stored_file
 
 
+R2_PATH_PREFIX = "r2://"
+
+
+def resolve_stored_path(stored_file: StoredFile) -> Path:
+    """Absolute on-disk path for a stored file, guaranteed to sit inside the
+    upload root. `storage_path` is data, and rows predating the filename
+    hardening above can still contain '..', so every consumer must come through
+    here rather than resolving the column directly."""
+    if stored_file.storage_path.startswith(R2_PATH_PREFIX):
+        # The catalogue corpus lives in R2 (see app/r2_sync.py) and has no local
+        # file. Without this the path below joins onto the upload root and the
+        # caller reports a misleading "missing from disk".
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This file is stored in object storage, not on local disk.",
+        )
+    path = Path(stored_file.storage_path)
+    if not path.is_absolute():
+        path = UPLOAD_BASE_DIR.parent / path
+    path = path.resolve()
+    if not path.is_relative_to(UPLOAD_BASE_DIR):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Stored file path is outside the upload directory.",
+        )
+    return path
+
+
 async def promote_file_to_published(stored_file: StoredFile) -> StoredFile:
     """Moves stored file from temp to published directory and updates DB record."""
     if stored_file.status == "published":
         return stored_file  # Idempotent
 
-    current_path = Path(stored_file.storage_path)
-    if not current_path.is_absolute():
-        current_path = (UPLOAD_BASE_DIR.parent / current_path).resolve()
+    current_path = resolve_stored_path(stored_file)
 
     target_dir = PUBLISHED_UPLOAD_DIR / str(stored_file.uuid)
     target_dir.mkdir(parents=True, exist_ok=True)
-    target_path = target_dir / stored_file.original_filename
+    # Basename only: rows written before the upload path was hardened may still
+    # hold a traversing name, and this joins it onto a directory.
+    target_path = target_dir / Path(stored_file.original_filename).name
 
-    if current_path.exists() and current_path != target_path:
+    if not current_path.exists():
+        # Rewriting storage_path here would point the row at a file that is not
+        # there and report success, so fail the review instead.
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Stored file {stored_file.uuid} is missing from disk; cannot publish.",
+        )
+
+    if current_path != target_path:
         shutil.move(str(current_path), str(target_path))
         # Remove empty parent temp dir if empty
         if current_path.parent.exists() and not any(current_path.parent.iterdir()):

@@ -7,28 +7,22 @@ import {
   Star, Edit2, Link, ExternalLink, ShieldAlert, Search, GitBranch
 } from 'lucide-react';
 import { contentApi, adminApi, ResearchPaper } from '@/services/api';
-
-const CATEGORIES = [
-  'Long-Term Forecasting',
-  'Short-Term Forecasting',
-  'Imputation',
-  'Classification',
-  'Anomaly Detection',
-  'Others'
-];
+import { taskLabel, useTaskConfigs } from '@/lib/tasks';
 
 interface ModalProps {
   paper?: ResearchPaper;
+  /** Research areas to offer: every benchmark task plus whatever is already in use. */
+  categories: string[];
   onClose: () => void;
   onSaved: (paper: ResearchPaper) => void;
 }
 
-function PaperFormModal({ paper, onClose, onSaved }: ModalProps) {
+function PaperFormModal({ paper, categories, onClose, onSaved }: ModalProps) {
   const [title, setTitle] = useState(paper?.title || '');
   const [url, setUrl] = useState(paper?.url || '');
   const [code, setCode] = useState(paper?.code || '');
   const [venue, setVenue] = useState(paper?.venue || '');
-  const [category, setCategory] = useState(paper?.category || 'Long-Term Forecasting');
+  const [category, setCategory] = useState(paper?.category || categories[0] || 'Others');
   const [starred, setStarred] = useState(paper?.starred || false);
   
   const [loading, setLoading] = useState(false);
@@ -64,7 +58,7 @@ function PaperFormModal({ paper, onClose, onSaved }: ModalProps) {
       }
       onSaved(savedPaper);
       onClose();
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
       setError('Failed to save research paper. Check your network and inputs.');
     } finally {
@@ -120,7 +114,7 @@ function PaperFormModal({ paper, onClose, onSaved }: ModalProps) {
                 onChange={e => setCategory(e.target.value)}
                 className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500/60 focus:ring-1 focus:ring-amber-500/25 transition-all cursor-pointer"
               >
-                {CATEGORIES.map(cat => (
+                {categories.map(cat => (
                   <option key={cat} value={cat}>{cat}</option>
                 ))}
               </select>
@@ -196,6 +190,7 @@ export default function AdminPapersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
+  const { configs } = useTaskConfigs();
 
   // Modals state
   const [showModal, setShowModal] = useState(false);
@@ -206,22 +201,22 @@ export default function AdminPapersPage() {
   const [actionSuccess, setActionSuccess] = useState('');
   const [actionError, setActionError] = useState('');
 
-  useEffect(() => {
-    fetchPapers();
-  }, []);
+  // Bumped by save/delete to re-run the fetch effect. Calling a loader function
+  // from inside the effect instead would setState synchronously on mount.
+  const [reloadKey, setReloadKey] = useState(0);
+  const reload = () => setReloadKey(k => k + 1);
 
-  const fetchPapers = () => {
-    setLoading(true);
+  useEffect(() => {
     contentApi.listPapers()
       .then(setPapers)
       .catch(() => setError('Failed to load research papers.'))
       .finally(() => setLoading(false));
-  };
+  }, [reloadKey]);
 
   const handleSaved = (saved: ResearchPaper) => {
     setActionSuccess(`Paper "${saved.title.substring(0, 30)}..." successfully saved!`);
     setTimeout(() => setActionSuccess(''), 4000);
-    fetchPapers();
+    reload();
   };
 
   const handleDelete = async (paper: ResearchPaper) => {
@@ -230,12 +225,21 @@ export default function AdminPapersPage() {
       await adminApi.deletePaper(paper.id);
       setActionSuccess(`Paper "${paper.title.substring(0, 30)}..." deleted!`);
       setTimeout(() => setActionSuccess(''), 4000);
-      fetchPapers();
+      reload();
     } catch {
       setActionError('Failed to delete paper.');
       setTimeout(() => setActionError(''), 4000);
     }
   };
+
+  /** Every benchmark task, plus any category already stored on a paper, plus a
+   *  catch-all — so a task an admin creates is immediately a research area and no
+   *  existing category is lost when a paper is edited. */
+  const categories = useMemo(() => Array.from(new Set([
+    ...configs.map(c => taskLabel(c.name)),
+    ...papers.map(p => p.category).filter(Boolean),
+    'Others',
+  ])), [configs, papers]);
 
   const filteredPapers = useMemo(() => {
     if (!search.trim()) return papers;
@@ -394,6 +398,7 @@ export default function AdminPapersPage() {
         {showModal && (
           <PaperFormModal
             paper={editingPaper}
+            categories={categories}
             onClose={() => { setShowModal(false); setEditingPaper(undefined); }}
             onSaved={handleSaved}
           />
@@ -409,7 +414,7 @@ export default function AdminPapersPage() {
               </div>
               <h3 className="text-base font-bold text-slate-900 mb-2">Delete Research Paper?</h3>
               <p className="text-xs text-slate-500 mb-6">
-                Are you sure you want to delete <span className="font-semibold text-slate-800">"{deleteConfirm.title.substring(0, 60)}..."</span>? This action cannot be undone.
+                Are you sure you want to delete <span className="font-semibold text-slate-800">&ldquo;{deleteConfirm.title.substring(0, 60)}...&rdquo;</span>? This action cannot be undone.
               </p>
               <div className="flex gap-2">
                 <button

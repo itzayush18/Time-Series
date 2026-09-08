@@ -1,7 +1,16 @@
 __pycache__
 *.pyc
 .env
+# Live container secrets (ADMIN_SECRET_KEY, superadmin password).
+# Template is committed as backend.env.example instead.
+backend.env
 
 # User-uploaded dataset files — runtime data, not source.
-# On the VPS these should live on a mounted volume, not in the image.
+# On the VPS these are bind-mounted at ./uploads by docker-compose.yml.
 backend/uploads/
+uploads/
+
+# Database dumps from `python -m app.dump_sql`
+*.sql
+!prod.sql
+!backend/prod.sql

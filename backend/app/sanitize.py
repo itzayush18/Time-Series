@@ -54,6 +54,22 @@ def sanitize_guide_html(value: Optional[str]) -> Optional[str]:
     )
 
 
+def strip_tags(value: Optional[str]) -> Optional[str]:
+    """For plain-text fields (site settings, titles). Drops every tag rather than
+    allowlisting a subset — these are rendered as headings and blurbs, never as
+    rich text, so any markup in them is either a mistake or an attack."""
+    if not value:
+        return value
+    return nh3.clean(value, tags=set(), attributes={}, clean_content_tags={"script", "style"})
+
+
+def is_safe_url(value: Optional[str]) -> bool:
+    """True for http(s) URLs only. Keeps `javascript:` out of public <a href>."""
+    if not value:
+        return True
+    return value.strip().lower().startswith(("http://", "https://"))
+
+
 if __name__ == "__main__":
     # Scripts and their contents go, along with event handlers and unknown tags.
     assert "script" not in sanitize_guide_html("<p>hi</p><script>alert(1)</script>")
@@ -79,5 +95,15 @@ if __name__ == "__main__":
     # Empty-ish input passes through untouched rather than becoming "".
     assert sanitize_guide_html(None) is None
     assert sanitize_guide_html("") == ""
+
+    # Plain-text fields keep the words and lose the markup.
+    assert strip_tags("<b>Time</b> Series") == "Time Series"
+    assert "script" not in strip_tags("<script>alert(1)</script>Title")
+    assert strip_tags(None) is None
+
+    assert is_safe_url("https://example.org/paper.pdf")
+    assert is_safe_url(None)
+    assert not is_safe_url("javascript:alert(1)")
+    assert not is_safe_url("data:text/html,<script>alert(1)</script>")
 
     print("sanitize_guide_html: all checks passed")

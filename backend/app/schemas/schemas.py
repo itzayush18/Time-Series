@@ -1,9 +1,96 @@
+import re
 import uuid
 from datetime import datetime
-from typing import Optional, Any
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from typing import Annotated, Any, Dict, List, Literal, Optional
+from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, field_validator
 
-from app.sanitize import sanitize_guide_html
+from app.auth import MAX_PASSWORD_BYTES
+from app.sanitize import is_safe_url, sanitize_guide_html
+
+# ----------------- Account Schemas -----------------
+# Passwords and profile fields are declared with the types below, so the rules
+# have one home instead of one copy per route.
+
+MIN_PASSWORD_LENGTH = 12
+
+
+def _assert_strong_password(v: str) -> str:
+    missing = []
+    if len(v) < MIN_PASSWORD_LENGTH:
+        missing.append(f"at least {MIN_PASSWORD_LENGTH} characters")
+    if not re.search(r"[a-z]", v):
+        missing.append("a lowercase letter")
+    if not re.search(r"[A-Z]", v):
+        missing.append("an uppercase letter")
+    if not re.search(r"\d", v):
+        missing.append("a digit")
+    if not re.search(r"[^A-Za-z0-9]", v):
+        missing.append("a symbol")
+    if missing:
+        raise ValueError("Password must contain " + ", ".join(missing))
+    return v
+
+
+def _clean_required_text(v: str) -> str:
+    v = v.strip()
+    if len(v) < 2:
+        raise ValueError("This field is required")
+    return v
+
+
+def _clean_optional_url(v: Optional[str]) -> Optional[str]:
+    # An untouched form field arrives as "", which is NULL rather than an error.
+    # is_safe_url keeps `javascript:` out of the profile links we render.
+    v = (v or "").strip()
+    if not v:
+        return None
+    if not is_safe_url(v):
+        raise ValueError("Must be a http:// or https:// URL")
+    return v
+
+
+StrongPassword = Annotated[
+    str, Field(max_length=MAX_PASSWORD_BYTES), AfterValidator(_assert_strong_password)
+]
+RequiredText = Annotated[str, Field(max_length=255), AfterValidator(_clean_required_text)]
+OptionalUrl = Annotated[Optional[str], Field(max_length=512), AfterValidator(_clean_optional_url)]
+# Lowercased, or the unique index on users.email misses a re-registration that
+# differs only in case.
+NormalisedEmail = Annotated[
+    EmailStr, Field(max_length=254), AfterValidator(lambda v: v.strip().lower())
+]
+
+
+class UserProfileIn(BaseModel):
+    """Who the account belongs to. Shared by signup and admin-side creation."""
+    full_name: RequiredText
+    email: NormalisedEmail
+    education: RequiredText
+    phone: Optional[str] = Field(None, max_length=50)
+    linkedin_url: OptionalUrl = None
+    github_url: OptionalUrl = None
+
+
+class UserAccountCreate(UserProfileIn):
+    username: str = Field(min_length=3, max_length=100)
+    password: StrongPassword
+
+
+class UserAccountRead(BaseModel):
+    id: int
+    username: str
+    role: str
+    is_active: bool
+    full_name: Optional[str] = None
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    education: Optional[str] = None
+    linkedin_url: Optional[str] = None
+    github_url: Optional[str] = None
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
 
 # ----------------- Model Schemas -----------------
 class ModelBase(BaseModel):
@@ -58,9 +145,16 @@ class ModelSubmissionBase(BaseModel):
 class ModelSubmissionCreate(ModelSubmissionBase):
     file_uuid: Optional[str] = None
 
+class ModelSubmissionUpdate(ModelSubmissionBase):
+    file_uuid: Optional[str] = None
+
+class ModelDeletionRequestPayload(BaseModel):
+    reason: Optional[str] = None
+
 class ModelSubmissionReviewPayload(BaseModel):
-    status: str  # "approved" or "rejected"
+    status: Literal["approved", "rejected", "deletion_approved", "deletion_rejected"]
     admin_notes: Optional[str] = None
+    supported_tasks: Optional[list[str]] = None  # Admin can override tasks during review
 
 class ModelAuditLogRead(BaseModel):
     uuid: str
@@ -173,7 +267,7 @@ class DatasetSubmissionCreate(DatasetBase):
     file_uuid: Optional[str] = None
 
 class DatasetReviewPayload(BaseModel):
-    status: str  # "approved" or "rejected"
+    status: Literal["approved", "rejected"]
     admin_notes: Optional[str] = None
 
 class DatasetAuditLogRead(BaseModel):
@@ -240,7 +334,16 @@ class TaskBase(BaseModel):
     @field_validator("name")
     @classmethod
     def validate_name(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("Name cannot be empty or whitespace")
         return v.strip()
+
+    # Task guide HTML is admin-authored and rendered raw on the public guide
+    # pages, so it needs the same scrub as DatasetBase.content.
+    @field_validator("content")
+    @classmethod
+    def clean_content(cls, v: Optional[str]) -> Optional[str]:
+        return sanitize_guide_html(v)
 
 class TaskCreate(TaskBase):
     pass
@@ -250,27 +353,26 @@ class TaskRead(TaskBase):
 
     model_config = ConfigDict(from_attributes=True)
 
+class MetricConfigRead(BaseModel):
+    """One metric as configured for a task."""
+    name: str
+    higher_is_better: bool
+    is_primary: bool = False
+
+class TaskConfigRead(BaseModel):
+    """A task plus the metrics it accepts — what the frontend needs so its task
+    and metric tables stop being hardcoded arrays."""
+    id: int
+    name: str
+    description: Optional[str] = None
+    metrics: List["MetricConfigRead"] = []
+    primary_metric: Optional[str] = None
+
+class TaskMetricWrite(BaseModel):
+    metric_name: str
+    is_primary: bool = False
+
 # ----------------- Metric Schemas -----------------
-METRIC_CHOICES = {
-    "MSE",
-    "MAE",
-    "SMAPE",
-    "F1",
-    "Accuracy",
-    "Precision",
-    "Recall",
-    "MASE",
-    "OWA",
-}
-
-TASK_METRIC_MAPPING = {
-    "long_term_forecasting": {"MSE", "MAE"},
-    "short_term_forecasting": {"SMAPE", "MASE", "OWA"},
-    "anomaly_detection": {"F1", "Accuracy", "Precision"},
-    "classification": {"Accuracy"},
-    "imputation": {"MSE", "MAE"},
-}
-
 class MetricBase(BaseModel):
     name: str
     higher_is_better: bool
@@ -278,9 +380,14 @@ class MetricBase(BaseModel):
     @field_validator("name")
     @classmethod
     def validate_name(cls, v: str) -> str:
+        # Deliberately not an allowlist: an admin adding a metric through the
+        # panel must be able to name it. Which metrics a task accepts is data
+        # now, in the task_metrics table, not a literal here.
         name_clean = v.strip()
-        if name_clean not in METRIC_CHOICES:
-            raise ValueError(f"Metric name must be one of: {', '.join(sorted(METRIC_CHOICES))}")
+        if not name_clean:
+            raise ValueError("Metric name cannot be empty or whitespace")
+        if len(name_clean) > 100:
+            raise ValueError("Metric name must be at most 100 characters")
         return name_clean
 
 class MetricCreate(MetricBase):
@@ -297,9 +404,11 @@ class ResultCreate(BaseModel):
     dataset_name: str
     task_name: str
     metric_name: str
-    value: float
-    prediction_horizon: Optional[int] = Field(None, ge=0)
-    lookback_window: Optional[int] = Field(None, ge=0)
+    # NaN/Infinity are valid JSON floats to Pydantic but Starlette refuses to
+    # serialise them, so one stored NaN would 500 every leaderboard response.
+    value: float = Field(..., allow_inf_nan=False)
+    prediction_horizon: Optional[int] = Field(None, ge=0, le=1_000_000)
+    lookback_window: Optional[int] = Field(None, ge=0, le=1_000_000)
 
     @field_validator("model_name", "dataset_name", "task_name", "metric_name")
     @classmethod
@@ -331,7 +440,6 @@ class LeaderboardEntry(BaseModel):
     lookback_window: Optional[int] = None
 
 # ----------------- Custom Detail & Summary Schemas -----------------
-from typing import List, Dict, Any
 
 class ModelPerformanceEntry(BaseModel):
     task_name: str
@@ -344,7 +452,6 @@ class ModelDetailRead(BaseModel):
     model: ModelRead
     supported_tasks: List[str]
     benchmark_scores: List[ModelPerformanceEntry]
-    dataset_performance: List[Dict[str, Any]] # e.g. [{"dataset": "ETTh1", "MSE": 0.35}]
 
 class DatasetDetailRead(BaseModel):
     dataset: DatasetRead
@@ -356,14 +463,17 @@ class TaskSummaryEntry(BaseModel):
     description: str
     model_count: int
     dataset_count: int
-    primary_metric: str
+    # Every metric the task accepts, ranking metric first — not just one.
+    metrics: List[str] = []
 
 class OverallLeaderboardEntry(BaseModel):
     rank: int
     model_name: str
-    long_term: Optional[float] = None
-    short_term: Optional[float] = None
-    imputation: Optional[float] = None
-    classification: Optional[float] = None
-    anomaly_detection: Optional[float] = None
+    # Both keyed by task name, so a task added through the admin panel appears
+    # here without a schema change. `scores` holds the ranking metric only;
+    # `metric_scores` holds every metric the task has results for, in the order
+    # task_metrics lists them.
+    scores: Dict[str, Optional[float]] = {}
+    metric_scores: Dict[str, Dict[str, float]] = {}
+    supported_tasks: List[str] = []
     overall_score: float

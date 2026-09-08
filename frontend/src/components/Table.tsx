@@ -29,7 +29,13 @@ interface TableProps<T> {
   itemsPerPage?: number;
 }
 
-export default function Table<T extends Record<string, any>>({
+/** Column keys are plain strings while rows are typed API objects, so reading a
+ *  cell by column key needs one widening cast instead of typing rows as `any`. */
+function cell<T>(item: T, key: string): unknown {
+  return (item as Record<string, unknown>)[key];
+}
+
+export default function Table<T>({
   columns,
   data,
   loading = false,
@@ -68,8 +74,8 @@ export default function Table<T extends Record<string, any>>({
     const sortableItems = [...filteredData];
     if (sortConfig !== null) {
       sortableItems.sort((a, b) => {
-        const aVal = a[sortConfig.key];
-        const bVal = b[sortConfig.key];
+        const aVal = cell(a, sortConfig.key);
+        const bVal = cell(b, sortConfig.key);
 
         if (aVal === null || aVal === undefined) return 1;
         if (bVal === null || bVal === undefined) return -1;
@@ -102,7 +108,7 @@ export default function Table<T extends Record<string, any>>({
 
     const dataRows = sortedData.map(item => {
       return columns.map(col => {
-        const val = item[col.key];
+        const val = cell(item, col.key);
         const displayVal = val !== null && val !== undefined ? String(val) : '';
         return `"${displayVal.replace(/"/g, '""')}"`;
       }).join(',');
@@ -204,7 +210,7 @@ export default function Table<T extends Record<string, any>>({
             ) : (
               paginatedData.map((item, index) => (
                 <tr
-                  key={item.id || item.model_name || index}
+                  key={String(cell(item, 'id') ?? cell(item, 'model_name') ?? index)}
                   className="hover:bg-[var(--line)]/30 transition-colors"
                 >
                   {columns.map((col) => (
@@ -214,7 +220,7 @@ export default function Table<T extends Record<string, any>>({
                         col.align === 'center' ? 'text-center' : col.align === 'right' ? 'text-right' : 'text-left'
                       }`}
                     >
-                      {col.render ? col.render(item, (currentPage - 1) * itemsPerPage + index) : item[col.key]}
+                      {col.render ? col.render(item, (currentPage - 1) * itemsPerPage + index) : String(cell(item, col.key) ?? '')}
                     </td>
                   ))}
                 </tr>

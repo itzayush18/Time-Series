@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Compass, ChevronRight, AlertCircle, Loader2, BookOpen } from 'lucide-react';
+import { Compass, ChevronRight, AlertCircle, BookOpen } from 'lucide-react';
 import { contentApi, api, PageContent, TaskRead } from '@/services/api';
+import { taskLabel } from '@/lib/tasks';
 
 interface DynamicGuidePageProps {
   slug: string;
@@ -17,35 +18,27 @@ interface DynamicGuidePageProps {
 export const GUIDE_CONTENT_READY = 'guide:content-ready';
 
 export default function DynamicGuidePage({ slug, breadcrumbLabel, fallbackContent, taskName }: DynamicGuidePageProps) {
-  const [content, setContent] = useState<string | null>(null);
-  const [title, setTitle] = useState<string>('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  // Both results carry the key they were fetched for, so navigating to another
+  // page makes the old one stale by comparison — no effect has to reset state
+  // back to "loading" first (which is a cascading render, and a lint error).
+  const [loaded, setLoaded] = useState<{ key: string; title: string; content: string | null } | null>(null);
+  const [failedKey, setFailedKey] = useState<string | null>(null);
+
+  const key = taskName ?? slug;
+  const page = loaded?.key === key ? loaded : null;
+  const error = failedKey === key;
+  const loading = !page && !error;
+  const title = page?.title ?? '';
+  const content = page?.content ?? null;
 
   useEffect(() => {
-    setContent(null);
-    setLoading(true);
-    setError(false);
+    const key = taskName ?? slug;
+    // Task guides keep their prose on Task.content; standalone pages use page_content.
+    const fetched = taskName
+      ? api.getTaskByName(taskName).then((task: TaskRead) => ({ key, title: taskLabel(task.name), content: task.content ?? null }))
+      : contentApi.getPage(slug).then((p: PageContent) => ({ key, title: p.title, content: p.content }));
 
-    if (taskName) {
-      // Fetch from tasks API — content lives in Task.content
-      api.getTaskByName(taskName)
-        .then((task: TaskRead) => {
-          setTitle(task.name.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()));
-          setContent(task.content ?? null);
-        })
-        .catch(() => setError(true))
-        .finally(() => setLoading(false));
-    } else {
-      // Legacy: fetch from page_content (for standalone guide pages like introduction)
-      contentApi.getPage(slug)
-        .then((page: PageContent) => {
-          setTitle(page.title);
-          setContent(page.content);
-        })
-        .catch(() => setError(true))
-        .finally(() => setLoading(false));
-    }
+    fetched.then(setLoaded).catch(() => setFailedKey(key));
   }, [slug, taskName]);
 
   // After content renders, fire the custom event so the sidebar re-indexes headings

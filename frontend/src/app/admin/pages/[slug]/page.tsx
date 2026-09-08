@@ -1,24 +1,22 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import AdminLayout from '@/components/admin/AdminLayout';
 import TiptapEditor from '@/components/admin/TiptapEditor';
 import Link from 'next/link';
 import { ChevronLeft, Save, CheckCircle, AlertCircle, ExternalLink, Loader2 } from 'lucide-react';
-import { adminApi, PageContent } from '@/services/api';
+import { adminApi } from '@/services/api';
 
 type SaveStatus = 'idle' | 'saving' | 'success' | 'error';
 
 export default function EditPageAdmin() {
   const params = useParams();
-  const router = useRouter();
 
   // Next.js encodes the slug param; decode it back to the real slug
   const rawSlug = Array.isArray(params.slug) ? params.slug.join('/') : (params.slug as string);
   const slug = decodeURIComponent(rawSlug);
 
-  const [page, setPage] = useState<PageContent | null>(null);
   const [title, setTitle] = useState('');
   const [breadcrumb, setBreadcrumb] = useState('');
   const [content, setContent] = useState('');
@@ -31,14 +29,13 @@ export default function EditPageAdmin() {
   useEffect(() => {
     adminApi.getPage(slug)
       .then(data => {
-        setPage(data);
         setTitle(data.title);
         setBreadcrumb(data.breadcrumb_label || '');
         // Strip leading <h1>...</h1> and <hr/> when loading into editor
         const cleanContent = data.content.replace(/^<h1>.*?<\/h1>\s*<hr\s*\/?>\s*/i, '');
         setContent(cleanContent);
-        setSortOrder((data as any).sort_order ?? 0);
-        setIsPublished((data as any).is_published ?? true);
+        setSortOrder(data.sort_order ?? 0);
+        setIsPublished(data.is_published ?? true);
       })
       .catch(() => setErrorMsg(`Could not load page "${slug}". It may not exist in the database yet.`))
       .finally(() => setLoading(false));
@@ -61,7 +58,7 @@ export default function EditPageAdmin() {
       });
       setSaveStatus('success');
       setTimeout(() => setSaveStatus('idle'), 3000);
-    } catch (err: any) {
+    } catch {
       setSaveStatus('error');
       setErrorMsg('Failed to save. Please try again.');
     }

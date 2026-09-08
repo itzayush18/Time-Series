@@ -19,7 +19,7 @@ class Model(TortoiseModel):
         return self.name
 
 class StoredFile(TortoiseModel):
-    uuid = fields.UUIDField(pk=True, default=uuid.uuid4)
+    uuid = fields.UUIDField(primary_key=True, default=uuid.uuid4)
     original_filename = fields.CharField(max_length=255)
     storage_path = fields.CharField(max_length=512)
     mime_type = fields.CharField(max_length=100)
@@ -58,6 +58,15 @@ class Dataset(TortoiseModel):
 
     # File & Approval Lifecycle
     file = fields.ForeignKeyField("models.StoredFile", related_name="datasets", null=True, on_delete=fields.SET_NULL)
+    # The catalogue corpus in object storage, populated by app/r2_sync.py, as
+    # opposed to `file` above which is the single upload from a user submission.
+    # Many-to-many because a dataset has several files and the m4 files
+    # (M4-info.csv, the Naive2 baseline, the npz pair) are shared by all six
+    # M4-* rows. A plain FK back from StoredFile would make datasets and
+    # stored_files mutually dependent, which generate_schemas cannot order.
+    stored_files = fields.ManyToManyField(
+        "models.StoredFile", related_name="linked_datasets", through="dataset_files"
+    )
     approval_status = fields.CharField(max_length=50, default="approved")  # "pending", "approved", "rejected"
     is_published = fields.BooleanField(default=True)  # False for user submissions until approved
     submitted_by = fields.ForeignKeyField("models.User", related_name="submitted_datasets", null=True, on_delete=fields.SET_NULL)
@@ -74,7 +83,7 @@ class Dataset(TortoiseModel):
         return self.name
 
 class DatasetAuditLog(TortoiseModel):
-    uuid = fields.UUIDField(pk=True, default=uuid.uuid4)
+    uuid = fields.UUIDField(primary_key=True, default=uuid.uuid4)
     dataset = fields.ForeignKeyField("models.Dataset", related_name="audit_logs", on_delete=fields.CASCADE)
     action = fields.CharField(max_length=50)  # "submitted", "approved", "rejected", "updated", "unpublished"
     performed_by = fields.ForeignKeyField("models.User", related_name="dataset_actions", on_delete=fields.SET_NULL, null=True)
@@ -122,7 +131,7 @@ class ModelSubmission(TortoiseModel):
 
 
 class ModelSubmissionAuditLog(TortoiseModel):
-    uuid = fields.UUIDField(pk=True, default=uuid.uuid4)
+    uuid = fields.UUIDField(primary_key=True, default=uuid.uuid4)
     model_submission = fields.ForeignKeyField("models.ModelSubmission", related_name="audit_logs", on_delete=fields.CASCADE)
     action = fields.CharField(max_length=50)  # "submitted", "approved", "rejected"
     performed_by = fields.ForeignKeyField("models.User", related_name="model_submission_actions", on_delete=fields.SET_NULL, null=True)
@@ -159,6 +168,32 @@ class Metric(TortoiseModel):
 
     def __str__(self) -> str:
         return self.name
+
+
+class TaskMetric(TortoiseModel):
+    """Which metrics a task accepts, and which one drives its ranking.
+
+    This replaces the TASK_METRIC_MAPPING / task_primary_metric dict literals so
+    a task or metric added through the admin panel is usable immediately. It is a
+    separate table rather than a column on `tasks` on purpose: generate_schemas()
+    creates missing tables but never ALTERs an existing one, so a new column would
+    silently not appear on a database that already has `tasks`.
+
+    A task with no rows here accepts any metric — an admin should not have to
+    configure this before results can be recorded.
+    """
+    id = fields.IntField(primary_key=True)
+    task = fields.ForeignKeyField("models.Task", related_name="task_metrics", on_delete=fields.CASCADE)
+    metric = fields.ForeignKeyField("models.Metric", related_name="task_metrics", on_delete=fields.CASCADE)
+    is_primary = fields.BooleanField(default=False)  # the metric the leaderboard ranks on
+    sort_order = fields.IntField(default=0)
+
+    class Meta:
+        table = "task_metrics"
+        unique_together = (("task", "metric"),)
+
+    def __str__(self) -> str:
+        return f"TaskMetric(task={self.task_id}, metric={self.metric_id}, primary={self.is_primary})"
 
 class Result(TortoiseModel):
     id = fields.IntField(primary_key=True)
@@ -223,6 +258,14 @@ class User(TortoiseModel):
     password_hash = fields.CharField(max_length=512)
     role = fields.CharField(max_length=50, default="user")  # "user", "admin", or "superadmin"
     is_active = fields.BooleanField(default=True)
+    # Profile. Nullable because accounts predate these columns; the API requires
+    # name, email and education on every account created from now on.
+    full_name = fields.CharField(max_length=255, null=True)
+    email = fields.CharField(max_length=254, null=True, unique=True)
+    phone = fields.CharField(max_length=50, null=True)
+    education = fields.CharField(max_length=255, null=True)
+    linkedin_url = fields.CharField(max_length=512, null=True)
+    github_url = fields.CharField(max_length=512, null=True)
     created_at = fields.DatetimeField(auto_now_add=True)
     updated_at = fields.DatetimeField(auto_now=True)
     created_by = fields.ForeignKeyField("models.User", related_name="created_users", null=True, on_delete=fields.SET_NULL)

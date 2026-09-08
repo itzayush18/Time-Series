@@ -6,25 +6,97 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 import bcrypt
+from dotenv import load_dotenv
 from fastapi import Depends, HTTPException, status, Query
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from jose import JWTError, jwt
 
 # ─── Config ──────────────────────────────────────────────────────────────────
 
-SECRET_KEY = os.getenv("ADMIN_SECRET_KEY", "time-series")
+# Import order must not decide whether the secret is found, so load .env here
+# too — it is a no-op if app.database already did it.
+load_dotenv()
+
+# No default. A fallback literal means a deployment that forgets the variable
+# boots anyway and anyone can mint a token for the seeded superadmin.
+SECRET_KEY = os.getenv("ADMIN_SECRET_KEY")
+if not SECRET_KEY:
+    raise RuntimeError(
+        "ADMIN_SECRET_KEY is not set. Generate one with "
+        "`python -c \"import secrets; print(secrets.token_urlsafe(48))\"` "
+        "and put it in backend/.env (local) or the container environment (deploy)."
+    )
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 8  # 8 hours
+
+# bcrypt hashes at most 72 bytes and raises on anything longer.
+MAX_PASSWORD_BYTES = 72
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
 # ─── Password Helpers ─────────────────────────────────────────────────────────
 
 def hash_password(plain: str) -> str:
+    if len(plain.encode()) > MAX_PASSWORD_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Password must be at most {MAX_PASSWORD_BYTES} bytes.",
+        )
     return bcrypt.hashpw(plain.encode(), bcrypt.gensalt()).decode()
 
 def verify_password(plain: str, hashed: str) -> bool:
-    return bcrypt.checkpw(plain.encode(), hashed.encode())
+    # An over-long password is a failed login, not a 500.
+    try:
+        return bcrypt.checkpw(plain.encode(), hashed.encode())
+    except ValueError:
+        return False
+
+# ─── Account Creation ─────────────────────────────────────────────────────────
+
+async def create_user_account(payload, *, role: str, created_by=None):
+    """Create an account from a UserAccountCreate-shaped payload.
+
+    Shared by POST /auth/register and POST /admin/users so both normalise the
+    username, enforce the same uniqueness rules and store the same profile.
+    """
+    from tortoise.exceptions import IntegrityError
+    from app.models.models import User
+
+    username = payload.username.strip().lower()
+    if len(username) < 3:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Username must be at least 3 characters long",
+        )
+    if await User.filter(username__iexact=username).exists():
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Username is already taken")
+    if await User.filter(email__iexact=payload.email).exists():
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="That email address is already registered",
+        )
+
+    try:
+        return await User.create(
+            username=username,
+            password_hash=hash_password(payload.password),
+            role=role,
+            is_active=True,
+            created_by=created_by,
+            full_name=payload.full_name,
+            email=payload.email,
+            phone=payload.phone,
+            education=payload.education,
+            linkedin_url=payload.linkedin_url,
+            github_url=payload.github_url,
+        )
+    except IntegrityError:
+        # The checks above race two concurrent signups, so the unique indexes are
+        # what actually decide; report the same conflict rather than a 500.
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="That username or email address is already taken",
+        )
 
 # ─── JWT Token ────────────────────────────────────────────────────────────────
 

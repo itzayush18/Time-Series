@@ -4,55 +4,63 @@ import React, { useEffect, useState } from 'react';
 import { Compass, ChevronRight, Info, Database, Loader2, AlertCircle } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { api, DatasetRead } from '@/services/api';
+import { taskLabel } from '@/lib/tasks';
 
-// ─── Benchmark tables (static) ────────────────────────────────────────────────
-
+/**
+ * Benchmark reference table, keyed by task slug so the URL segment selects rows
+ * directly — a task an admin creates simply shows no table instead of needing an
+ * entry in a slug -> label mapping.
+ *
+ * ponytail: still a literal because `horizons` and the train/val/test `size` tuple
+ * are not columns on `Dataset`. Add them (features = variables_count,
+ * info = domain + frequency are already there) and this array can come from
+ * GET /datasets filtered on supported_tasks.
+ */
 const datasetBenchmarks = [
-  { task: 'Forecasting (Long-term)', dataset: 'ETTm1, ETTm2', features: 7, horizons: '{96, 192, 336, 720}', size: '(34465, 11521, 11521)', info: 'Electricity (15 mins)' },
-  { task: 'Forecasting (Long-term)', dataset: 'ETTh1, ETTh2', features: 7, horizons: '{96, 192, 336, 720}', size: '(8545, 2881, 2881)', info: 'Electricity (Hourly)' },
-  { task: 'Forecasting (Long-term)', dataset: 'Electricity', features: 321, horizons: '{96, 192, 336, 720}', size: '(18317, 2633, 5261)', info: 'Electricity (Hourly)' },
-  { task: 'Forecasting (Long-term)', dataset: 'Traffic', features: 862, horizons: '{96, 192, 336, 720}', size: '(12185, 1757, 3509)', info: 'Transportation (Hourly)' },
-  { task: 'Forecasting (Long-term)', dataset: 'Weather', features: 21, horizons: '{96, 192, 336, 720}', size: '(36792, 5271, 10540)', info: 'Weather (10 mins)' },
-  { task: 'Forecasting (Long-term)', dataset: 'Exchange', features: 8, horizons: '{96, 192, 336, 720}', size: '(5120, 665, 1422)', info: 'Exchange Rate (Daily)' },
-  { task: 'Forecasting (Long-term)', dataset: 'ILI', features: 7, horizons: '{24, 36, 48, 60}', size: '(617, 74, 170)', info: 'Illness (Weekly)' },
-  { task: 'Forecasting (Long-term)', dataset: 'PEMS03', features: 358, horizons: '{12, 24, 48, 96}', size: '(15724, 5241, 5243)', info: 'Transportation (5 mins)' },
-  { task: 'Forecasting (Long-term)', dataset: 'PEMS04', features: 307, horizons: '{12, 24, 48, 96}', size: '(10172, 3391, 3395)', info: 'Transportation (5 mins)' },
-  { task: 'Forecasting (Long-term)', dataset: 'PEMS07', features: 883, horizons: '{12, 24, 48, 96}', size: '(16911, 5637, 5644)', info: 'Transportation (5 mins)' },
-  { task: 'Forecasting (Long-term)', dataset: 'PEMS08', features: 170, horizons: '{12, 24, 48, 96}', size: '(10690, 3569, 3574)', info: 'Transportation (5 mins)' },
-  { task: 'Forecasting (Short-term)', dataset: 'M4 Yearly', features: 1, horizons: '6', size: '(23000, -, -)', info: 'Misc. (Yearly)' },
-  { task: 'Forecasting (Short-term)', dataset: 'M4 Quarterly', features: 1, horizons: '8', size: '(24000, -, -)', info: 'Misc. (Quarterly)' },
-  { task: 'Forecasting (Short-term)', dataset: 'M4 Monthly', features: 1, horizons: '18', size: '(48000, -, -)', info: 'Misc. (Monthly)' },
-  { task: 'Forecasting (Short-term)', dataset: 'M4 Weekly', features: 1, horizons: '13', size: '(359, -, -)', info: 'Misc. (Weekly)' },
-  { task: 'Forecasting (Short-term)', dataset: 'M4 Daily', features: 1, horizons: '14', size: '(4227, -, -)', info: 'Misc. (Daily)' },
-  { task: 'Forecasting (Short-term)', dataset: 'M4 Hourly', features: 1, horizons: '48', size: '(414, -, -)', info: 'Misc. (Hourly)' },
-  { task: 'Imputation', dataset: 'ETTh1, ETTh2', features: 7, horizons: '{12.5%, 25%, 37.5%, 50%}', size: '(8545, 2881, 2881)', info: 'Electricity (Hourly)' },
-  { task: 'Imputation', dataset: 'ETTm1, ETTm2', features: 7, horizons: '{12.5%, 25%, 37.5%, 50%}', size: '(34465, 11521, 11521)', info: 'Electricity (15 mins)' },
-  { task: 'Imputation', dataset: 'Electricity', features: 321, horizons: '{12.5%, 25%, 37.5%, 50%}', size: '(18317, 2633, 5261)', info: 'Electricity (Hourly)' },
-  { task: 'Imputation', dataset: 'Weather', features: 21, horizons: '{12.5%, 25%, 37.5%, 50%}', size: '(36792, 5271, 10540)', info: 'Weather (10 mins)' },
-  { task: 'Classification (UEA)', dataset: 'EthanolConcentration', features: 3, horizons: '4 classes', size: '(261, 0, 263)', info: 'Spectroscopy' },
-  { task: 'Classification (UEA)', dataset: 'FaceDetection', features: 144, horizons: '2 classes', size: '(5890, 0, 3524)', info: 'MEG Brainwaves' },
-  { task: 'Classification (UEA)', dataset: 'Handwriting', features: 3, horizons: '26 classes', size: '(150, 0, 850)', info: 'Motion Capture' },
-  { task: 'Classification (UEA)', dataset: 'Heartbeat', features: 61, horizons: '2 classes', size: '(204, 0, 205)', info: 'Audio (PCG)' },
-  { task: 'Classification (UEA)', dataset: 'JapaneseVowels', features: 12, horizons: '9 classes', size: '(270, 0, 370)', info: 'Audio (LPC)' },
-  { task: 'Classification (UEA)', dataset: 'PEMS-SF', features: 963, horizons: '7 classes', size: '(267, 0, 173)', info: 'Transportation' },
-  { task: 'Classification (UEA)', dataset: 'SelfRegulationSCP1', features: 6, horizons: '2 classes', size: '(268, 0, 293)', info: 'EEG (BCI)' },
-  { task: 'Classification (UEA)', dataset: 'SelfRegulationSCP2', features: 7, horizons: '2 classes', size: '(200, 0, 180)', info: 'EEG (BCI)' },
-  { task: 'Classification (UEA)', dataset: 'SpokenArabicDigits', features: 13, horizons: '10 classes', size: '(6599, 0, 2199)', info: 'Audio (MFCC)' },
-  { task: 'Classification (UEA)', dataset: 'UWaveGestureLibrary', features: 3, horizons: '8 classes', size: '(120, 0, 320)', info: 'Motion Capture' },
-  { task: 'Anomaly Detection', dataset: 'SMD', features: 38, horizons: 'Point anomalies', size: '(566724, -, 708420)', info: 'Server Metrics' },
-  { task: 'Anomaly Detection', dataset: 'MSL', features: 55, horizons: 'Point anomalies', size: '(44653, -, 73729)', info: 'Spacecraft Telemetry' },
-  { task: 'Anomaly Detection', dataset: 'SMAP', features: 25, horizons: 'Point anomalies', size: '(108146, -, 427617)', info: 'Spacecraft Telemetry' },
-  { task: 'Anomaly Detection', dataset: 'SWaT', features: 51, horizons: 'Point anomalies', size: '(396000, -, 449919)', info: 'Water Treatment' },
-  { task: 'Anomaly Detection', dataset: 'PSM', features: 25, horizons: 'Point anomalies', size: '(105984, -, 87841)', info: 'Server Metrics' },
+  { task: 'long-term-forecasting', dataset: 'ETTm1, ETTm2', features: 7, horizons: '{96, 192, 336, 720}', size: '(34465, 11521, 11521)', info: 'Electricity (15 mins)' },
+  { task: 'long-term-forecasting', dataset: 'ETTh1, ETTh2', features: 7, horizons: '{96, 192, 336, 720}', size: '(8545, 2881, 2881)', info: 'Electricity (Hourly)' },
+  { task: 'long-term-forecasting', dataset: 'Electricity', features: 321, horizons: '{96, 192, 336, 720}', size: '(18317, 2633, 5261)', info: 'Electricity (Hourly)' },
+  { task: 'long-term-forecasting', dataset: 'Traffic', features: 862, horizons: '{96, 192, 336, 720}', size: '(12185, 1757, 3509)', info: 'Transportation (Hourly)' },
+  { task: 'long-term-forecasting', dataset: 'Weather', features: 21, horizons: '{96, 192, 336, 720}', size: '(36792, 5271, 10540)', info: 'Weather (10 mins)' },
+  { task: 'long-term-forecasting', dataset: 'Exchange', features: 8, horizons: '{96, 192, 336, 720}', size: '(5120, 665, 1422)', info: 'Exchange Rate (Daily)' },
+  { task: 'long-term-forecasting', dataset: 'ILI', features: 7, horizons: '{24, 36, 48, 60}', size: '(617, 74, 170)', info: 'Illness (Weekly)' },
+  { task: 'long-term-forecasting', dataset: 'PEMS03', features: 358, horizons: '{12, 24, 48, 96}', size: '(15724, 5241, 5243)', info: 'Transportation (5 mins)' },
+  { task: 'long-term-forecasting', dataset: 'PEMS04', features: 307, horizons: '{12, 24, 48, 96}', size: '(10172, 3391, 3395)', info: 'Transportation (5 mins)' },
+  { task: 'long-term-forecasting', dataset: 'PEMS07', features: 883, horizons: '{12, 24, 48, 96}', size: '(16911, 5637, 5644)', info: 'Transportation (5 mins)' },
+  { task: 'long-term-forecasting', dataset: 'PEMS08', features: 170, horizons: '{12, 24, 48, 96}', size: '(10690, 3569, 3574)', info: 'Transportation (5 mins)' },
+  { task: 'short-term-forecasting', dataset: 'M4 Yearly', features: 1, horizons: '6', size: '(23000, -, -)', info: 'Misc. (Yearly)' },
+  { task: 'short-term-forecasting', dataset: 'M4 Quarterly', features: 1, horizons: '8', size: '(24000, -, -)', info: 'Misc. (Quarterly)' },
+  { task: 'short-term-forecasting', dataset: 'M4 Monthly', features: 1, horizons: '18', size: '(48000, -, -)', info: 'Misc. (Monthly)' },
+  { task: 'short-term-forecasting', dataset: 'M4 Weekly', features: 1, horizons: '13', size: '(359, -, -)', info: 'Misc. (Weekly)' },
+  { task: 'short-term-forecasting', dataset: 'M4 Daily', features: 1, horizons: '14', size: '(4227, -, -)', info: 'Misc. (Daily)' },
+  { task: 'short-term-forecasting', dataset: 'M4 Hourly', features: 1, horizons: '48', size: '(414, -, -)', info: 'Misc. (Hourly)' },
+  { task: 'imputation', dataset: 'ETTh1, ETTh2', features: 7, horizons: '{12.5%, 25%, 37.5%, 50%}', size: '(8545, 2881, 2881)', info: 'Electricity (Hourly)' },
+  { task: 'imputation', dataset: 'ETTm1, ETTm2', features: 7, horizons: '{12.5%, 25%, 37.5%, 50%}', size: '(34465, 11521, 11521)', info: 'Electricity (15 mins)' },
+  { task: 'imputation', dataset: 'Electricity', features: 321, horizons: '{12.5%, 25%, 37.5%, 50%}', size: '(18317, 2633, 5261)', info: 'Electricity (Hourly)' },
+  { task: 'imputation', dataset: 'Weather', features: 21, horizons: '{12.5%, 25%, 37.5%, 50%}', size: '(36792, 5271, 10540)', info: 'Weather (10 mins)' },
+  { task: 'classification', dataset: 'EthanolConcentration', features: 3, horizons: '4 classes', size: '(261, 0, 263)', info: 'Spectroscopy' },
+  { task: 'classification', dataset: 'FaceDetection', features: 144, horizons: '2 classes', size: '(5890, 0, 3524)', info: 'MEG Brainwaves' },
+  { task: 'classification', dataset: 'Handwriting', features: 3, horizons: '26 classes', size: '(150, 0, 850)', info: 'Motion Capture' },
+  { task: 'classification', dataset: 'Heartbeat', features: 61, horizons: '2 classes', size: '(204, 0, 205)', info: 'Audio (PCG)' },
+  { task: 'classification', dataset: 'JapaneseVowels', features: 12, horizons: '9 classes', size: '(270, 0, 370)', info: 'Audio (LPC)' },
+  { task: 'classification', dataset: 'PEMS-SF', features: 963, horizons: '7 classes', size: '(267, 0, 173)', info: 'Transportation' },
+  { task: 'classification', dataset: 'SelfRegulationSCP1', features: 6, horizons: '2 classes', size: '(268, 0, 293)', info: 'EEG (BCI)' },
+  { task: 'classification', dataset: 'SelfRegulationSCP2', features: 7, horizons: '2 classes', size: '(200, 0, 180)', info: 'EEG (BCI)' },
+  { task: 'classification', dataset: 'SpokenArabicDigits', features: 13, horizons: '10 classes', size: '(6599, 0, 2199)', info: 'Audio (MFCC)' },
+  { task: 'classification', dataset: 'UWaveGestureLibrary', features: 3, horizons: '8 classes', size: '(120, 0, 320)', info: 'Motion Capture' },
+  { task: 'anomaly-detection', dataset: 'SMD', features: 38, horizons: 'Point anomalies', size: '(566724, -, 708420)', info: 'Server Metrics' },
+  { task: 'anomaly-detection', dataset: 'MSL', features: 55, horizons: 'Point anomalies', size: '(44653, -, 73729)', info: 'Spacecraft Telemetry' },
+  { task: 'anomaly-detection', dataset: 'SMAP', features: 25, horizons: 'Point anomalies', size: '(108146, -, 427617)', info: 'Spacecraft Telemetry' },
+  { task: 'anomaly-detection', dataset: 'SWaT', features: 51, horizons: 'Point anomalies', size: '(396000, -, 449919)', info: 'Water Treatment' },
+  { task: 'anomaly-detection', dataset: 'PSM', features: 25, horizons: 'Point anomalies', size: '(105984, -, 87841)', info: 'Server Metrics' },
 ];
 
 // ─── Name formatters ──────────────────────────────────────────────────────────
 
-function formatTaskName(str: string): string {
-  if (!str) return '';
-  return str.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
-}
-
+/**
+ * Guide slug -> dataset name in the database. Reference data, not task logic:
+ * these do not round-trip (`electricity` -> `ECL`, `pemso3` -> `PEMS03`).
+ */
 function formatDatasetName(str: string): string {
   if (!str) return '';
   const classificationMapping: Record<string, string> = {
@@ -84,21 +92,12 @@ function formatDatasetName(str: string): string {
 }
 
 function isRowCurrent(itemDatasetName: string, dataset: string): boolean {
-  let normItem = itemDatasetName.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/o/g, '0');
-  let normDataset = dataset.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/o/g, '0');
+  const normItem = itemDatasetName.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/o/g, '0');
+  const normDataset = dataset.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/o/g, '0');
   if (normItem.includes(normDataset)) return true;
   if (normDataset === 'electricity' && normItem.includes('ecl')) return true;
   if (normDataset === 'ecl' && normItem.includes('electricity')) return true;
   return false;
-}
-
-function getBenchmarkTaskFilter(task: string) {
-  if (task === 'long-term-forecasting') return 'Forecasting (Long-term)';
-  if (task === 'short-term-forecasting') return 'Forecasting (Short-term)';
-  if (task === 'imputation') return 'Imputation';
-  if (task === 'classification') return 'Classification (UEA)';
-  if (task === 'anomaly-detection') return 'Anomaly Detection';
-  return null;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -108,23 +107,27 @@ export default function DatasetDetailPage() {
   const task = typeof params.task === 'string' ? params.task : Array.isArray(params.task) ? params.task[0] : '';
   const dataset = typeof params.dataset === 'string' ? params.dataset : Array.isArray(params.dataset) ? params.dataset[0] : '';
 
-  const cleanTask = formatTaskName(task);
+  const cleanTask = taskLabel(task);
   const cleanDataset = formatDatasetName(dataset);
   // Resolve dataset name for API lookup (e.g. 'electricity' slug -> 'ECL' in DB)
   const datasetApiName = cleanDataset;
 
-  const [datasetRecord, setDatasetRecord] = useState<DatasetRead | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  // Result and failure both carry the dataset they belong to, so switching
+  // datasets makes the previous one stale by comparison instead of needing an
+  // effect that resets state (a cascading render) before the next fetch.
+  const [fetched, setFetched] = useState<{ key: string; record: DatasetRead } | null>(null);
+  const [failedKey, setFailedKey] = useState<string | null>(null);
+
+  const datasetRecord = fetched?.key === datasetApiName ? fetched.record : null;
+  const error = failedKey === datasetApiName;
+  const loading = !!task && !!dataset && !datasetRecord && !error;
 
   useEffect(() => {
-    if (!task || !dataset) { setLoading(false); return; }
-    setLoading(true);
-    setError(false);
-    api.getDatasetByName(datasetApiName)
-      .then(setDatasetRecord)
-      .catch(() => setError(true))
-      .finally(() => setLoading(false));
+    if (!task || !dataset) return;
+    const key = datasetApiName;
+    api.getDatasetByName(key)
+      .then(record => setFetched({ key, record }))
+      .catch(() => setFailedKey(key));
   }, [datasetApiName, task, dataset]);
 
   // Fire content-ready event for sidebar heading re-index
@@ -136,8 +139,7 @@ export default function DatasetDetailPage() {
     return () => clearTimeout(t);
   }, [datasetRecord]);
 
-  const taskFilter = getBenchmarkTaskFilter(task);
-  const filteredBenchmarks = taskFilter ? datasetBenchmarks.filter(b => b.task === taskFilter) : [];
+  const filteredBenchmarks = datasetBenchmarks.filter(b => b.task === task);
 
   return (
     <div className="space-y-6">
@@ -198,7 +200,7 @@ export default function DatasetDetailPage() {
                       return (
                         <tr key={idx} className={`hover:bg-slate-50 transition-colors ${active ? 'bg-amber-50/40' : ''}`}>
                           <td className={`px-4 py-3 font-medium text-slate-800 ${active ? 'border-l-4 border-l-amber-500 pl-3' : ''}`}>
-                            {item.task}
+                            {taskLabel(item.task)}
                           </td>
                           <td className="px-4 py-3">
                             <span className={active ? 'font-bold text-slate-900' : ''}>{item.dataset}</span>

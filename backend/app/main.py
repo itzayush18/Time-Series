@@ -1,3 +1,4 @@
+import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -36,9 +37,17 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# "*" with allow_credentials is invalid per the CORS spec and Starlette then
+# echoes back whatever Origin asked, so set CORS_ALLOW_ORIGINS in production.
+CORS_ALLOW_ORIGINS = [
+    o.strip() for o in os.getenv(
+        "CORS_ALLOW_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
+    ).split(",") if o.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=CORS_ALLOW_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

@@ -3,36 +3,24 @@
 import React, { useEffect, useState } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import Link from 'next/link';
-import { Search, FileText, ChevronRight, Eye, EyeOff } from 'lucide-react';
+import { Search, FileText, ChevronRight } from 'lucide-react';
 import { adminApi, PageContent } from '@/services/api';
+import { taskLabel, taskTheme } from '@/lib/tasks';
 
-const CATEGORY_MAP: Record<string, string> = {
-  'guide/introduction': 'Core Guide',
-  'guide/long-term-forecasting': 'Core Guide',
-  'guide/short-term-forecasting': 'Core Guide',
-  'guide/imputation': 'Core Guide',
-  'guide/classification': 'Core Guide',
-  'guide/anomaly-detection': 'Core Guide',
-};
-
-function getCategoryColor(slug: string): string {
-  if (slug.startsWith('guide/datasets/long-term-forecasting')) return 'text-blue-700 bg-blue-100/70 border border-blue-200/50';
-  if (slug.startsWith('guide/datasets/short-term-forecasting')) return 'text-emerald-700 bg-emerald-100/70 border border-emerald-200/50';
-  if (slug.startsWith('guide/datasets/imputation')) return 'text-amber-700 bg-amber-100/70 border border-amber-200/50';
-  if (slug.startsWith('guide/datasets/classification')) return 'text-violet-700 bg-violet-100/70 border border-violet-200/50';
-  if (slug.startsWith('guide/datasets/anomaly-detection')) return 'text-rose-700 bg-rose-100/70 border border-rose-200/50';
-  if (CATEGORY_MAP[slug]) return 'text-amber-600 bg-[#0c1730]/5 border border-amber-500/20';
-  return 'text-slate-500 bg-slate-100';
-}
-
-function getCategoryLabel(slug: string): string {
-  if (slug.startsWith('guide/datasets/long-term-forecasting')) return 'Dataset · LTF';
-  if (slug.startsWith('guide/datasets/short-term-forecasting')) return 'Dataset · STF';
-  if (slug.startsWith('guide/datasets/imputation')) return 'Dataset · Imputation';
-  if (slug.startsWith('guide/datasets/classification')) return 'Dataset · Classification';
-  if (slug.startsWith('guide/datasets/anomaly-detection')) return 'Dataset · Anomaly Det.';
-  if (CATEGORY_MAP[slug]) return 'Core Guide';
-  return 'Page';
+/**
+ * Category and badge colour from the slug shape (`guide/datasets/<task>/<dataset>`
+ * vs `guide/<page>`), so a page belonging to a task an admin created is labelled
+ * and coloured like a built-in one instead of falling through to "Page".
+ */
+function pageCategory(slug: string): { label: string; className: string } {
+  const [root, second, third] = slug.split('/');
+  if (root === 'guide' && second === 'datasets' && third) {
+    return { label: `Dataset · ${taskLabel(third)}`, className: `border ${taskTheme(third).badge}` };
+  }
+  if (root === 'guide' && second && second !== 'datasets') {
+    return { label: 'Core Guide', className: 'text-amber-600 bg-[#0c1730]/5 border border-amber-500/20' };
+  }
+  return { label: 'Page', className: 'text-slate-500 bg-slate-100' };
 }
 
 export default function AdminPagesPage() {
@@ -56,7 +44,7 @@ export default function AdminPagesPage() {
 
   // Group pages by category
   const grouped = filtered.reduce<Record<string, PageContent[]>>((acc, page) => {
-    const cat = getCategoryLabel(page.slug);
+    const cat = pageCategory(page.slug).label;
     if (!acc[cat]) acc[cat] = [];
     acc[cat].push(page);
     return acc;
@@ -105,7 +93,9 @@ export default function AdminPagesPage() {
                   <span className="h-px flex-1 bg-amber-100" />
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-                  {categoryPages.map(page => (
+                  {categoryPages.map(page => {
+                    const badge = pageCategory(page.slug);
+                    return (
                     <Link
                       key={page.slug}
                       href={`/admin/pages/${encodeURIComponent(page.slug)}`}
@@ -123,8 +113,8 @@ export default function AdminPagesPage() {
                         </div>
                       </div>
                       <div className="flex items-center justify-between mt-3">
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${getCategoryColor(page.slug)}`}>
-                          {getCategoryLabel(page.slug)}
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${badge.className}`}>
+                          {badge.label}
                         </span>
                         <div className="flex items-center gap-1 text-xs text-slate-400 group-hover:text-amber-500 transition-colors">
                           <span>Edit</span>
@@ -132,7 +122,8 @@ export default function AdminPagesPage() {
                         </div>
                       </div>
                     </Link>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             ))}

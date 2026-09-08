@@ -14,13 +14,10 @@ import {
   Globe,
   Type,
   Sparkles,
-  AlignLeft,
-  TrendingUp,
-  Clock,
-  Database,
-  Layers
+  AlignLeft
 } from 'lucide-react';
 import { adminApi } from '@/services/api';
+import { taskLabel, taskTheme } from '@/lib/tasks';
 
 interface SettingItem {
   id: number;
@@ -29,16 +26,13 @@ interface SettingItem {
   description: string | null;
 }
 
+const TASK_DESC_PREFIX = 'task_desc_';
+
 const SETTING_DISPLAY: Record<string, string> = {
   site_title: 'Site / Tab Title',
   site_subtitle: 'Hero Subtitle Description',
   hero_title_line1: 'Hero Title — Line 1',
   hero_title_highlight: 'Hero Title — Highlighted Word',
-  task_desc_long_term_forecasting: 'Long-Term Forecasting Description',
-  task_desc_short_term_forecasting: 'Short-Term Forecasting Description',
-  task_desc_imputation: 'Imputation Description',
-  task_desc_classification: 'Classification Description',
-  task_desc_anomaly_detection: 'Anomaly Detection Description',
 };
 
 const SETTING_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -46,20 +40,18 @@ const SETTING_ICONS: Record<string, React.ComponentType<{ className?: string }>>
   site_subtitle: AlignLeft,
   hero_title_line1: Type,
   hero_title_highlight: Sparkles,
-  task_desc_long_term_forecasting: TrendingUp,
-  task_desc_short_term_forecasting: Clock,
-  task_desc_imputation: Database,
-  task_desc_classification: Layers,
-  task_desc_anomaly_detection: AlertCircle,
 };
 
-const TASK_THEME: Record<string, { color: string; bg: string; text: string }> = {
-  long_term_forecasting: { color: '#2563eb', bg: 'bg-blue-500/10', text: 'text-blue-600' },
-  short_term_forecasting: { color: '#059669', bg: 'bg-emerald-500/10', text: 'text-emerald-600' },
-  imputation: { color: '#d97706', bg: 'bg-amber-500/10', text: 'text-amber-600' },
-  classification: { color: '#7c3aed', bg: 'bg-violet-500/10', text: 'text-violet-600' },
-  anomaly_detection: { color: '#e11d48', bg: 'bg-rose-500/10', text: 'text-rose-600' },
-};
+const HERO_KEYS = ['hero_title_line1', 'hero_title_highlight', 'site_subtitle', 'site_title'];
+
+/** Grouped by key shape rather than a fixed list, so a `task_desc_<task>` row
+ *  for a task an admin created lands in the right section, and any setting that
+ *  matches neither still gets rendered instead of silently disappearing. */
+const GROUPS = [
+  { label: 'Hero & Metadata Config', icon: Layout, match: (k: string) => HERO_KEYS.includes(k) },
+  { label: 'Benchmark Task Descriptions', icon: Activity, match: (k: string) => k.startsWith(TASK_DESC_PREFIX) },
+  { label: 'Other Settings', icon: Info, match: (k: string) => !HERO_KEYS.includes(k) && !k.startsWith(TASK_DESC_PREFIX) },
+];
 
 export default function AdminLandingPage() {
   const [settings, setSettings] = useState<SettingItem[]>([]);
@@ -94,31 +86,23 @@ export default function AdminLandingPage() {
     }
   };
 
-  const heroKeys = ['hero_title_line1', 'hero_title_highlight', 'site_subtitle', 'site_title'];
-  const taskKeys = ['task_desc_long_term_forecasting', 'task_desc_short_term_forecasting', 'task_desc_imputation', 'task_desc_classification', 'task_desc_anomaly_detection'];
-
-  const groups = [
-    { label: 'Hero & Metadata Config', keys: heroKeys, icon: Layout },
-    { label: 'Benchmark Task Descriptions', keys: taskKeys, icon: Activity },
-  ];
-
   const renderField = (setting: SettingItem) => {
-    const isLong = setting.key.startsWith('task_desc_') || setting.key === 'site_subtitle';
-    const displayName = SETTING_DISPLAY[setting.key] || setting.key;
+    const isTask = setting.key.startsWith(TASK_DESC_PREFIX);
+    const isLong = isTask || setting.key === 'site_subtitle';
     const status = statuses[setting.key] || 'idle';
-    const isTask = setting.key.startsWith('task_desc_');
-    const taskName = isTask ? setting.key.replace('task_desc_', '') : '';
-    const theme = isTask ? TASK_THEME[taskName] : null;
-    const IconComponent = SETTING_ICONS[setting.key] || Layout;
+    const taskName = isTask ? setting.key.slice(TASK_DESC_PREFIX.length) : '';
+    const label = isTask ? taskLabel(taskName) : '';
+    const displayName = SETTING_DISPLAY[setting.key] || (isTask ? `${label} Description` : setting.key);
+    const accent = isTask ? taskTheme(taskName).hex : null;
+    const IconComponent = SETTING_ICONS[setting.key] || (isTask ? Activity : Layout);
 
     return (
       <div key={setting.key} className="bg-white border border-slate-200 hover:border-amber-300 rounded-xl p-5 space-y-3 shadow-sm transition-colors">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-start gap-3">
-            <div 
-              className={`flex h-8 w-8 items-center justify-center rounded-lg shrink-0 mt-0.5 ${
-                theme ? `${theme.bg} ${theme.text}` : 'bg-amber-500/10 text-amber-600'
-              }`}
+            <div
+              className="flex h-8 w-8 items-center justify-center rounded-lg shrink-0 mt-0.5 bg-amber-500/10 text-amber-600"
+              style={accent ? { backgroundColor: `${accent}1a`, color: accent } : undefined}
             >
               <IconComponent className="h-4 w-4" />
             </div>
@@ -126,7 +110,7 @@ export default function AdminLandingPage() {
               <h3 className="text-sm font-bold text-slate-900">{displayName}</h3>
               {isTask && (
                 <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full mt-1 bg-amber-50 text-amber-600 border border-amber-500/20">
-                  {taskName.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())}
+                  {label}
                 </span>
               )}
               {setting.description && !isTask && (
@@ -205,8 +189,8 @@ export default function AdminLandingPage() {
           </div>
         ) : (
           <div className="space-y-8">
-            {groups.map(group => {
-              const groupSettings = settings.filter(s => group.keys.includes(s.key));
+            {GROUPS.map(group => {
+              const groupSettings = settings.filter(s => group.match(s.key));
               if (groupSettings.length === 0) return null;
               const GroupIcon = group.icon;
               return (

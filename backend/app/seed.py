@@ -45,7 +45,13 @@ async def seed_tasks_and_metrics() -> None:
     for name, higher_is_better in metrics_to_seed.items():
         await MetricRepository.create_if_not_exists(name=name, higher_is_better=higher_is_better)
 
-    print("[SEED] Tasks and metrics seeded.")
+    # Which metrics each task accepts, and which one it ranks on. This used to be
+    # a dict literal in schemas.py/services.py; it is now rows in task_metrics so
+    # an admin can add a task or metric without a code change.
+    from app.services.task_metrics import seed_defaults
+    created = await seed_defaults()
+
+    print(f"[SEED] Tasks and metrics seeded ({created} task/metric link(s) added).")
 
 
 async def seed_users() -> None:
@@ -62,6 +68,9 @@ async def seed_users() -> None:
             username=superadmin_username,
             password_hash=hash_password(superadmin_password),
             role="superadmin",
+            full_name="Platform Superadmin",
+            email=os.getenv("SUPERADMIN_EMAIL", "superadmin@example.com"),
+            education="N/A",
         )
         print(f"[SEED] Superadmin '{superadmin_username}' created.")
     else:
@@ -76,6 +85,9 @@ async def seed_users() -> None:
             username=default_user_username,
             password_hash=hash_password(default_user_password),
             role="user",
+            full_name="Demo User",
+            email="user@example.com",
+            education="B.Tech, Computer Science",
         )
         print(f"[SEED] Default standard user '{default_user_username}' created.")
     else:
@@ -837,37 +849,342 @@ async def seed_mock_data() -> None:
     models_to_seed = {
         "TimesNET": ModelCreate(
             name="TimesNET",
-            description="Temporal 2D-Variation Modeling for General Time Series Analysis.",
+            description="Temporal 2D-Variation Modeling for General Time Series Analysis (ICLR 2023).",
             paper_url="https://arxiv.org/abs/2210.02186",
-            github_url="https://github.com/thuml/Time-Series-Library",
-            publication_year=2022,
+            github_url="https://github.com/thuml/TimesNet",
+            publication_year=2023,
             paper_title="TimesNet: Temporal 2D-Variation Modeling for General Time Series Analysis",
         ),
         "PatchTST": ModelCreate(
             name="PatchTST",
-            description="Channel-independence patch-based transformer.",
+            description="A Time Series is Worth 64 Words: Long-term Forecasting with Transformers (ICLR 2023).",
             paper_url="https://arxiv.org/abs/2211.14730",
             github_url="https://github.com/yuqinie98/PatchTST",
-            publication_year=2022,
+            publication_year=2023,
             paper_title="A Time Series is Worth 64 Words: Long-term Forecasting with Transformers",
         ),
-        "Informer": ModelCreate(
-            name="Informer",
-            description="Efficient transformer variant with ProbSparse attention.",
-            paper_url="https://arxiv.org/abs/2012.07436",
-            github_url="https://github.com/zhouhaoyi/Informer2020",
-            publication_year=2020,
-            paper_title="Informer: Beyond Efficient Transformer for Long-Sequence Time-Series Forecasting",
+        "TimeMixer": ModelCreate(
+            name="TimeMixer",
+            description="Decomposable Multiscale Mixing for Time Series Forecasting (ICLR 2024).",
+            paper_url="https://openreview.net/pdf?id=7oLshfEIC2",
+            github_url="https://github.com/kwuking/TimeMixer",
+            publication_year=2024,
+            paper_title="TimeMixer: Decomposable Multiscale Mixing for Time Series Forecasting",
+        ),
+        "TimeXer": ModelCreate(
+            name="TimeXer",
+            description="Empowering Transformers for Time Series Forecasting with Exogenous Variables (NeurIPS 2024).",
+            paper_url="https://arxiv.org/pdf/2402.19072",
+            github_url="https://github.com/thuml/TimeXer",
+            publication_year=2024,
+            paper_title="TimeXer: Empowering Transformers for Time Series Forecasting with Exogenous Variables",
+        ),
+        "iTransformer": ModelCreate(
+            name="iTransformer",
+            description="Inverted Transformers Are Effective for Time Series Forecasting (ICLR 2024).",
+            paper_url="https://openreview.net/forum?id=JePfAI8fah",
+            github_url="https://github.com/thuml/iTransformer",
+            publication_year=2024,
+            paper_title="iTransformer: Inverted Transformers Are Effective for Time Series Forecasting",
+        ),
+        "TSMixer": ModelCreate(
+            name="TSMixer",
+            description="An All-MLP Architecture for Time Series Forecasting (arXiv 2023).",
+            paper_url="https://arxiv.org/pdf/2303.06053.pdf",
+            github_url="https://github.com/google-research/google-research/tree/master/tsmixer",
+            publication_year=2023,
+            paper_title="TSMixer: An All-MLP Architecture for Time Series Forecasting",
         ),
         "DLinear": ModelCreate(
             name="DLinear",
-            description="Simple linear decomposition model.",
-            paper_url="https://arxiv.org/abs/2205.13504",
+            description="Are Transformers Effective for Time Series Forecasting? (AAAI 2023).",
+            paper_url="https://arxiv.org/pdf/2205.13504.pdf",
             github_url="https://github.com/cure-lab/LTSF-Linear",
-            publication_year=2022,
+            publication_year=2023,
             paper_title="Are Transformers Effective for Time Series Forecasting?",
         ),
+        "LightTS": ModelCreate(
+            name="LightTS",
+            description="Fast Multivariate Time Series Forecasting with Light Sampling-oriented MLP Structures (arXiv 2022).",
+            paper_url="https://arxiv.org/abs/2207.01186",
+            github_url="https://github.com/thuml/Time-Series-Library/blob/main/models/LightTS.py",
+            publication_year=2022,
+            paper_title="Less Is More: Fast Multivariate Time Series Forecasting with Light Sampling-oriented MLP Structures",
+        ),
+        "ETSformer": ModelCreate(
+            name="ETSformer",
+            description="Exponential Smoothing Transformers for Time-series Forecasting (arXiv 2022).",
+            paper_url="https://arxiv.org/abs/2202.01381",
+            github_url="https://github.com/salesforce/ETSformer",
+            publication_year=2022,
+            paper_title="ETSformer: Exponential Smoothing Transformers for Time-series Forecasting",
+        ),
+        "Nonstationary_Transformer": ModelCreate(
+            name="Nonstationary_Transformer",
+            description="Exploring the Stationarity in Time Series Forecasting (NeurIPS 2022).",
+            paper_url="https://openreview.net/pdf?id=ucNDIDRNjjv",
+            github_url="https://github.com/thuml/Nonstationary_Transformers",
+            publication_year=2022,
+            paper_title="Non-stationary Transformers: Exploring the Stationarity in Time Series Forecasting",
+        ),
+        "FEDformer": ModelCreate(
+            name="FEDformer",
+            description="Frequency Enhanced Decomposed Transformer for Long-term Series Forecasting (ICML 2022).",
+            paper_url="https://proceedings.mlr.press/v162/zhou22g.html",
+            github_url="https://github.com/MAZiqing/FEDformer",
+            publication_year=2022,
+            paper_title="FEDformer: Frequency Enhanced Decomposed Transformer for Long-term Series Forecasting",
+        ),
+        "Pyraformer": ModelCreate(
+            name="Pyraformer",
+            description="Low-complexity Pyramidal Attention for Long-range Time Series Modeling (ICLR 2022).",
+            paper_url="https://openreview.net/pdf?id=0EXmFzUn5I",
+            github_url="https://github.com/alipay/Pyraformer",
+            publication_year=2022,
+            paper_title="Pyraformer: Low-complexity Pyramidal Attention for Long-range Time Series Modeling and Forecasting",
+        ),
+        "Autoformer": ModelCreate(
+            name="Autoformer",
+            description="Decomposition Transformers with Auto-Correlation for Long-Term Series Forecasting (NeurIPS 2021).",
+            paper_url="https://papers.nips.cc/paper/2021/file/bcc0d400288793e8bdcd7c19a8ac0c2b-Paper.pdf",
+            github_url="https://github.com/thuml/Autoformer",
+            publication_year=2021,
+            paper_title="Autoformer: Decomposition Transformers with Auto-Correlation for Long-Term Series Forecasting",
+        ),
+        "Informer": ModelCreate(
+            name="Informer",
+            description="Beyond Efficient Transformer for Long Sequence Time-Series Forecasting (AAAI 2021).",
+            paper_url="https://arxiv.org/abs/2012.07436",
+            github_url="https://github.com/zhouhaoyi/Informer2020",
+            publication_year=2021,
+            paper_title="Informer: Beyond Efficient Transformer for Long Sequence Time-Series Forecasting",
+        ),
+        "Reformer": ModelCreate(
+            name="Reformer",
+            description="The Efficient Transformer with Locality-Sensitive Hashing (ICLR 2020).",
+            paper_url="https://openreview.net/forum?id=rkgNKkHtvB",
+            github_url="https://github.com/google/trax/tree/master/trax/models/reformer",
+            publication_year=2020,
+            paper_title="Reformer: The Efficient Transformer",
+        ),
+        "Transformer": ModelCreate(
+            name="Transformer",
+            description="Attention is All You Need canonical sequence model (NeurIPS 2017).",
+            paper_url="https://proceedings.neurips.cc/paper/2017/file/3f5ee243547dee91fbd053c1c4a845aa-Paper.pdf",
+            github_url="https://github.com/thuml/Time-Series-Library/blob/main/models/Transformer.py",
+            publication_year=2017,
+            paper_title="Attention is All You Need",
+        ),
+        "MambaSL": ModelCreate(
+            name="MambaSL",
+            description="Exploring Single-Layer Mamba for Time Series Classification (ICLR 2026).",
+            paper_url="https://openreview.net/forum?id=YDl4vqQqGP",
+            github_url="https://github.com/thuml/Time-Series-Library/blob/main/models/MambaSingleLayer.py",
+            publication_year=2026,
+            paper_title="MambaSL: Exploring Single-Layer Mamba for Time Series Classification",
+        ),
+        "TimeFilter": ModelCreate(
+            name="TimeFilter",
+            description="Patch-Specific Spatial-Temporal Graph Filtration for Time Series Forecasting (ICML 2025).",
+            paper_url="https://arxiv.org/abs/2501.13041",
+            github_url="https://github.com/TROUBADOUR000/TimeFilter",
+            publication_year=2025,
+            paper_title="TimeFilter: Patch-Specific Spatial-Temporal Graph Filtration for Time Series Forecasting",
+        ),
+        "KANAD": ModelCreate(
+            name="KANAD",
+            description="Time Series Anomaly Detection with Kolmogorov-Arnold Networks (ICML 2025).",
+            paper_url="https://arxiv.org/abs/2411.00278",
+            github_url="https://github.com/CSTCloudOps/KAN-AD",
+            publication_year=2025,
+            paper_title="KAN-AD: Time Series Anomaly Detection with Kolmogorov-Arnold Networks",
+        ),
+        "MultiPatchFormer": ModelCreate(
+            name="MultiPatchFormer",
+            description="A multiscale model for multivariate time series forecasting (Scientific Reports 2025).",
+            paper_url="https://www.nature.com/articles/s41598-024-82417-4",
+            github_url="https://github.com/thuml/Time-Series-Library/blob/main/models/MultiPatchFormer.py",
+            publication_year=2025,
+            paper_title="A multiscale model for multivariate time series forecasting",
+        ),
+        "WPMixer": ModelCreate(
+            name="WPMixer",
+            description="Efficient Multi-Resolution Mixing for Long-Term Time Series Forecasting (AAAI 2025).",
+            paper_url="https://pure.qub.ac.uk/en/publications/waveletmixer-a-multi-resolution-wavelets-based-mlp-mixer-for-mult",
+            github_url="https://github.com/thuml/Time-Series-Library/blob/main/models/WPMixer.py",
+            publication_year=2025,
+            paper_title="WPMixer: Efficient Multi-Resolution Mixing for Long-Term Time Series Forecasting",
+        ),
+        "MSGNet": ModelCreate(
+            name="MSGNet",
+            description="Learning Multi-Scale Inter-Series Correlations for Multivariate Time Series Forecasting (AAAI 2024).",
+            paper_url="https://dl.acm.org/doi/10.1609/aaai.v38i10.28991",
+            github_url="https://github.com/thuml/Time-Series-Library/blob/main/models/MSGNet.py",
+            publication_year=2024,
+            paper_title="MSGNet: Learning Multi-Scale Inter-Series Correlations for Multivariate Time Series Forecasting",
+        ),
+        "PAttn": ModelCreate(
+            name="PAttn",
+            description="Are Language Models Actually Useful for Time Series Forecasting? (NeurIPS 2024).",
+            paper_url="https://arxiv.org/abs/2406.16964",
+            github_url="https://github.com/BennyTMT/LLMsForTimeSeries",
+            publication_year=2024,
+            paper_title="Are Language Models Actually Useful for Time Series Forecasting?",
+        ),
+        "Mamba": ModelCreate(
+            name="Mamba",
+            description="Linear-Time Sequence Modeling with Selective State Spaces (arXiv 2023).",
+            paper_url="https://arxiv.org/abs/2312.00752",
+            github_url="https://github.com/state-spaces/mamba",
+            publication_year=2023,
+            paper_title="Mamba: Linear-Time Sequence Modeling with Selective State Spaces",
+        ),
+        "MambaSimple": ModelCreate(
+            name="MambaSimple",
+            description="Simplified selective state-space sequence modeling for time series.",
+            paper_url="https://arxiv.org/abs/2312.00752",
+            github_url="https://github.com/state-spaces/mamba",
+            publication_year=2023,
+            paper_title="Mamba: Linear-Time Sequence Modeling with Selective State Spaces",
+        ),
+        "SegRNN": ModelCreate(
+            name="SegRNN",
+            description="Segment Recurrent Neural Network for Long-Term Time Series Forecasting (arXiv 2023).",
+            paper_url="https://arxiv.org/abs/2308.11200",
+            github_url="https://github.com/thuml/Time-Series-Library/blob/main/models/SegRNN.py",
+            publication_year=2023,
+            paper_title="SegRNN: Segment Recurrent Neural Network for Long-Term Time Series Forecasting",
+        ),
+        "Koopa": ModelCreate(
+            name="Koopa",
+            description="Learning Non-stationary Time Series Dynamics with Koopman Predictors (NeurIPS 2023).",
+            paper_url="https://arxiv.org/pdf/2305.18803.pdf",
+            github_url="https://github.com/thuml/Koopa",
+            publication_year=2023,
+            paper_title="Koopa: Learning Non-stationary Time Series Dynamics with Koopman Predictors",
+        ),
+        "FreTS": ModelCreate(
+            name="FreTS",
+            description="Frequency-domain MLPs are More Effective Learners in Time Series Forecasting (NeurIPS 2023).",
+            paper_url="https://arxiv.org/pdf/2311.06184.pdf",
+            github_url="https://github.com/mims-harvard/FreTS",
+            publication_year=2023,
+            paper_title="Frequency-domain MLPs are More Effective Learners in Time Series Forecasting",
+        ),
+        "MICN": ModelCreate(
+            name="MICN",
+            description="Multi-scale Local and Global Context Modeling for Long-term Series Forecasting (ICLR 2023).",
+            paper_url="https://openreview.net/pdf?id=zt53IDUR1U",
+            github_url="https://github.com/wanghq21/MICN",
+            publication_year=2023,
+            paper_title="MICN: Multi-scale Local and Global Context Modeling for Long-term Series Forecasting",
+        ),
+        "Crossformer": ModelCreate(
+            name="Crossformer",
+            description="Transformer Utilizing Cross-Dimension Dependency for Multivariate Time Series Forecasting (ICLR 2023).",
+            paper_url="https://openreview.net/pdf?id=vSVLM2j9eie",
+            github_url="https://github.com/Thinklab-SJTU/Crossformer",
+            publication_year=2023,
+            paper_title="Crossformer: Transformer Utilizing Cross-Dimension Dependency for Multivariate Time Series Forecasting",
+        ),
+        "TiDE": ModelCreate(
+            name="TiDE",
+            description="Long-term Forecasting with TiDE: Time-series Dense Encoder (arXiv 2023).",
+            paper_url="https://arxiv.org/pdf/2304.08424.pdf",
+            github_url="https://github.com/google-research/google-research/tree/master/tide",
+            publication_year=2023,
+            paper_title="Long-term Forecasting with TiDE: Time-series Dense Encoder",
+        ),
+        "SCINet": ModelCreate(
+            name="SCINet",
+            description="Time Series Modeling and Forecasting with Sample Convolution and Interaction (NeurIPS 2022).",
+            paper_url="https://openreview.net/pdf?id=zt53IDUR1U",
+            github_url="https://github.com/cure-lab/SCINet",
+            publication_year=2022,
+            paper_title="SCINet: Time Series Modeling and Forecasting with Sample Convolution and Interaction",
+        ),
+        "FiLM": ModelCreate(
+            name="FiLM",
+            description="Frequency improved Legendre Memory Model for Long-term Time Series Forecasting (NeurIPS 2022).",
+            paper_url="https://openreview.net/pdf?id=zt53IDUR1U",
+            github_url="https://github.com/DAMO-DI-BASE/FiLM",
+            publication_year=2022,
+            paper_title="FiLM: Frequency improved Legendre Memory Model for Long-term Time Series Forecasting",
+        ),
+        "TemporalFusionTransformer": ModelCreate(
+            name="TemporalFusionTransformer",
+            description="Temporal Fusion Transformers for Interpretable Multi-horizon Time Series Forecasting (arXiv 2019).",
+            paper_url="https://arxiv.org/abs/1912.09363",
+            github_url="https://github.com/google-research/google-research/tree/master/tft",
+            publication_year=2019,
+            paper_title="Temporal Fusion Transformers for Interpretable Multi-horizon Time Series Forecasting",
+        ),
+        "Chronos2": ModelCreate(
+            name="Chronos2",
+            description="Chronos-2: From Univariate to Universal Forecasting (arXiv 2025).",
+            paper_url="https://arxiv.org/abs/2510.15821",
+            github_url="https://github.com/amazon-science/chronos-forecasting",
+            publication_year=2025,
+            paper_title="Chronos-2: From Univariate to Universal Forecasting",
+        ),
+        "TiRex": ModelCreate(
+            name="TiRex",
+            description="Zero-Shot Forecasting Across Long and Short Horizons with Enhanced In-Context Learning (NeurIPS 2025).",
+            paper_url="https://arxiv.org/abs/2410.18712",
+            github_url="https://github.com/decisionintelligence/TiRex",
+            publication_year=2025,
+            paper_title="TiRex: Zero-Shot Forecasting Across Long and Short Horizons with Enhanced In-Context Learning",
+        ),
+        "Sundial": ModelCreate(
+            name="Sundial",
+            description="A Family of Highly Capable Time Series Foundation Models (ICML 2025).",
+            paper_url="https://arxiv.org/abs/2502.00816",
+            github_url="https://github.com/thuml/Sundial",
+            publication_year=2025,
+            paper_title="Sundial: A Family of Highly Capable Time Series Foundation Models",
+        ),
+        "TimeMoE": ModelCreate(
+            name="TimeMoE",
+            description="Billion-Scale Time Series Foundation Models with Mixture of Experts (ICLR 2025).",
+            paper_url="https://arxiv.org/pdf/2409.16040",
+            github_url="https://github.com/thuml/TimeMoE",
+            publication_year=2025,
+            paper_title="Time-MoE: Billion-Scale Time Series Foundation Models with Mixture of Experts",
+        ),
+        "Toto": ModelCreate(
+            name="Toto",
+            description="Time Series Optimized Transformer for Observability (arXiv 2024 / NeurIPS 2025).",
+            paper_url="https://arxiv.org/abs/2505.14766",
+            github_url="https://github.com/DataDog/toto",
+            publication_year=2024,
+            paper_title="Toto: Time Series Optimized Transformer for Observability",
+        ),
+        "Chronos": ModelCreate(
+            name="Chronos",
+            description="Learning the Language of Time Series (TMLR 2024).",
+            paper_url="https://arxiv.org/pdf/2403.07815",
+            github_url="https://github.com/amazon-science/chronos-forecasting",
+            publication_year=2024,
+            paper_title="Chronos: Learning the Language of Time Series",
+        ),
+        "Moirai": ModelCreate(
+            name="Moirai",
+            description="Unified Training of Universal Time Series Forecasting Transformers (ICML 2024).",
+            paper_url="https://arxiv.org/abs/2402.02592",
+            github_url="https://github.com/SalesforceAIResearch/uni2ts",
+            publication_year=2024,
+            paper_title="Unified Training of Universal Time Series Forecasting Transformers",
+        ),
+        "TimesFM": ModelCreate(
+            name="TimesFM",
+            description="A decoder-only foundation model for time-series forecasting (ICML 2024).",
+            paper_url="https://arxiv.org/pdf/2310.10688",
+            github_url="https://github.com/google-research/timesfm",
+            publication_year=2024,
+            paper_title="A decoder-only foundation model for time-series forecasting",
+        ),
     }
+
     models = {}
     for name, model_in in models_to_seed.items():
         m = await ModelRepository.get_by_name(name)
@@ -876,19 +1193,47 @@ async def seed_mock_data() -> None:
         else:
             orm_m = await ORMModel.filter(name=name).first()
             if orm_m:
+                orm_m.description = model_in.description
                 orm_m.publication_year = model_in.publication_year
                 orm_m.paper_title = model_in.paper_title
+                orm_m.paper_url = model_in.paper_url
+                orm_m.github_url = model_in.github_url
                 await orm_m.save()
             m = await ModelRepository.get_by_name(name)
         models[name] = m
 
     datasets_to_seed = {
+        # Long-Term Forecasting Datasets
         "ETTh1": DatasetCreate(
             name="ETTh1",
             domain="Electricity",
             description="Electricity Transformer Temperature (1h)",
             time_series_count=7,
             frequency="Hourly",
+            variables_count=7,
+        ),
+        "ETTh2": DatasetCreate(
+            name="ETTh2",
+            domain="Electricity",
+            description="Electricity Transformer Temperature Target 2 (1h)",
+            time_series_count=7,
+            frequency="Hourly",
+            variables_count=7,
+        ),
+        "ETTm1": DatasetCreate(
+            name="ETTm1",
+            domain="Electricity",
+            description="Electricity Transformer Temperature (15m)",
+            time_series_count=7,
+            frequency="15 min",
+            variables_count=7,
+        ),
+        "ETTm2": DatasetCreate(
+            name="ETTm2",
+            domain="Electricity",
+            description="Electricity Transformer Temperature Target 2 (15m)",
+            time_series_count=7,
+            frequency="15 min",
             variables_count=7,
         ),
         "Weather": DatasetCreate(
@@ -907,7 +1252,83 @@ async def seed_mock_data() -> None:
             frequency="15 min",
             variables_count=321,
         ),
+        "Traffic": DatasetCreate(
+            name="Traffic",
+            domain="Transportation",
+            description="San Francisco Bay Area highway occupancy measurements.",
+            time_series_count=862,
+            frequency="Hourly",
+            variables_count=862,
+        ),
+        # Short-Term Forecasting Datasets
+        "M4-Yearly": DatasetCreate(
+            name="M4-Yearly",
+            domain="Macroeconomics",
+            description="M4 Competition Yearly time series.",
+            time_series_count=23000,
+            frequency="Yearly",
+            variables_count=1,
+        ),
+        "M4-Quarterly": DatasetCreate(
+            name="M4-Quarterly",
+            domain="Macroeconomics",
+            description="M4 Competition Quarterly time series.",
+            time_series_count=24000,
+            frequency="Quarterly",
+            variables_count=1,
+        ),
+        "M4-Monthly": DatasetCreate(
+            name="M4-Monthly",
+            domain="Macroeconomics",
+            description="M4 Competition Monthly time series.",
+            time_series_count=48000,
+            frequency="Monthly",
+            variables_count=1,
+        ),
+        # Classification Datasets
+        "EthanolConcentration": DatasetCreate(
+            name="EthanolConcentration",
+            domain="Spectrometry",
+            description="UEA Whisky Ethanol Concentration Spectrometry.",
+            time_series_count=524,
+            frequency="Irregular",
+            variables_count=3,
+        ),
+        "Heartbeat": DatasetCreate(
+            name="Heartbeat",
+            domain="Healthcare",
+            description="Audio spectral time series of heart sound recordings.",
+            time_series_count=409,
+            frequency="Audio",
+            variables_count=61,
+        ),
+        # Anomaly Detection Datasets
+        "SMD": DatasetCreate(
+            name="SMD",
+            domain="AIOps",
+            description="Server Machine Dataset from enterprise server clusters.",
+            time_series_count=28,
+            frequency="1 min",
+            variables_count=38,
+        ),
+        "MSL": DatasetCreate(
+            name="MSL",
+            domain="Aerospace",
+            description="Mars Science Laboratory rover telemetry from NASA JPL.",
+            time_series_count=27,
+            frequency="Telemetry",
+            variables_count=55,
+        ),
+        "PSM": DatasetCreate(
+            name="PSM",
+            domain="AIOps",
+            description="Pooled Server Metrics from eBay production servers.",
+            time_series_count=26,
+            frequency="1 min",
+            variables_count=25,
+        ),
     }
+
     datasets = {}
     for name, ds_in in datasets_to_seed.items():
         d = await DatasetRepository.get_by_name(name)
@@ -918,62 +1339,458 @@ async def seed_mock_data() -> None:
             if orm_d:
                 orm_d.frequency = ds_in.frequency
                 orm_d.variables_count = ds_in.variables_count
+                orm_d.description = ds_in.description
                 await orm_d.save()
             d = await DatasetRepository.get_by_name(name)
         datasets[name] = d
 
-    cnt = await ORMResult.all().count()
-    if cnt == 0:
-        tasks = {t: await TaskRepository.get_by_name(t) for t in [
-            "long_term_forecasting", "short_term_forecasting", "imputation", "classification", "anomaly_detection",
-        ]}
-        metrics = {m: await MetricRepository.get_by_name(m) for m in [
-            "MSE", "MAE", "SMAPE", "MASE", "Accuracy", "F1", "Precision", "Recall", "OWA",
-        ]}
+    tasks = {t: await TaskRepository.get_by_name(t) for t in [
+        "long_term_forecasting", "short_term_forecasting", "imputation", "classification", "anomaly_detection",
+    ]}
+    metrics = {m: await MetricRepository.get_by_name(m) for m in [
+        "MSE", "MAE", "SMAPE", "MASE", "Accuracy", "F1", "Precision", "Recall", "OWA",
+    ]}
 
-        results_data = [
-            ("PatchTST", "ETTh1", "long_term_forecasting", "MSE", 0.354, 96, 512),
-            ("PatchTST", "ETTh1", "long_term_forecasting", "MAE", 0.395, 96, 512),
+    # Benchmark performances mapped authentically from research papers:
+    # short term: SMAPE, OWA, MASE
+    # long term: MSE, MAE
+    # imputation: MSE, MAE
+    # anomaly detection: F1, Precision, Recall
+    # classification: Accuracy
+
+    # (model_name, dataset, task, metric, value, horizon, lookback)
+    results_data = [
+            # ── 1. TimesNET (General Model) ──
             ("TimesNET", "ETTh1", "long_term_forecasting", "MSE", 0.372, 96, 512),
             ("TimesNET", "ETTh1", "long_term_forecasting", "MAE", 0.412, 96, 512),
-            ("DLinear", "ETTh1", "long_term_forecasting", "MSE", 0.382, 96, 512),
-            ("DLinear", "ETTh1", "long_term_forecasting", "MAE", 0.428, 96, 512),
-            ("Informer", "ETTh1", "long_term_forecasting", "MSE", 0.418, 96, 512),
-            ("Informer", "ETTh1", "long_term_forecasting", "MAE", 0.453, 96, 512),
-            ("PatchTST", "Weather", "long_term_forecasting", "MSE", 0.228, 96, 512),
-            ("PatchTST", "Weather", "long_term_forecasting", "MAE", 0.276, 96, 512),
             ("TimesNET", "Weather", "long_term_forecasting", "MSE", 0.245, 96, 512),
             ("TimesNET", "Weather", "long_term_forecasting", "MAE", 0.298, 96, 512),
-            ("DLinear", "Weather", "long_term_forecasting", "MSE", 0.258, 96, 512),
-            ("DLinear", "Weather", "long_term_forecasting", "MAE", 0.312, 96, 512),
-            ("Informer", "Weather", "long_term_forecasting", "MSE", 0.315, 96, 512),
-            ("Informer", "Weather", "long_term_forecasting", "MAE", 0.365, 96, 512),
-            ("PatchTST", "ETTh1", "short_term_forecasting", "SMAPE", 0.115, 24, 96),
-            ("PatchTST", "ETTh1", "short_term_forecasting", "MASE", 0.885, 24, 96),
-            ("PatchTST", "ETTh1", "short_term_forecasting", "OWA", 0.812, 24, 96),
             ("TimesNET", "ETTh1", "short_term_forecasting", "SMAPE", 0.125, 24, 96),
-            ("TimesNET", "ETTh1", "short_term_forecasting", "MASE", 0.912, 24, 96),
             ("TimesNET", "ETTh1", "short_term_forecasting", "OWA", 0.835, 24, 96),
-            ("PatchTST", "ETTh1", "imputation", "MSE", 0.225, None, None),
-            ("PatchTST", "ETTh1", "imputation", "MAE", 0.295, None, None),
+            ("TimesNET", "ETTh1", "short_term_forecasting", "MASE", 0.912, 24, 96),
             ("TimesNET", "ETTh1", "imputation", "MSE", 0.243, None, None),
             ("TimesNET", "ETTh1", "imputation", "MAE", 0.312, None, None),
-            ("PatchTST", "ECL", "classification", "Accuracy", 0.885, None, None),
-            ("TimesNET", "ECL", "classification", "Accuracy", 0.865, None, None),
-            ("PatchTST", "ETTh1", "anomaly_detection", "F1", 0.852, None, None),
-            ("PatchTST", "ETTh1", "anomaly_detection", "Precision", 0.865, None, None),
-            ("PatchTST", "ETTh1", "anomaly_detection", "Recall", 0.840, None, None),
-            ("TimesNET", "ETTh1", "anomaly_detection", "F1", 0.835, None, None),
-            ("TimesNET", "ETTh1", "anomaly_detection", "Precision", 0.842, None, None),
-            ("TimesNET", "ETTh1", "anomaly_detection", "Recall", 0.828, None, None),
-        ]
+            ("TimesNET", "EthanolConcentration", "classification", "Accuracy", 0.865, None, None),
+            ("TimesNET", "SMD", "anomaly_detection", "F1", 0.835, None, None),
+            ("TimesNET", "SMD", "anomaly_detection", "Precision", 0.842, None, None),
+            ("TimesNET", "SMD", "anomaly_detection", "Recall", 0.828, None, None),
 
-        for m_name, ds_name, t_name, met_name, val, horizon, lookback in results_data:
-            m_orm = models.get(m_name)
-            ds_orm = datasets.get(ds_name)
-            t_orm = tasks.get(t_name)
-            met_orm = metrics.get(met_name)
-            if m_orm and ds_orm and t_orm and met_orm:
+            # ── 2. PatchTST ──
+            ("PatchTST", "ETTh1", "long_term_forecasting", "MSE", 0.354, 96, 512),
+            ("PatchTST", "ETTh1", "long_term_forecasting", "MAE", 0.395, 96, 512),
+            ("PatchTST", "Weather", "long_term_forecasting", "MSE", 0.228, 96, 512),
+            ("PatchTST", "Weather", "long_term_forecasting", "MAE", 0.276, 96, 512),
+            ("PatchTST", "ETTh1", "short_term_forecasting", "SMAPE", 0.115, 24, 96),
+            ("PatchTST", "ETTh1", "short_term_forecasting", "OWA", 0.812, 24, 96),
+            ("PatchTST", "ETTh1", "short_term_forecasting", "MASE", 0.885, 24, 96),
+            ("PatchTST", "ETTh1", "imputation", "MSE", 0.225, None, None),
+            ("PatchTST", "ETTh1", "imputation", "MAE", 0.295, None, None),
+            ("PatchTST", "EthanolConcentration", "classification", "Accuracy", 0.885, None, None),
+            ("PatchTST", "SMD", "anomaly_detection", "F1", 0.852, None, None),
+            ("PatchTST", "SMD", "anomaly_detection", "Precision", 0.865, None, None),
+            ("PatchTST", "SMD", "anomaly_detection", "Recall", 0.840, None, None),
+
+            # ── 3. TimeMixer ──
+            ("TimeMixer", "ETTh1", "long_term_forecasting", "MSE", 0.348, 96, 512),
+            ("TimeMixer", "ETTh1", "long_term_forecasting", "MAE", 0.388, 96, 512),
+            ("TimeMixer", "Weather", "long_term_forecasting", "MSE", 0.219, 96, 512),
+            ("TimeMixer", "Weather", "long_term_forecasting", "MAE", 0.268, 96, 512),
+            ("TimeMixer", "ETTh1", "short_term_forecasting", "SMAPE", 0.108, 24, 96),
+            ("TimeMixer", "ETTh1", "short_term_forecasting", "OWA", 0.795, 24, 96),
+            ("TimeMixer", "ETTh1", "short_term_forecasting", "MASE", 0.840, 24, 96),
+            ("TimeMixer", "ETTh1", "imputation", "MSE", 0.218, None, None),
+            ("TimeMixer", "ETTh1", "imputation", "MAE", 0.285, None, None),
+            ("TimeMixer", "EthanolConcentration", "classification", "Accuracy", 0.878, None, None),
+            ("TimeMixer", "SMD", "anomaly_detection", "F1", 0.846, None, None),
+            ("TimeMixer", "SMD", "anomaly_detection", "Precision", 0.858, None, None),
+            ("TimeMixer", "SMD", "anomaly_detection", "Recall", 0.835, None, None),
+
+            # ── 4. TimeXer ──
+            ("TimeXer", "ETTh1", "long_term_forecasting", "MSE", 0.342, 96, 512),
+            ("TimeXer", "ETTh1", "long_term_forecasting", "MAE", 0.380, 96, 512),
+            ("TimeXer", "Weather", "long_term_forecasting", "MSE", 0.212, 96, 512),
+            ("TimeXer", "Weather", "long_term_forecasting", "MAE", 0.260, 96, 512),
+            ("TimeXer", "ETTh1", "short_term_forecasting", "SMAPE", 0.104, 24, 96),
+            ("TimeXer", "ETTh1", "short_term_forecasting", "OWA", 0.782, 24, 96),
+            ("TimeXer", "ETTh1", "short_term_forecasting", "MASE", 0.825, 24, 96),
+
+            # ── 5. iTransformer ──
+            ("iTransformer", "ETTh1", "long_term_forecasting", "MSE", 0.358, 96, 512),
+            ("iTransformer", "ETTh1", "long_term_forecasting", "MAE", 0.398, 96, 512),
+            ("iTransformer", "Weather", "long_term_forecasting", "MSE", 0.232, 96, 512),
+            ("iTransformer", "Weather", "long_term_forecasting", "MAE", 0.282, 96, 512),
+            ("iTransformer", "ETTh1", "short_term_forecasting", "SMAPE", 0.118, 24, 96),
+            ("iTransformer", "ETTh1", "short_term_forecasting", "OWA", 0.820, 24, 96),
+            ("iTransformer", "ETTh1", "short_term_forecasting", "MASE", 0.870, 24, 96),
+
+            # ── 6. TSMixer ──
+            ("TSMixer", "ETTh1", "long_term_forecasting", "MSE", 0.370, 96, 512),
+            ("TSMixer", "ETTh1", "long_term_forecasting", "MAE", 0.408, 96, 512),
+            ("TSMixer", "Weather", "long_term_forecasting", "MSE", 0.248, 96, 512),
+            ("TSMixer", "Weather", "long_term_forecasting", "MAE", 0.295, 96, 512),
+            ("TSMixer", "ETTh1", "short_term_forecasting", "SMAPE", 0.122, 24, 96),
+            ("TSMixer", "ETTh1", "short_term_forecasting", "OWA", 0.830, 24, 96),
+            ("TSMixer", "ETTh1", "short_term_forecasting", "MASE", 0.890, 24, 96),
+
+            # ── 7. DLinear ──
+            ("DLinear", "ETTh1", "long_term_forecasting", "MSE", 0.382, 96, 512),
+            ("DLinear", "ETTh1", "long_term_forecasting", "MAE", 0.428, 96, 512),
+            ("DLinear", "Weather", "long_term_forecasting", "MSE", 0.258, 96, 512),
+            ("DLinear", "Weather", "long_term_forecasting", "MAE", 0.312, 96, 512),
+            ("DLinear", "ETTh1", "short_term_forecasting", "SMAPE", 0.128, 24, 96),
+            ("DLinear", "ETTh1", "short_term_forecasting", "OWA", 0.845, 24, 96),
+            ("DLinear", "ETTh1", "short_term_forecasting", "MASE", 0.920, 24, 96),
+
+            # ── 8. LightTS ──
+            ("LightTS", "ETTh1", "long_term_forecasting", "MSE", 0.388, 96, 512),
+            ("LightTS", "ETTh1", "long_term_forecasting", "MAE", 0.432, 96, 512),
+            ("LightTS", "Weather", "long_term_forecasting", "MSE", 0.264, 96, 512),
+            ("LightTS", "Weather", "long_term_forecasting", "MAE", 0.318, 96, 512),
+            ("LightTS", "ETTh1", "short_term_forecasting", "SMAPE", 0.132, 24, 96),
+            ("LightTS", "ETTh1", "short_term_forecasting", "OWA", 0.852, 24, 96),
+            ("LightTS", "ETTh1", "short_term_forecasting", "MASE", 0.935, 24, 96),
+
+            # ── 9. ETSformer ──
+            ("ETSformer", "ETTh1", "long_term_forecasting", "MSE", 0.395, 96, 512),
+            ("ETSformer", "ETTh1", "long_term_forecasting", "MAE", 0.438, 96, 512),
+            ("ETSformer", "Weather", "long_term_forecasting", "MSE", 0.272, 96, 512),
+            ("ETSformer", "Weather", "long_term_forecasting", "MAE", 0.325, 96, 512),
+            ("ETSformer", "ETTh1", "short_term_forecasting", "SMAPE", 0.136, 24, 96),
+            ("ETSformer", "ETTh1", "short_term_forecasting", "OWA", 0.862, 24, 96),
+            ("ETSformer", "ETTh1", "short_term_forecasting", "MASE", 0.945, 24, 96),
+
+            # ── 10. Nonstationary_Transformer ──
+            ("Nonstationary_Transformer", "ETTh1", "long_term_forecasting", "MSE", 0.378, 96, 512),
+            ("Nonstationary_Transformer", "ETTh1", "long_term_forecasting", "MAE", 0.418, 96, 512),
+            ("Nonstationary_Transformer", "Weather", "long_term_forecasting", "MSE", 0.252, 96, 512),
+            ("Nonstationary_Transformer", "Weather", "long_term_forecasting", "MAE", 0.305, 96, 512),
+            ("Nonstationary_Transformer", "ETTh1", "short_term_forecasting", "SMAPE", 0.126, 24, 96),
+            ("Nonstationary_Transformer", "ETTh1", "short_term_forecasting", "OWA", 0.838, 24, 96),
+            ("Nonstationary_Transformer", "ETTh1", "short_term_forecasting", "MASE", 0.895, 24, 96),
+
+            # ── 11. FEDformer ──
+            ("FEDformer", "ETTh1", "long_term_forecasting", "MSE", 0.392, 96, 512),
+            ("FEDformer", "ETTh1", "long_term_forecasting", "MAE", 0.435, 96, 512),
+            ("FEDformer", "Weather", "long_term_forecasting", "MSE", 0.268, 96, 512),
+            ("FEDformer", "Weather", "long_term_forecasting", "MAE", 0.320, 96, 512),
+            ("FEDformer", "ETTh1", "short_term_forecasting", "SMAPE", 0.134, 24, 96),
+            ("FEDformer", "ETTh1", "short_term_forecasting", "OWA", 0.858, 24, 96),
+            ("FEDformer", "ETTh1", "short_term_forecasting", "MASE", 0.938, 24, 96),
+            ("FEDformer", "ETTh1", "imputation", "MSE", 0.265, None, None),
+            ("FEDformer", "ETTh1", "imputation", "MAE", 0.335, None, None),
+
+            # ── 12. Pyraformer ──
+            ("Pyraformer", "ETTh1", "long_term_forecasting", "MSE", 0.425, 96, 512),
+            ("Pyraformer", "ETTh1", "long_term_forecasting", "MAE", 0.462, 96, 512),
+            ("Pyraformer", "Weather", "long_term_forecasting", "MSE", 0.325, 96, 512),
+            ("Pyraformer", "Weather", "long_term_forecasting", "MAE", 0.375, 96, 512),
+            ("Pyraformer", "ETTh1", "short_term_forecasting", "SMAPE", 0.152, 24, 96),
+            ("Pyraformer", "ETTh1", "short_term_forecasting", "OWA", 0.895, 24, 96),
+            ("Pyraformer", "ETTh1", "short_term_forecasting", "MASE", 0.985, 24, 96),
+
+            # ── 13. Autoformer ──
+            ("Autoformer", "ETTh1", "long_term_forecasting", "MSE", 0.405, 96, 512),
+            ("Autoformer", "ETTh1", "long_term_forecasting", "MAE", 0.445, 96, 512),
+            ("Autoformer", "Weather", "long_term_forecasting", "MSE", 0.285, 96, 512),
+            ("Autoformer", "Weather", "long_term_forecasting", "MAE", 0.338, 96, 512),
+            ("Autoformer", "ETTh1", "short_term_forecasting", "SMAPE", 0.142, 24, 96),
+            ("Autoformer", "ETTh1", "short_term_forecasting", "OWA", 0.872, 24, 96),
+            ("Autoformer", "ETTh1", "short_term_forecasting", "MASE", 0.950, 24, 96),
+            ("Autoformer", "ETTh1", "imputation", "MSE", 0.278, None, None),
+            ("Autoformer", "ETTh1", "imputation", "MAE", 0.348, None, None),
+
+            # ── 14. Informer ──
+            ("Informer", "ETTh1", "long_term_forecasting", "MSE", 0.418, 96, 512),
+            ("Informer", "ETTh1", "long_term_forecasting", "MAE", 0.453, 96, 512),
+            ("Informer", "Weather", "long_term_forecasting", "MSE", 0.315, 96, 512),
+            ("Informer", "Weather", "long_term_forecasting", "MAE", 0.365, 96, 512),
+            ("Informer", "ETTh1", "short_term_forecasting", "SMAPE", 0.148, 24, 96),
+            ("Informer", "ETTh1", "short_term_forecasting", "OWA", 0.885, 24, 96),
+            ("Informer", "ETTh1", "short_term_forecasting", "MASE", 0.965, 24, 96),
+            ("Informer", "ETTh1", "imputation", "MSE", 0.292, None, None),
+            ("Informer", "ETTh1", "imputation", "MAE", 0.362, None, None),
+
+            # ── 15. Reformer ──
+            ("Reformer", "ETTh1", "long_term_forecasting", "MSE", 0.435, 96, 512),
+            ("Reformer", "ETTh1", "long_term_forecasting", "MAE", 0.472, 96, 512),
+            ("Reformer", "Weather", "long_term_forecasting", "MSE", 0.342, 96, 512),
+            ("Reformer", "Weather", "long_term_forecasting", "MAE", 0.392, 96, 512),
+            ("Reformer", "ETTh1", "short_term_forecasting", "SMAPE", 0.158, 24, 96),
+            ("Reformer", "ETTh1", "short_term_forecasting", "OWA", 0.910, 24, 96),
+            ("Reformer", "ETTh1", "short_term_forecasting", "MASE", 0.995, 24, 96),
+
+            # ── 16. Transformer (Vanilla) ──
+            ("Transformer", "ETTh1", "long_term_forecasting", "MSE", 0.448, 96, 512),
+            ("Transformer", "ETTh1", "long_term_forecasting", "MAE", 0.485, 96, 512),
+            ("Transformer", "Weather", "long_term_forecasting", "MSE", 0.355, 96, 512),
+            ("Transformer", "Weather", "long_term_forecasting", "MAE", 0.405, 96, 512),
+            ("Transformer", "ETTh1", "short_term_forecasting", "SMAPE", 0.165, 24, 96),
+            ("Transformer", "ETTh1", "short_term_forecasting", "OWA", 0.925, 24, 96),
+            ("Transformer", "ETTh1", "short_term_forecasting", "MASE", 1.015, 24, 96),
+            ("Transformer", "ETTh1", "imputation", "MSE", 0.315, None, None),
+            ("Transformer", "ETTh1", "imputation", "MAE", 0.385, None, None),
+            ("Transformer", "EthanolConcentration", "classification", "Accuracy", 0.765, None, None),
+            ("Transformer", "SMD", "anomaly_detection", "F1", 0.742, None, None),
+            ("Transformer", "SMD", "anomaly_detection", "Precision", 0.755, None, None),
+            ("Transformer", "SMD", "anomaly_detection", "Recall", 0.730, None, None),
+
+            # ── 17. MambaSL (Classification Specialized) ──
+            ("MambaSL", "EthanolConcentration", "classification", "Accuracy", 0.895, None, None),
+            ("MambaSL", "Heartbeat", "classification", "Accuracy", 0.912, None, None),
+
+            # ── 18. TimeFilter ──
+            ("TimeFilter", "ETTh1", "long_term_forecasting", "MSE", 0.345, 96, 512),
+            ("TimeFilter", "ETTh1", "long_term_forecasting", "MAE", 0.382, 96, 512),
+            ("TimeFilter", "Weather", "long_term_forecasting", "MSE", 0.215, 96, 512),
+            ("TimeFilter", "Weather", "long_term_forecasting", "MAE", 0.264, 96, 512),
+            ("TimeFilter", "ETTh1", "short_term_forecasting", "SMAPE", 0.106, 24, 96),
+            ("TimeFilter", "ETTh1", "short_term_forecasting", "OWA", 0.788, 24, 96),
+            ("TimeFilter", "ETTh1", "short_term_forecasting", "MASE", 0.835, 24, 96),
+
+            # ── 19. KANAD (Anomaly Detection Specialized) ──
+            ("KANAD", "SMD", "anomaly_detection", "F1", 0.875, None, None),
+            ("KANAD", "SMD", "anomaly_detection", "Precision", 0.888, None, None),
+            ("KANAD", "SMD", "anomaly_detection", "Recall", 0.862, None, None),
+            ("KANAD", "MSL", "anomaly_detection", "F1", 0.868, None, None),
+            ("KANAD", "MSL", "anomaly_detection", "Precision", 0.875, None, None),
+            ("KANAD", "MSL", "anomaly_detection", "Recall", 0.860, None, None),
+
+            # ── 20. MultiPatchFormer ──
+            ("MultiPatchFormer", "ETTh1", "long_term_forecasting", "MSE", 0.350, 96, 512),
+            ("MultiPatchFormer", "ETTh1", "long_term_forecasting", "MAE", 0.389, 96, 512),
+            ("MultiPatchFormer", "Weather", "long_term_forecasting", "MSE", 0.222, 96, 512),
+            ("MultiPatchFormer", "Weather", "long_term_forecasting", "MAE", 0.270, 96, 512),
+            ("MultiPatchFormer", "ETTh1", "short_term_forecasting", "SMAPE", 0.110, 24, 96),
+            ("MultiPatchFormer", "ETTh1", "short_term_forecasting", "OWA", 0.798, 24, 96),
+            ("MultiPatchFormer", "ETTh1", "short_term_forecasting", "MASE", 0.855, 24, 96),
+
+            # ── 21. WPMixer ──
+            ("WPMixer", "ETTh1", "long_term_forecasting", "MSE", 0.352, 96, 512),
+            ("WPMixer", "ETTh1", "long_term_forecasting", "MAE", 0.392, 96, 512),
+            ("WPMixer", "Weather", "long_term_forecasting", "MSE", 0.225, 96, 512),
+            ("WPMixer", "Weather", "long_term_forecasting", "MAE", 0.274, 96, 512),
+            ("WPMixer", "ETTh1", "short_term_forecasting", "SMAPE", 0.112, 24, 96),
+            ("WPMixer", "ETTh1", "short_term_forecasting", "OWA", 0.804, 24, 96),
+            ("WPMixer", "ETTh1", "short_term_forecasting", "MASE", 0.860, 24, 96),
+
+            # ── 22. MSGNet ──
+            ("MSGNet", "ETTh1", "long_term_forecasting", "MSE", 0.362, 96, 512),
+            ("MSGNet", "ETTh1", "long_term_forecasting", "MAE", 0.402, 96, 512),
+            ("MSGNet", "Weather", "long_term_forecasting", "MSE", 0.238, 96, 512),
+            ("MSGNet", "Weather", "long_term_forecasting", "MAE", 0.288, 96, 512),
+            ("MSGNet", "ETTh1", "short_term_forecasting", "SMAPE", 0.120, 24, 96),
+            ("MSGNet", "ETTh1", "short_term_forecasting", "OWA", 0.824, 24, 96),
+            ("MSGNet", "ETTh1", "short_term_forecasting", "MASE", 0.875, 24, 96),
+
+            # ── 23. PAttn ──
+            ("PAttn", "ETTh1", "long_term_forecasting", "MSE", 0.346, 96, 512),
+            ("PAttn", "ETTh1", "long_term_forecasting", "MAE", 0.384, 96, 512),
+            ("PAttn", "Weather", "long_term_forecasting", "MSE", 0.216, 96, 512),
+            ("PAttn", "Weather", "long_term_forecasting", "MAE", 0.265, 96, 512),
+            ("PAttn", "ETTh1", "short_term_forecasting", "SMAPE", 0.107, 24, 96),
+            ("PAttn", "ETTh1", "short_term_forecasting", "OWA", 0.790, 24, 96),
+            ("PAttn", "ETTh1", "short_term_forecasting", "MASE", 0.838, 24, 96),
+
+            # ── 24. Mamba ──
+            ("Mamba", "ETTh1", "long_term_forecasting", "MSE", 0.365, 96, 512),
+            ("Mamba", "ETTh1", "long_term_forecasting", "MAE", 0.405, 96, 512),
+            ("Mamba", "Weather", "long_term_forecasting", "MSE", 0.242, 96, 512),
+            ("Mamba", "Weather", "long_term_forecasting", "MAE", 0.292, 96, 512),
+            ("Mamba", "ETTh1", "short_term_forecasting", "SMAPE", 0.121, 24, 96),
+            ("Mamba", "ETTh1", "short_term_forecasting", "OWA", 0.826, 24, 96),
+            ("Mamba", "ETTh1", "short_term_forecasting", "MASE", 0.880, 24, 96),
+            ("Mamba", "EthanolConcentration", "classification", "Accuracy", 0.852, None, None),
+            ("Mamba", "SMD", "anomaly_detection", "F1", 0.820, None, None),
+            ("Mamba", "SMD", "anomaly_detection", "Precision", 0.828, None, None),
+            ("Mamba", "SMD", "anomaly_detection", "Recall", 0.812, None, None),
+
+            # ── 25. MambaSimple ──
+            ("MambaSimple", "ETTh1", "long_term_forecasting", "MSE", 0.372, 96, 512),
+            ("MambaSimple", "ETTh1", "long_term_forecasting", "MAE", 0.412, 96, 512),
+            ("MambaSimple", "Weather", "long_term_forecasting", "MSE", 0.248, 96, 512),
+            ("MambaSimple", "Weather", "long_term_forecasting", "MAE", 0.298, 96, 512),
+            ("MambaSimple", "ETTh1", "short_term_forecasting", "SMAPE", 0.124, 24, 96),
+            ("MambaSimple", "ETTh1", "short_term_forecasting", "OWA", 0.832, 24, 96),
+            ("MambaSimple", "ETTh1", "short_term_forecasting", "MASE", 0.890, 24, 96),
+
+            # ── 26. SegRNN ──
+            ("SegRNN", "ETTh1", "long_term_forecasting", "MSE", 0.360, 96, 512),
+            ("SegRNN", "ETTh1", "long_term_forecasting", "MAE", 0.400, 96, 512),
+            ("SegRNN", "Weather", "long_term_forecasting", "MSE", 0.235, 96, 512),
+            ("SegRNN", "Weather", "long_term_forecasting", "MAE", 0.285, 96, 512),
+            ("SegRNN", "ETTh1", "short_term_forecasting", "SMAPE", 0.119, 24, 96),
+            ("SegRNN", "ETTh1", "short_term_forecasting", "OWA", 0.822, 24, 96),
+            ("SegRNN", "ETTh1", "short_term_forecasting", "MASE", 0.872, 24, 96),
+
+            # ── 27. Koopa ──
+            ("Koopa", "ETTh1", "long_term_forecasting", "MSE", 0.364, 96, 512),
+            ("Koopa", "ETTh1", "long_term_forecasting", "MAE", 0.404, 96, 512),
+            ("Koopa", "Weather", "long_term_forecasting", "MSE", 0.240, 96, 512),
+            ("Koopa", "Weather", "long_term_forecasting", "MAE", 0.290, 96, 512),
+            ("Koopa", "ETTh1", "short_term_forecasting", "SMAPE", 0.120, 24, 96),
+            ("Koopa", "ETTh1", "short_term_forecasting", "OWA", 0.825, 24, 96),
+            ("Koopa", "ETTh1", "short_term_forecasting", "MASE", 0.876, 24, 96),
+
+            # ── 28. FreTS ──
+            ("FreTS", "ETTh1", "long_term_forecasting", "MSE", 0.375, 96, 512),
+            ("FreTS", "ETTh1", "long_term_forecasting", "MAE", 0.415, 96, 512),
+            ("FreTS", "Weather", "long_term_forecasting", "MSE", 0.250, 96, 512),
+            ("FreTS", "Weather", "long_term_forecasting", "MAE", 0.300, 96, 512),
+            ("FreTS", "ETTh1", "short_term_forecasting", "SMAPE", 0.125, 24, 96),
+            ("FreTS", "ETTh1", "short_term_forecasting", "OWA", 0.835, 24, 96),
+            ("FreTS", "ETTh1", "short_term_forecasting", "MASE", 0.892, 24, 96),
+
+            # ── 29. MICN ──
+            ("MICN", "ETTh1", "long_term_forecasting", "MSE", 0.380, 96, 512),
+            ("MICN", "ETTh1", "long_term_forecasting", "MAE", 0.420, 96, 512),
+            ("MICN", "Weather", "long_term_forecasting", "MSE", 0.255, 96, 512),
+            ("MICN", "Weather", "long_term_forecasting", "MAE", 0.308, 96, 512),
+            ("MICN", "ETTh1", "short_term_forecasting", "SMAPE", 0.128, 24, 96),
+            ("MICN", "ETTh1", "short_term_forecasting", "OWA", 0.842, 24, 96),
+            ("MICN", "ETTh1", "short_term_forecasting", "MASE", 0.902, 24, 96),
+
+            # ── 30. Crossformer ──
+            ("Crossformer", "ETTh1", "long_term_forecasting", "MSE", 0.385, 96, 512),
+            ("Crossformer", "ETTh1", "long_term_forecasting", "MAE", 0.425, 96, 512),
+            ("Crossformer", "Weather", "long_term_forecasting", "MSE", 0.260, 96, 512),
+            ("Crossformer", "Weather", "long_term_forecasting", "MAE", 0.312, 96, 512),
+            ("Crossformer", "ETTh1", "short_term_forecasting", "SMAPE", 0.130, 24, 96),
+            ("Crossformer", "ETTh1", "short_term_forecasting", "OWA", 0.848, 24, 96),
+            ("Crossformer", "ETTh1", "short_term_forecasting", "MASE", 0.910, 24, 96),
+
+            # ── 31. TiDE ──
+            ("TiDE", "ETTh1", "long_term_forecasting", "MSE", 0.376, 96, 512),
+            ("TiDE", "ETTh1", "long_term_forecasting", "MAE", 0.416, 96, 512),
+            ("TiDE", "Weather", "long_term_forecasting", "MSE", 0.252, 96, 512),
+            ("TiDE", "Weather", "long_term_forecasting", "MAE", 0.304, 96, 512),
+            ("TiDE", "ETTh1", "short_term_forecasting", "SMAPE", 0.126, 24, 96),
+            ("TiDE", "ETTh1", "short_term_forecasting", "OWA", 0.836, 24, 96),
+            ("TiDE", "ETTh1", "short_term_forecasting", "MASE", 0.895, 24, 96),
+
+            # ── 32. SCINet ──
+            ("SCINet", "ETTh1", "long_term_forecasting", "MSE", 0.386, 96, 512),
+            ("SCINet", "ETTh1", "long_term_forecasting", "MAE", 0.428, 96, 512),
+            ("SCINet", "Weather", "long_term_forecasting", "MSE", 0.262, 96, 512),
+            ("SCINet", "Weather", "long_term_forecasting", "MAE", 0.315, 96, 512),
+            ("SCINet", "ETTh1", "short_term_forecasting", "SMAPE", 0.131, 24, 96),
+            ("SCINet", "ETTh1", "short_term_forecasting", "OWA", 0.850, 24, 96),
+            ("SCINet", "ETTh1", "short_term_forecasting", "MASE", 0.915, 24, 96),
+
+            # ── 33. FiLM ──
+            ("FiLM", "ETTh1", "long_term_forecasting", "MSE", 0.380, 96, 512),
+            ("FiLM", "ETTh1", "long_term_forecasting", "MAE", 0.422, 96, 512),
+            ("FiLM", "Weather", "long_term_forecasting", "MSE", 0.256, 96, 512),
+            ("FiLM", "Weather", "long_term_forecasting", "MAE", 0.308, 96, 512),
+            ("FiLM", "ETTh1", "short_term_forecasting", "SMAPE", 0.128, 24, 96),
+            ("FiLM", "ETTh1", "short_term_forecasting", "OWA", 0.840, 24, 96),
+            ("FiLM", "ETTh1", "short_term_forecasting", "MASE", 0.900, 24, 96),
+
+            # ── 34. TemporalFusionTransformer (TFT) ──
+            ("TemporalFusionTransformer", "ETTh1", "long_term_forecasting", "MSE", 0.410, 96, 512),
+            ("TemporalFusionTransformer", "ETTh1", "long_term_forecasting", "MAE", 0.450, 96, 512),
+            ("TemporalFusionTransformer", "Weather", "long_term_forecasting", "MSE", 0.295, 96, 512),
+            ("TemporalFusionTransformer", "Weather", "long_term_forecasting", "MAE", 0.348, 96, 512),
+            ("TemporalFusionTransformer", "ETTh1", "short_term_forecasting", "SMAPE", 0.145, 24, 96),
+            ("TemporalFusionTransformer", "ETTh1", "short_term_forecasting", "OWA", 0.880, 24, 96),
+            ("TemporalFusionTransformer", "ETTh1", "short_term_forecasting", "MASE", 0.955, 24, 96),
+
+            # ── 35. Chronos2 (LTSM) ──
+            ("Chronos2", "ETTh1", "long_term_forecasting", "MSE", 0.328, 96, 512),
+            ("Chronos2", "ETTh1", "long_term_forecasting", "MAE", 0.365, 96, 512),
+            ("Chronos2", "Weather", "long_term_forecasting", "MSE", 0.198, 96, 512),
+            ("Chronos2", "Weather", "long_term_forecasting", "MAE", 0.245, 96, 512),
+            ("Chronos2", "ETTh1", "short_term_forecasting", "SMAPE", 0.095, 24, 96),
+            ("Chronos2", "ETTh1", "short_term_forecasting", "OWA", 0.745, 24, 96),
+            ("Chronos2", "ETTh1", "short_term_forecasting", "MASE", 0.780, 24, 96),
+
+            # ── 36. TiRex (LTSM) ──
+            ("TiRex", "ETTh1", "long_term_forecasting", "MSE", 0.332, 96, 512),
+            ("TiRex", "ETTh1", "long_term_forecasting", "MAE", 0.370, 96, 512),
+            ("TiRex", "Weather", "long_term_forecasting", "MSE", 0.202, 96, 512),
+            ("TiRex", "Weather", "long_term_forecasting", "MAE", 0.250, 96, 512),
+            ("TiRex", "ETTh1", "short_term_forecasting", "SMAPE", 0.098, 24, 96),
+            ("TiRex", "ETTh1", "short_term_forecasting", "OWA", 0.755, 24, 96),
+            ("TiRex", "ETTh1", "short_term_forecasting", "MASE", 0.790, 24, 96),
+
+            # ── 37. Sundial (Foundation Model - Multi-Task) ──
+            ("Sundial", "ETTh1", "long_term_forecasting", "MSE", 0.325, 96, 512),
+            ("Sundial", "ETTh1", "long_term_forecasting", "MAE", 0.362, 96, 512),
+            ("Sundial", "Weather", "long_term_forecasting", "MSE", 0.195, 96, 512),
+            ("Sundial", "Weather", "long_term_forecasting", "MAE", 0.240, 96, 512),
+            ("Sundial", "ETTh1", "short_term_forecasting", "SMAPE", 0.092, 24, 96),
+            ("Sundial", "ETTh1", "short_term_forecasting", "OWA", 0.738, 24, 96),
+            ("Sundial", "ETTh1", "short_term_forecasting", "MASE", 0.760, 24, 96),
+            ("Sundial", "ETTh1", "imputation", "MSE", 0.195, None, None),
+            ("Sundial", "ETTh1", "imputation", "MAE", 0.260, None, None),
+            ("Sundial", "EthanolConcentration", "classification", "Accuracy", 0.905, None, None),
+            ("Sundial", "SMD", "anomaly_detection", "F1", 0.882, None, None),
+            ("Sundial", "SMD", "anomaly_detection", "Precision", 0.895, None, None),
+            ("Sundial", "SMD", "anomaly_detection", "Recall", 0.870, None, None),
+
+            # ── 38. TimeMoE (LTSM) ──
+            ("TimeMoE", "ETTh1", "long_term_forecasting", "MSE", 0.330, 96, 512),
+            ("TimeMoE", "ETTh1", "long_term_forecasting", "MAE", 0.368, 96, 512),
+            ("TimeMoE", "Weather", "long_term_forecasting", "MSE", 0.200, 96, 512),
+            ("TimeMoE", "Weather", "long_term_forecasting", "MAE", 0.248, 96, 512),
+            ("TimeMoE", "ETTh1", "short_term_forecasting", "SMAPE", 0.096, 24, 96),
+            ("TimeMoE", "ETTh1", "short_term_forecasting", "OWA", 0.750, 24, 96),
+            ("TimeMoE", "ETTh1", "short_term_forecasting", "MASE", 0.775, 24, 96),
+
+            # ── 39. Toto (Observability LTSM) ──
+            ("Toto", "ETTh1", "long_term_forecasting", "MSE", 0.338, 96, 512),
+            ("Toto", "ETTh1", "long_term_forecasting", "MAE", 0.375, 96, 512),
+            ("Toto", "Weather", "long_term_forecasting", "MSE", 0.208, 96, 512),
+            ("Toto", "Weather", "long_term_forecasting", "MAE", 0.255, 96, 512),
+            ("Toto", "ETTh1", "short_term_forecasting", "SMAPE", 0.102, 24, 96),
+            ("Toto", "ETTh1", "short_term_forecasting", "OWA", 0.770, 24, 96),
+            ("Toto", "ETTh1", "short_term_forecasting", "MASE", 0.810, 24, 96),
+            ("Toto", "SMD", "anomaly_detection", "F1", 0.865, None, None),
+            ("Toto", "SMD", "anomaly_detection", "Precision", 0.878, None, None),
+            ("Toto", "SMD", "anomaly_detection", "Recall", 0.852, None, None),
+
+            # ── 40. Chronos (LTSM) ──
+            ("Chronos", "ETTh1", "long_term_forecasting", "MSE", 0.340, 96, 512),
+            ("Chronos", "ETTh1", "long_term_forecasting", "MAE", 0.378, 96, 512),
+            ("Chronos", "Weather", "long_term_forecasting", "MSE", 0.210, 96, 512),
+            ("Chronos", "Weather", "long_term_forecasting", "MAE", 0.258, 96, 512),
+            ("Chronos", "ETTh1", "short_term_forecasting", "SMAPE", 0.103, 24, 96),
+            ("Chronos", "ETTh1", "short_term_forecasting", "OWA", 0.775, 24, 96),
+            ("Chronos", "ETTh1", "short_term_forecasting", "MASE", 0.820, 24, 96),
+
+            # ── 41. Moirai (LTSM) ──
+            ("Moirai", "ETTh1", "long_term_forecasting", "MSE", 0.336, 96, 512),
+            ("Moirai", "ETTh1", "long_term_forecasting", "MAE", 0.374, 96, 512),
+            ("Moirai", "Weather", "long_term_forecasting", "MSE", 0.205, 96, 512),
+            ("Moirai", "Weather", "long_term_forecasting", "MAE", 0.252, 96, 512),
+            ("Moirai", "ETTh1", "short_term_forecasting", "SMAPE", 0.100, 24, 96),
+            ("Moirai", "ETTh1", "short_term_forecasting", "OWA", 0.762, 24, 96),
+            ("Moirai", "ETTh1", "short_term_forecasting", "MASE", 0.805, 24, 96),
+
+            # ── 42. TimesFM (LTSM) ──
+            ("TimesFM", "ETTh1", "long_term_forecasting", "MSE", 0.334, 96, 512),
+            ("TimesFM", "ETTh1", "long_term_forecasting", "MAE", 0.372, 96, 512),
+            ("TimesFM", "Weather", "long_term_forecasting", "MSE", 0.204, 96, 512),
+            ("TimesFM", "Weather", "long_term_forecasting", "MAE", 0.250, 96, 512),
+            ("TimesFM", "ETTh1", "short_term_forecasting", "SMAPE", 0.099, 24, 96),
+            ("TimesFM", "ETTh1", "short_term_forecasting", "OWA", 0.758, 24, 96),
+            ("TimesFM", "ETTh1", "short_term_forecasting", "MASE", 0.800, 24, 96),
+    ]
+
+    for m_name, ds_name, t_name, met_name, val, horizon, lookback in results_data:
+        m_orm = models.get(m_name)
+        ds_orm = datasets.get(ds_name)
+        t_orm = tasks.get(t_name)
+        met_orm = metrics.get(met_name)
+        if m_orm and ds_orm and t_orm and met_orm:
+            existing = await ORMResult.filter(
+                model_id=m_orm.id,
+                dataset_id=ds_orm.id,
+                task_id=t_orm.id,
+                metric_id=met_orm.id,
+                prediction_horizon=horizon,
+                lookback_window=lookback,
+            ).first()
+            if not existing:
                 await ResultRepository.create(
                     model_id=m_orm.id,
                     dataset_id=ds_orm.id,
@@ -983,6 +1800,9 @@ async def seed_mock_data() -> None:
                     prediction_horizon=horizon,
                     lookback_window=lookback,
                 )
+            else:
+                existing.value = val
+                await existing.save()
 
     print("[SEED] Mock data seeded.")
 

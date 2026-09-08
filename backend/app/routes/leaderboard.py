@@ -1,7 +1,11 @@
 from typing import List
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from app.schemas import LeaderboardEntry, OverallLeaderboardEntry
 from app.services import RankingService
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/leaderboard", tags=["Leaderboard"])
 
@@ -15,10 +19,12 @@ async def get_overall_leaderboard(
     """Retrieve the overall model leaderboard ranking models across all tasks."""
     try:
         return await service.get_overall_leaderboard()
-    except Exception as e:
+    except Exception:
+        # str(e) here handed ORM and database error text to the client.
+        logger.exception("overall leaderboard failed")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
+            detail="Could not build the leaderboard."
         )
 
 @router.get("", response_model=List[LeaderboardEntry])

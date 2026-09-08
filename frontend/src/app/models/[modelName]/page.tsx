@@ -3,11 +3,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { api, ModelDetail } from '@/services/api';
+import { api, errorMessage, ModelDetail } from '@/services/api';
+import { normaliseScore, taskLabel, useTaskConfigs } from '@/lib/tasks';
 import {
   MetricComparisonRadarChart,
-  ModelComparisonBarChart,
-  LeaderboardTrendLineChart
+  ModelComparisonBarChart
 } from '@/components/Charts';
 import Table, { Column } from '@/components/Table';
 import {
@@ -18,17 +18,32 @@ import {
   GitBranch,
   Award,
   BarChart4,
-  Layers,
-  LineChart
+  Layers
 } from 'lucide-react';
 
-const TASK_NAMES: Record<string, string> = {
-  long_term_forecasting: 'Long-Term Forecasting',
-  short_term_forecasting: 'Short-Term Forecasting',
-  imputation: 'Imputation',
-  classification: 'Classification',
-  anomaly_detection: 'Anomaly Detection'
-};
+type Score = ModelDetail['benchmark_scores'][number];
+type TaskMeta = Record<string, { primary: string | null; higherIsBetter: Record<string, boolean> }>;
+
+/** The task's ranking metric, normalised to 0-100 the same way the overall
+ *  leaderboard does it. Returns null when the score is not that metric. */
+function primaryIndex(s: Score, taskMeta: TaskMeta): number | null {
+  const meta = taskMeta[s.task_name];
+  if (!meta || meta.primary !== s.metric_name) return null;
+  return normaliseScore(s.value, meta.higherIsBetter[s.metric_name] ?? false);
+}
+
+/** Group normalised indices by `key` and average each group. */
+function averageIndex(scores: Score[], taskMeta: TaskMeta, key: (s: Score) => string) {
+  const groups: Record<string, number[]> = {};
+  scores.forEach((s) => {
+    const index = primaryIndex(s, taskMeta);
+    if (index !== null) (groups[key(s)] ||= []).push(index);
+  });
+  return Object.entries(groups).map(([name, values]) => ({
+    name,
+    value: Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10
+  }));
+}
 
 export default function ModelDetails() {
   const params = useParams();
@@ -38,6 +53,22 @@ export default function ModelDetails() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Primary metric and sort direction per task come from task_metrics via
+  // GET /tasks/config, so a task or metric an admin adds charts correctly.
+  const { configs } = useTaskConfigs();
+
+  const taskMeta = useMemo<TaskMeta>(() => {
+    const map: TaskMeta = {};
+    configs.forEach((c) => {
+      const higherIsBetter: Record<string, boolean> = {};
+      c.metrics.forEach((m) => {
+        higherIsBetter[m.name] = m.higher_is_better;
+      });
+      map[c.name] = { primary: c.primary_metric, higherIsBetter };
+    });
+    return map;
+  }, [configs]);
+
   useEffect(() => {
     async function loadModelDetails() {
       try {
@@ -45,8 +76,8 @@ export default function ModelDetails() {
         setError(null);
         const res = await api.getModelDetails(modelName);
         setDetails(res);
-      } catch (err: any) {
-        setError(err.message || 'Failed to load model details.');
+      } catch (err) {
+        setError(errorMessage(err, 'Failed to load model details.'));
       } finally {
         setLoading(false);
       }
@@ -54,15 +85,15 @@ export default function ModelDetails() {
     loadModelDetails();
   }, [modelName]);
 
-  // Columns for the model benchmark scores table
-  const scoreColumns: Column<any>[] = [
+
+  const scoreColumns: Column<Score>[] = [
     {
       key: 'task_name',
       label: 'Task',
       sortable: true,
       render: (item) => (
         <Link href={`/leaderboard/${item.task_name}`} className="font-bold text-foreground hover:text-primary transition-colors">
-          {TASK_NAMES[item.task_name] || item.task_name}
+          {taskLabel(item.task_name)}
         </Link>
       )
     },
@@ -108,95 +139,20 @@ export default function ModelDetails() {
     }
   ];
 
-  // Compile Radar Chart Data
+  // One radar axis per task this model actually has a ranking-metric result
+  // for, averaged over that task's datasets.
   const radarChartData = useMemo(() => {
     if (!details) return [];
-    
-    // Group model benchmark scores by task and metric
-    const taskScores: Record<string, { value: number; metric: string }> = {};
-    details.benchmark_scores.forEach((s) => {
-      // Pick the primary metric score for each task
-      const isPrimary = 
-        (s.task_name === 'long_term_forecasting' && s.metric_name === 'MSE') ||
-        (s.task_name === 'short_term_forecasting' && s.metric_name === 'SMAPE') ||
-        (s.task_name === 'imputation' && s.metric_name === 'MSE') ||
-        (s.task_name === 'classification' && s.metric_name === 'Accuracy') ||
-        (s.task_name === 'anomaly_detection' && s.metric_name === 'F1');
+    return averageIndex(details.benchmark_scores, taskMeta, (s) => s.task_name)
+      .map(({ name, value }) => ({ task: taskLabel(name), [modelName]: value }));
+  }, [details, modelName, taskMeta]);
 
-      if (isPrimary) {
-        taskScores[s.task_name] = { value: s.value, metric: s.metric_name };
-      }
-    });
-
-    // Format tasks to 0-100 radar comparison
-    return Object.entries(TASK_NAMES).map(([taskKey, label]) => {
-      const entry = taskScores[taskKey];
-      let normalizedScore = 0;
-      let averageScore = 55; // default benchmark average
-
-      if (entry) {
-        const val = entry.value;
-        if (['MSE', 'SMAPE'].includes(entry.metric)) {
-          // Lower is better. E.g. value of 0.354 -> score of 64.6
-          normalizedScore = Math.max(0, 1.0 - val) * 100;
-        } else {
-          // Higher is better. E.g. Accuracy of 0.885 -> score of 88.5
-          normalizedScore = val * 100;
-        }
-      }
-
-      // Add a slight variations to mock averages for realistic visuals
-      if (taskKey === 'long_term_forecasting') averageScore = 60;
-      else if (taskKey === 'short_term_forecasting') averageScore = 52;
-      else if (taskKey === 'imputation') averageScore = 58;
-      else if (taskKey === 'classification') averageScore = 75;
-      else if (taskKey === 'anomaly_detection') averageScore = 72;
-
-      return {
-        task: label,
-        [modelName]: Math.round(normalizedScore * 10) / 10,
-        'Average Model': averageScore
-      };
-    });
-  }, [details, modelName]);
-
-  // Compile Bar Chart Data (Performance across datasets)
+  // Same index, grouped by dataset instead of by task.
   const barChartData = useMemo(() => {
     if (!details) return [];
-    // Format dataset performance
-    return details.dataset_performance.map((item) => {
-      // Find the first numeric metric in the dictionary to use as bar value
-      const keys = Object.keys(item).filter((k) => k !== 'dataset');
-      const val = keys.length > 0 ? Number(item[keys[0]]) : 0;
-      
-      // Let's normalize it to 100-index for consistent display if forecasting (lower is better)
-      let displayVal = val;
-      if (['MSE', 'MAE', 'SMAPE'].includes(keys[0])) {
-        displayVal = Math.max(0, 1.0 - val) * 100;
-      } else {
-        displayVal = val * 100;
-      }
-
-      return {
-        model: String(item.dataset),
-        score: Math.round(displayVal * 10) / 10
-      };
-    });
-  }, [details]);
-
-  // Compile Mock Trend Line Chart Data
-  const trendChartData = useMemo(() => {
-    if (!details) return [];
-    
-    // We mock epoch/revisions scores based on the publication year
-    const year = details.model.publication_year || 2022;
-    return [
-      { date: `${year}-Q1`, [modelName]: 62, 'Baseline Linear': 55 },
-      { date: `${year}-Q2`, [modelName]: 68, 'Baseline Linear': 55 },
-      { date: `${year}-Q3`, [modelName]: 75, 'Baseline Linear': 55 },
-      { date: `${year}-Q4`, [modelName]: Math.round((radarChartData.reduce((acc, curr) => acc + Number(curr[modelName] || 0), 0) / 5) * 10) / 10, 'Baseline Linear': 55 }
-    ];
-  }, [details, modelName, radarChartData]);
+    return averageIndex(details.benchmark_scores, taskMeta, (s) => s.dataset_name)
+      .map(({ name, value }) => ({ model: name, score: value }));
+  }, [details, taskMeta]);
 
   if (loading) {
     return (
@@ -247,7 +203,7 @@ export default function ModelDetails() {
               </span>
             )}
           </div>
-          
+
           <p className="text-sm text-muted-foreground leading-relaxed">
             {model.description || 'No description available for this model.'}
           </p>
@@ -289,10 +245,10 @@ export default function ModelDetails() {
 
       {/* Grid: Scores Table & Visual Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        
+
         {/* Left Side: Score Summary and Tasks */}
         <div className="space-y-8">
-          
+
           {/* Supported Tasks */}
           <div className="premium-card">
             <h3 className="text-base font-bold text-foreground mb-4 flex items-center gap-2">
@@ -309,7 +265,7 @@ export default function ModelDetails() {
                     href={`/leaderboard/${task}`}
                     className="px-3.5 py-1.5 rounded-full bg-zinc-100 text-zinc-800 text-xs font-bold border border-zinc-200 hover:bg-[var(--accent)] hover:text-white hover:border-[var(--accent)] transition-all btn-interactive shadow-sm hover:shadow"
                   >
-                    {TASK_NAMES[task] || task}
+                    {taskLabel(task)}
                   </Link>
                 ))
               )}
@@ -335,41 +291,31 @@ export default function ModelDetails() {
 
         {/* Right Side: Charts Cards */}
         <div className="space-y-8">
-          
-          {/* Radar Chart comparing tasks */}
-          <div className="premium-card">
-            <h3 className="text-base font-bold text-foreground mb-1 flex items-center gap-2">
-              <BarChart4 className="h-4.5 w-4.5 text-primary" />
-              <span>Capabilities Profile</span>
-            </h3>
-            <p className="text-xs text-muted-foreground mb-6">
-              Radar comparing normalized task metrics (higher is better) against the baseline averages of all models.
-            </p>
-            <MetricComparisonRadarChart data={radarChartData} models={[modelName, 'Average Model']} />
-          </div>
+
+          {/* Radar Chart comparing tasks — needs 3 axes to read as a shape */}
+          {radarChartData.length >= 3 && (
+            <div className="premium-card">
+              <h3 className="text-base font-bold text-foreground mb-1 flex items-center gap-2">
+                <BarChart4 className="h-4.5 w-4.5 text-primary" />
+                <span>Capabilities Profile</span>
+              </h3>
+              <p className="text-xs text-muted-foreground mb-6">
+                Each task&rsquo;s ranking metric normalised to a 0-100 index, averaged over its datasets. Higher is better.
+              </p>
+              <MetricComparisonRadarChart data={radarChartData} models={[modelName]} />
+            </div>
+          )}
 
           {/* Bar Chart comparing dataset performance */}
           {barChartData.length > 0 && (
             <div className="premium-card">
               <h3 className="text-base font-bold text-foreground mb-1">Dataset Performance Index</h3>
               <p className="text-xs text-muted-foreground mb-6">
-                Scores normalized to 100-index relative comparison showing stability across active datasets.
+                The same 0-100 index grouped by dataset, showing stability across benchmarks.
               </p>
               <ModelComparisonBarChart data={barChartData} />
             </div>
           )}
-
-          {/* Trend Line Chart showing epochs */}
-          <div className="premium-card">
-            <h3 className="text-base font-bold text-foreground mb-1 flex items-center gap-2">
-              <LineChart className="h-4.5 w-4.5 text-primary" />
-              <span>Development Progress</span>
-            </h3>
-            <p className="text-xs text-muted-foreground mb-6">
-              Performance indexing trend tracking over recent revisions compared to static linear baseline.
-            </p>
-            <LeaderboardTrendLineChart data={trendChartData} models={[modelName, 'Baseline Linear']} />
-          </div>
 
         </div>
 

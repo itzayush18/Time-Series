@@ -33,7 +33,8 @@ COPY . /app/
 
 EXPOSE 8000
 
-# Apply database migrations, then start the API. Migrations are idempotent, so
-# this is a no-op on every restart after the first. If a migration fails the
-# container exits non-zero rather than serving a half-migrated database.
-CMD ["sh", "-c", "poetry run python -m app.migrate && exec poetry run uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+# Migrations are NOT run on boot. Missing tables are created by
+# generate_schemas() on startup, and the current deploy path is a SQL dump
+# restore (see DEPLOY.md), so there is nothing for aerich to do yet.
+# When you do change a model: `poetry run aerich migrate` then `aerich upgrade`.
+CMD ["sh", "-c", "exec poetry run uvicorn app.main:app --host 0.0.0.0 --port 8000"]

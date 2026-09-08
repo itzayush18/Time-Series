@@ -1,5 +1,6 @@
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
+from app.auth import get_current_admin
 from app.schemas import DatasetCreate, DatasetRead, DatasetDetailRead
 from app.services import DatasetService
 
@@ -11,9 +12,11 @@ def get_dataset_service() -> DatasetService:
 @router.post("", response_model=DatasetRead, status_code=status.HTTP_201_CREATED)
 async def register_dataset(
     dataset_in: DatasetCreate,
-    service: DatasetService = Depends(get_dataset_service)
+    service: DatasetService = Depends(get_dataset_service),
+    _admin=Depends(get_current_admin),
 ):
-    """Register a new dataset in the system."""
+    """Register a new dataset. Admin only — this publishes immediately
+    (approval_status defaults to approved), bypassing the submission workflow."""
     try:
         return await service.register_dataset(dataset_in)
     except ValueError as e:

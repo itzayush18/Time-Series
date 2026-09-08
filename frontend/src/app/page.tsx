@@ -2,42 +2,17 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { api, contentApi, TaskSummary } from '@/services/api';
+import { api, contentApi, errorMessage, SiteSetting, TaskSummary } from '@/services/api';
+import { taskLabel, taskTheme } from '@/lib/tasks';
 
 import {
   TrendingUp,
   Database,
   Layers,
   ChevronRight,
-  Activity,
-  Clock,
   AlertCircle,
   Search
 } from 'lucide-react';
-
-const TASK_DISPLAY_NAMES: Record<string, string> = {
-  long_term_forecasting: 'Long-Term Forecasting',
-  short_term_forecasting: 'Short-Term Forecasting',
-  imputation: 'Imputation',
-  classification: 'Classification',
-  anomaly_detection: 'Anomaly Detection'
-};
-
-const TASK_COLOR_VAR: Record<string, string> = {
-  long_term_forecasting: '--color-task-ltf',
-  short_term_forecasting: '--color-task-stf',
-  imputation: '--color-task-imp',
-  classification: '--color-task-cls',
-  anomaly_detection: '--color-task-ad'
-};
-
-const TASK_DESCRIPTIONS: Record<string, string> = {
-  long_term_forecasting: 'Predicts values far into the future using historical lookback windows. Evaluated on horizons of 96 to 720 steps.',
-  short_term_forecasting: 'Forecasts adjacent values in the near horizon for high-frequency scenarios. Uses scale-independent metrics like SMAPE and MASE.',
-  imputation: 'Reconstructs missing values in historical sequences from corrupted or incomplete sensor data.',
-  classification: 'Assigns category labels to entire time series snippets for ECG, gesture, or fault recognition. Measured by classification accuracy.',
-  anomaly_detection: 'Identifies outlier events in streaming data for fraud, cybersecurity, and system health monitoring.'
-};
 
 export default function Dashboard() {
   const [tasks, setTasks] = useState<TaskSummary[]>([]);
@@ -45,7 +20,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [taskSearchQuery, setTaskSearchQuery] = useState('');
-  
+
   // Dynamic site settings
   const [siteSettings, setSiteSettings] = useState<Record<string, string>>({
     site_title: 'Time Series Leaderboard',
@@ -58,7 +33,7 @@ export default function Dashboard() {
     if (!taskSearchQuery) return tasks;
     const query = taskSearchQuery.toLowerCase().trim();
     return tasks.filter(t => {
-      const label = (TASK_DISPLAY_NAMES[t.task_name] || t.task_name).toLowerCase();
+      const label = taskLabel(t.task_name).toLowerCase();
       const desc = (t.description || '').toLowerCase();
       return label.includes(query) || desc.includes(query);
     });
@@ -73,7 +48,7 @@ export default function Dashboard() {
         const [tasksSummary, dashStats, settingsList] = await Promise.all([
           api.getTasksSummary(),
           api.getStats(),
-          contentApi.getSettings().catch(() => [])
+          contentApi.getSettings().catch(() => [] as SiteSetting[])
         ]);
 
         setTasks(tasksSummary);
@@ -83,16 +58,16 @@ export default function Dashboard() {
           resultsCount: dashStats.results_count
         });
 
-        if (settingsList && settingsList.length > 0) {
+        if (settingsList.length > 0) {
           const dict: Record<string, string> = {};
-          settingsList.forEach((s: any) => { dict[s.key] = s.value; });
+          settingsList.forEach((s) => { dict[s.key] = s.value; });
           setSiteSettings(prev => ({ ...prev, ...dict }));
           if (dict.site_title) {
             document.title = `${dict.site_title} — Model Benchmarking Platform`;
           }
         }
-      } catch (err: any) {
-        setError(err.message || 'Failed to load dashboard statistics.');
+      } catch (err) {
+        setError(errorMessage(err, 'Failed to load dashboard statistics.'));
       } finally {
         setLoading(false);
       }
@@ -216,12 +191,12 @@ export default function Dashboard() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[...filteredTasks].sort((a, b) => {
-              const order = ['long_term_forecasting', 'short_term_forecasting', 'imputation', 'classification', 'anomaly_detection'];
-              return order.indexOf(a.task_name) - order.indexOf(b.task_name);
-            }).map((task) => {
-              const taskLabel = TASK_DISPLAY_NAMES[task.task_name] || task.task_name;
-              const colorVar = `var(${TASK_COLOR_VAR[task.task_name] || '--color-task-ltf'})`;
+            {filteredTasks.map((task) => {
+              // Label, colour and prose all derive from the task itself, so a
+              // task an admin creates renders like a built-in one. The
+              // task_desc_<name> setting is an optional override.
+              const label = taskLabel(task.task_name);
+              const colorVar = taskTheme(task.task_name).hex;
               return (
                 <div
                   key={task.task_name}
@@ -235,13 +210,13 @@ export default function Dashboard() {
                     <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center gap-2">
                         <span className="w-2 h-2 rounded-full" style={{ backgroundColor: colorVar }} />
-                        <h3 className="font-bold text-sm uppercase tracking-wider">{taskLabel}</h3>
+                        <h3 className="font-bold text-sm uppercase tracking-wider">{label}</h3>
                       </div>
                     </div>
                     <p className="text-xs text-[var(--muted)] leading-relaxed min-h-[2.5rem]">
-                      {siteSettings[`task_desc_${task.task_name}`] || TASK_DESCRIPTIONS[task.task_name] || task.description}
+                      {siteSettings[`task_desc_${task.task_name}`] || task.description || 'No description yet.'}
                     </p>
- 
+
                     <div className="flex gap-4 border-t border-[var(--line)] mt-4 pt-4 text-xs">
                       <div>
                         <span className="text-[var(--muted)] block mb-0.5">Models</span>
@@ -251,10 +226,12 @@ export default function Dashboard() {
                         <span className="text-[var(--muted)] block mb-0.5">Datasets</span>
                         <span className="font-semibold text-black">{task.dataset_count}</span>
                       </div>
-                      {task.primary_metric && (
+                      {task.metrics.length > 0 && (
                         <div>
-                          <span className="text-[var(--muted)] block mb-0.5">Metric</span>
-                          <span className="font-semibold text-black">{task.primary_metric}</span>
+                          <span className="text-[var(--muted)] block mb-0.5">
+                            {task.metrics.length === 1 ? 'Metric' : 'Metrics'}
+                          </span>
+                          <span className="font-semibold text-black">{task.metrics.join(', ')}</span>
                         </div>
                       )}
                     </div>

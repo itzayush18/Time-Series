@@ -58,7 +58,9 @@ class TaskRepository:
 
     @staticmethod
     async def get_all() -> List[TaskRead]:
-        orm_models = await ORMTask.all().order_by("name")
+        # id order, matching task_metrics.task_configs(), so the built-in tasks
+        # keep their canonical order everywhere and new ones append.
+        orm_models = await ORMTask.all().order_by("id")
         return [TaskRead.model_validate(t) for t in orm_models]
 
     @staticmethod

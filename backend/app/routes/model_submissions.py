@@ -1,14 +1,16 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, status, Query
 from tortoise.transactions import in_transaction
 
 from app.auth import get_current_user, get_current_admin
-from app.models.models import ModelSubmission, ModelSubmissionAuditLog, StoredFile, User
+from app.models.models import Model, ModelSubmission, ModelSubmissionAuditLog, StoredFile, User
 from app.schemas.schemas import (
     StoredFileRead,
     ModelSubmissionCreate,
+    ModelSubmissionUpdate,
+    ModelDeletionRequestPayload,
     ModelSubmissionRead,
     ModelSubmissionReviewPayload,
     ModelAuditLogRead,
@@ -92,6 +94,11 @@ async def submit_model_proposal(
         file_obj = await StoredFile.get_or_none(uuid=payload.file_uuid)
         if not file_obj:
             raise HTTPException(status_code=404, detail="Uploaded file not found")
+        # See the same guard in dataset_submissions: a non-temp file already belongs
+        # to another submission, and attaching it here would let this submission's
+        # rejection or deletion move or bin someone else's file.
+        if file_obj.status != "temp":
+            raise HTTPException(status_code=400, detail="That file is already attached to a submission")
 
     async with in_transaction():
         submission = await ModelSubmission.create(
@@ -117,6 +124,127 @@ async def submit_model_proposal(
             action="submitted",
             performed_by=current_user,
             notes="Model proposal submitted by user",
+        )
+
+    return await build_model_submission_read(submission)
+
+
+@router.put("/models/submissions/{uuid_str}", response_model=ModelSubmissionRead)
+async def update_model_proposal(
+    uuid_str: str,
+    payload: ModelSubmissionUpdate,
+    current_user: User = Depends(get_current_user)
+):
+    """User edits their model proposal (even if approved or rejected). Resets status to pending for admin re-review."""
+    submission = await ModelSubmission.get_or_none(uuid=uuid_str).prefetch_related("submitted_by", "file")
+    if not submission:
+        raise HTTPException(status_code=404, detail="Model proposal not found")
+
+    is_owner = submission.submitted_by and submission.submitted_by.id == current_user.id
+    is_admin = current_user.role in ["admin", "superadmin"]
+    if not (is_owner or is_admin):
+        raise HTTPException(status_code=403, detail="You do not have permission to edit this submission")
+
+    file_obj = submission.file
+    if payload.file_uuid:
+        if not submission.file or str(submission.file.uuid) != payload.file_uuid:
+            new_file = await StoredFile.get_or_none(uuid=payload.file_uuid)
+            if not new_file:
+                raise HTTPException(status_code=404, detail="Uploaded file not found")
+            if new_file.status != "temp":
+                raise HTTPException(status_code=400, detail="That file is already attached to a submission")
+            if submission.file and submission.file.status == "temp":
+                await mark_file_for_cleanup(submission.file)
+            file_obj = new_file
+
+    async with in_transaction():
+        submission.name = payload.name.strip()
+        submission.description = payload.description
+        submission.paper_url = payload.paper_url
+        submission.github_url = payload.github_url
+        submission.paper_title = payload.paper_title
+        submission.authors = payload.authors
+        submission.publication_year = payload.publication_year
+        submission.tags = payload.tags
+        submission.supported_tasks = payload.supported_tasks
+        submission.content = payload.content
+        submission.file = file_obj
+        submission.approval_status = "pending"
+        submission.is_published = False
+        await submission.save()
+
+        await ModelSubmissionAuditLog.create(
+            model_submission=submission,
+            action="updated",
+            performed_by=current_user,
+            notes="Model updated by user and resubmitted for admin review",
+        )
+
+    return await build_model_submission_read(submission)
+
+
+@router.post("/models/submissions/{uuid_str}/request-deletion", response_model=ModelSubmissionRead)
+async def request_model_deletion(
+    uuid_str: str,
+    payload: Optional[ModelDeletionRequestPayload] = None,
+    current_user: User = Depends(get_current_user)
+):
+    """User raises a deletion request for their model submission."""
+    submission = await ModelSubmission.get_or_none(uuid=uuid_str).prefetch_related("submitted_by", "file")
+    if not submission:
+        raise HTTPException(status_code=404, detail="Model proposal not found")
+
+    is_owner = submission.submitted_by and submission.submitted_by.id == current_user.id
+    is_admin = current_user.role in ["admin", "superadmin"]
+    if not (is_owner or is_admin):
+        raise HTTPException(status_code=403, detail="You do not have permission to request deletion of this model")
+
+    reason_note = (payload.reason.strip() if payload and payload.reason else "") or "Deletion requested by user"
+
+    async with in_transaction():
+        submission.approval_status = "deletion_requested"
+        await submission.save()
+
+        await ModelSubmissionAuditLog.create(
+            model_submission=submission,
+            action="deletion_requested",
+            performed_by=current_user,
+            notes=reason_note,
+        )
+
+    return await build_model_submission_read(submission)
+
+
+@router.post("/models/submissions/{uuid_str}/cancel-deletion", response_model=ModelSubmissionRead)
+async def cancel_model_deletion(
+    uuid_str: str,
+    current_user: User = Depends(get_current_user)
+):
+    """User cancels their model deletion request."""
+    submission = await ModelSubmission.get_or_none(uuid=uuid_str).prefetch_related("submitted_by", "file")
+    if not submission:
+        raise HTTPException(status_code=404, detail="Model proposal not found")
+
+    is_owner = submission.submitted_by and submission.submitted_by.id == current_user.id
+    is_admin = current_user.role in ["admin", "superadmin"]
+    if not (is_owner or is_admin):
+        raise HTTPException(status_code=403, detail="You do not have permission to cancel deletion of this model")
+
+    if submission.approval_status != "deletion_requested":
+        raise HTTPException(status_code=400, detail="Model is not in deletion_requested status")
+
+    async with in_transaction():
+        # Restore status: if model is already registered in models table, restore approved
+        existing_model = await Model.filter(name__iexact=submission.name).first()
+        submission.approval_status = "approved" if existing_model else "pending"
+        submission.is_published = bool(existing_model)
+        await submission.save()
+
+        await ModelSubmissionAuditLog.create(
+            model_submission=submission,
+            action="deletion_cancelled",
+            performed_by=current_user,
+            notes="User cancelled deletion request",
         )
 
     return await build_model_submission_read(submission)
@@ -151,26 +279,39 @@ async def review_model_submission(
     payload: ModelSubmissionReviewPayload,
     current_admin: User = Depends(get_current_admin)
 ):
-    """Atomic, idempotent endpoint for admins to approve or reject a model proposal."""
+    """Atomic, idempotent endpoint for admins to approve or reject a model proposal or deletion request."""
     submission = await ModelSubmission.get_or_none(uuid=uuid_str).prefetch_related("file")
     if not submission:
         raise HTTPException(status_code=404, detail="Model proposal not found")
-
-    if payload.status not in ["approved", "rejected"]:
-        raise HTTPException(status_code=400, detail="Invalid status. Allowed values: 'approved', 'rejected'")
-
-    # Idempotency check
-    if submission.approval_status == payload.status and submission.is_published == (payload.status == "approved"):
-        return await build_model_submission_read(submission)
 
     async with in_transaction():
         if payload.status == "approved":
             submission.approval_status = "approved"
             submission.is_published = True
             submission.reviewed_by = current_admin
-            submission.reviewed_at = datetime.utcnow()
+            submission.reviewed_at = datetime.now(timezone.utc)
             submission.admin_notes = payload.admin_notes
+            if payload.supported_tasks is not None:
+                submission.supported_tasks = payload.supported_tasks
             await submission.save()
+
+            existing = await Model.filter(name__iexact=submission.name).first()
+            if not existing:
+                await Model.create(
+                    name=submission.name,
+                    description=submission.description,
+                    paper_url=submission.paper_url,
+                    github_url=submission.github_url,
+                    paper_title=submission.paper_title,
+                    publication_year=submission.publication_year,
+                )
+            else:
+                existing.description = submission.description
+                existing.paper_url = submission.paper_url
+                existing.github_url = submission.github_url
+                existing.paper_title = submission.paper_title
+                existing.publication_year = submission.publication_year
+                await existing.save()
 
             if submission.file:
                 await promote_file_to_published(submission.file)
@@ -181,12 +322,47 @@ async def review_model_submission(
                 performed_by=current_admin,
                 notes=payload.admin_notes or "Model approved by admin",
             )
-        else:
+        elif payload.status == "deletion_approved":
             submission.approval_status = "rejected"
             submission.is_published = False
             submission.reviewed_by = current_admin
-            submission.reviewed_at = datetime.utcnow()
+            submission.reviewed_at = datetime.now(timezone.utc)
             submission.admin_notes = payload.admin_notes
+            await submission.save()
+
+            await Model.filter(name__iexact=submission.name).delete()
+
+            if submission.file:
+                await mark_file_for_cleanup(submission.file)
+
+            await ModelSubmissionAuditLog.create(
+                model_submission=submission,
+                action="deletion_approved",
+                performed_by=current_admin,
+                notes=payload.admin_notes or "Model deletion approved by admin; removed from leaderboard",
+            )
+        elif payload.status == "deletion_rejected":
+            submission.approval_status = "approved"
+            submission.is_published = True
+            submission.reviewed_by = current_admin
+            submission.reviewed_at = datetime.now(timezone.utc)
+            submission.admin_notes = payload.admin_notes
+            await submission.save()
+
+            await ModelSubmissionAuditLog.create(
+                model_submission=submission,
+                action="deletion_rejected",
+                performed_by=current_admin,
+                notes=payload.admin_notes or "Model deletion request rejected by admin",
+            )
+        else:  # "rejected"
+            submission.approval_status = "rejected"
+            submission.is_published = False
+            submission.reviewed_by = current_admin
+            submission.reviewed_at = datetime.now(timezone.utc)
+            submission.admin_notes = payload.admin_notes
+            if payload.supported_tasks is not None:
+                submission.supported_tasks = payload.supported_tasks
             await submission.save()
 
             if submission.file:
@@ -251,4 +427,3 @@ async def delete_model_submission(
         await submission.delete()
 
     return {"message": "Model proposal deleted successfully"}
-

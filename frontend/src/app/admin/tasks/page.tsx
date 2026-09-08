@@ -4,47 +4,7 @@ import React, { useEffect, useState } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { Activity, Loader2, CheckCircle, AlertCircle, Save } from 'lucide-react';
 import { adminApi, TaskRead } from '@/services/api';
-
-const TASK_DISPLAY_NAMES: Record<string, string> = {
-  long_term_forecasting: 'Long-Term Forecasting',
-  short_term_forecasting: 'Short-Term Forecasting',
-  imputation: 'Imputation',
-  anomaly_detection: 'Anomaly Detection',
-  classification: 'Classification',
-};
-
-const TASK_THEME: Record<string, { color: string; border: string; bg: string; text: string }> = {
-  long_term_forecasting: {
-    color: '#2563eb',
-    border: 'border-blue-200 hover:border-blue-300',
-    bg: 'bg-blue-50/20',
-    text: 'text-blue-600',
-  },
-  short_term_forecasting: {
-    color: '#059669',
-    border: 'border-emerald-200 hover:border-emerald-300',
-    bg: 'bg-emerald-50/20',
-    text: 'text-emerald-600',
-  },
-  imputation: {
-    color: '#d97706',
-    border: 'border-amber-200 hover:border-amber-300',
-    bg: 'bg-amber-50/20',
-    text: 'text-amber-600',
-  },
-  classification: {
-    color: '#7c3aed',
-    border: 'border-violet-200 hover:border-violet-300',
-    bg: 'bg-violet-50/20',
-    text: 'text-violet-600',
-  },
-  anomaly_detection: {
-    color: '#e11d48',
-    border: 'border-rose-200 hover:border-rose-300',
-    bg: 'bg-rose-50/20',
-    text: 'text-rose-600',
-  },
-};
+import { taskLabel, taskTheme } from '@/lib/tasks';
 
 export default function AdminTasksPage() {
   const [tasks, setTasks] = useState<TaskRead[]>([]);
@@ -101,9 +61,11 @@ export default function AdminTasksPage() {
         ) : (
           <div className="space-y-4">
             {tasks.map(task => {
-              const displayName = TASK_DISPLAY_NAMES[task.name] || task.name;
+              // Label and colour derive from the task name, so a task created here
+              // looks the same as a built-in one.
+              const displayName = taskLabel(task.name);
               const status = statuses[task.name] || 'idle';
-              const theme = TASK_THEME[task.name] || TASK_THEME.long_term_forecasting;
+              const theme = taskTheme(task.name);
               return (
                 <div
                   key={task.name}
@@ -111,8 +73,8 @@ export default function AdminTasksPage() {
                 >
                   {/* Task header */}
                   <div className="flex items-center gap-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg shrink-0" style={{ backgroundColor: theme.color + '15' }}>
-                      <Activity className="h-4 w-4" style={{ color: theme.color }} />
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg shrink-0" style={{ backgroundColor: theme.hex + '15' }}>
+                      <Activity className="h-4 w-4" style={{ color: theme.hex }} />
                     </div>
                     <div>
                       <h2 className="text-sm font-bold text-slate-900 leading-none">{displayName}</h2>
@@ -145,7 +107,7 @@ export default function AdminTasksPage() {
                       onClick={() => handleSave(task.name)}
                       disabled={saving[task.name]}
                       className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-white text-xs font-semibold active:scale-[0.98] transition-all disabled:opacity-60 shadow-sm"
-                      style={{ backgroundColor: theme.color }}
+                      style={{ backgroundColor: theme.hex }}
                     >
                       {saving[task.name] ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
                       Save
