@@ -67,11 +67,12 @@ def main():
     parser.add_argument("--dry_run",  action="store_true")
     args = parser.parse_args()
 
-    token = args.token or login(args.api_url, args.username, args.password)
+    api_url = args.api_url.rstrip("/")
+    token = args.token or login(api_url, args.username, args.password)
     headers = {"Authorization": f"Bearer {token}"}
 
-    with httpx.Client(headers=headers, timeout=30) as client:
-        existing_r = client.get(f"{args.api_url}/datasets/")
+    with httpx.Client(headers=headers, timeout=30, follow_redirects=True) as client:
+        existing_r = client.get(f"{api_url}/datasets")
         existing = {d["name"] for d in existing_r.json()} if existing_r.is_success else set()
         print(f"Found {len(existing)} existing datasets in DB.\n")
 
@@ -85,7 +86,7 @@ def main():
                 print(f"  [DRY]  Would create: {ds['name']}")
                 created += 1
                 continue
-            r = client.post(f"{args.api_url}/datasets/", json=ds, timeout=30)
+            r = client.post(f"{api_url}/datasets", json=ds, timeout=30)
             if r.is_success:
                 print(f"  [+]    Created: {ds['name']}")
                 created += 1

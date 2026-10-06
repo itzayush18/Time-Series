@@ -92,14 +92,14 @@ def login(api_url: str, username: str, password: str) -> str:
 
 def ensure_model(client: httpx.Client, api_url: str, model_name: str, dry_run: bool) -> bool:
     """Create model if it doesn't exist. Returns True if ok."""
-    r = client.get(f"{api_url}/models/", timeout=10)
+    r = client.get(f"{api_url}/models", timeout=10)
     existing = {m["name"] for m in r.json()} if r.is_success else set()
     if model_name in existing:
         return True
     if dry_run:
         print(f"  [DRY] Would create model: {model_name}")
         return True
-    r2 = client.post(f"{api_url}/models/", json={"name": model_name}, timeout=10)
+    r2 = client.post(f"{api_url}/models", json={"name": model_name}, timeout=10)
     if r2.is_success:
         print(f"  [+] Created model: {model_name}")
         return True
@@ -110,9 +110,9 @@ def ensure_model(client: httpx.Client, api_url: str, model_name: str, dry_run: b
 def post_result(client: httpx.Client, api_url: str, payload: dict,
                 dry_run: bool, skip_errors: bool) -> bool:
     if dry_run:
-        print(f"  [DRY] POST /results/ {payload}")
+        print(f"  [DRY] POST /results {payload}")
         return True
-    r = client.post(f"{api_url}/results/", json=payload, timeout=30)
+    r = client.post(f"{api_url}/results", json=payload, timeout=30)
     if r.is_success:
         return True
     msg = f"  [ERR] {r.status_code}: {r.text[:200]} | payload={payload}"
@@ -135,6 +135,7 @@ def main():
     parser.add_argument("--skip_errors",  action="store_true")
     args = parser.parse_args()
 
+    api_url = args.api_url.rstrip("/")
     results_path = Path(args.results_file)
     if not results_path.exists():
         print(f"ERROR: {results_path} not found. Run run_benchmark.py first.")
@@ -147,14 +148,14 @@ def main():
     if args.token:
         token = args.token
     else:
-        print(f"Logging in to {args.api_url} as {args.username} …")
-        token = login(args.api_url, args.username, args.password)
+        print(f"Logging in to {api_url} as {args.username} …")
+        token = login(api_url, args.username, args.password)
         print("  Logged in.")
 
     headers = {"Authorization": f"Bearer {token}"}
     posted = skipped = errors = 0
 
-    with httpx.Client(headers=headers, timeout=30) as client:
+    with httpx.Client(headers=headers, timeout=30, follow_redirects=True) as client:
         seen_models: set = set()
 
         for entry in raw:
@@ -180,7 +181,7 @@ def main():
 
             # Ensure model exists once per run
             if model_name not in seen_models:
-                ensure_model(client, args.api_url, model_name, args.dry_run)
+                ensure_model(client, api_url, model_name, args.dry_run)
                 seen_models.add(model_name)
 
             for metric_name, value in metrics.items():
@@ -204,7 +205,7 @@ def main():
                     "lookback_window":    96,
                 }
 
-                ok = post_result(client, args.api_url, payload, args.dry_run, args.skip_errors)
+                ok = post_result(client, api_url, payload, args.dry_run, args.skip_errors)
                 if ok:
                     posted += 1
                 else:
