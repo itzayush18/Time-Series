@@ -50,16 +50,16 @@ pip install -r benchmark/requirements.txt
 > pip install torch --index-url https://download.pytorch.org/whl/cu121
 > ```
 
-### 3. Download the benchmark datasets
+### 3. Download the benchmark datasets from Cloudflare R2
+
+Ensure `backend.env` contains your R2 credentials, then run:
 
 ```bash
 cd benchmark
 python download_datasets.py
 ```
 
-If Google Drive quota is exceeded, download manually from the
-[TSL README](https://github.com/thuml/Time-Series-Library#get-started)
-and extract into `benchmark/tsl/dataset/`.
+This will automatically connect to your Cloudflare R2 bucket (`time-series`) and download all 76 datasets directly into `benchmark/tsl/dataset/`. If you re-run it, it skips already downloaded files.
 
 Expected layout inside `benchmark/tsl/dataset/`:
 

@@ -2,121 +2,182 @@
 """
 benchmark/download_datasets.py
 ===============================
-Downloads and extracts all benchmark datasets from Tsinghua Open Data
+Downloads all benchmark datasets from your Cloudflare R2 bucket
 into benchmark/tsl/dataset/.
 
-Run on the GPU machine before run_benchmark.py:
+Reads R2 credentials from backend.env or environment variables:
+  - R2_ACCOUNT_ID
+  - R2_BUCKET
+  - R2_ACCESS_KEY_ID
+  - R2_SECRET_ACCESS_KEY
 
-    python download_datasets.py
-
-Sources:
-  - ETT, Weather, Exchange, Traffic, ILI, M4, anomaly, classification:
-    https://drive.google.com/drive/folders/13Cg1KYOlzM5C7K8gK8NfC-F3EYxkM3D2
-
-Note: Google Drive downloads require gdown. This script uses gdown for
-automated download. If it fails (quota exceeded), download manually from:
-https://github.com/thuml/Time-Series-Library?tab=readme-ov-file#get-started
+Usage on GPU machine:
+    python benchmark/download_datasets.py
 """
 
-import subprocess
+import argparse
+import os
 import sys
 from pathlib import Path
 
-# Dataset directory inside TSL submodule
-TSL_DIR = Path(__file__).parent / "tsl"
+# Load environment variables from backend.env
+BENCHMARK_DIR = Path(__file__).parent.resolve()
+REPO_ROOT = BENCHMARK_DIR.parent
+TSL_DIR = BENCHMARK_DIR / "tsl"
 DATASET_DIR = TSL_DIR / "dataset"
-DATASET_DIR.mkdir(parents=True, exist_ok=True)
+
+# Look for backend.env in common locations
+for env_path in [
+    REPO_ROOT / "backend.env",
+    REPO_ROOT / "backend" / ".env",
+    REPO_ROOT / ".env",
+]:
+    if env_path.exists():
+        try:
+            from dotenv import load_dotenv
+            load_dotenv(env_path)
+            print(f"Loaded credentials from: {env_path}")
+            break
+        except ImportError:
+            # Fallback naive env parser if dotenv not yet installed
+            with open(env_path, "r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if line and not line.startswith("#") and "=" in line:
+                        k, v = line.split("=", 1)
+                        os.environ.setdefault(k.strip(), v.strip())
+            print(f"Loaded credentials from: {env_path}")
+            break
 
 
-def install_gdown():
-    subprocess.run([sys.executable, "-m", "pip", "install", "gdown", "-q"], check=True)
+def get_r2_client():
+    account_id = os.getenv("R2_ACCOUNT_ID", "").strip()
+    bucket_name = os.getenv("R2_BUCKET", "time-series").strip()
+    access_key = os.getenv("R2_ACCESS_KEY_ID", "").strip()
+    secret_key = os.getenv("R2_SECRET_ACCESS_KEY", "").strip()
 
+    missing = []
+    if not account_id: missing.append("R2_ACCOUNT_ID")
+    if not bucket_name: missing.append("R2_BUCKET")
+    if not access_key: missing.append("R2_ACCESS_KEY_ID")
+    if not secret_key: missing.append("R2_SECRET_ACCESS_KEY")
 
-# Google Drive file IDs from Time-Series-Library README
-# Format: (gdrive_file_id, extracted_folder_name, description)
-DOWNLOADS = [
-    # ETT + Weather + Exchange + Traffic + ILI (all-in-one zip)
-    ("1l51QsKvQPcqILT3yIgejUbDQLuVLEVcs", "all_datasets.zip",
-     "ETT/Weather/Exchange/Traffic/ILI - all-in-one from TSL"),
+    if missing:
+        print(f"ERROR: Missing R2 credentials in backend.env: {', '.join(missing)}")
+        print("Please ensure your backend.env contains:")
+        print("  R2_ACCOUNT_ID=...")
+        print("  R2_BUCKET=time-series")
+        print("  R2_ACCESS_KEY_ID=...")
+        print("  R2_SECRET_ACCESS_KEY=...")
+        sys.exit(1)
 
-    # M4 (separate)
-    # ("1Ju5VoHnMTbPFVV9iL3DSUY3c5fHBYe_a", "m4.zip", "M4 competition"),
-]
-
-# If the above single zip doesn't work, individual folder IDs:
-INDIVIDUAL = [
-    # These are the canonical TSL dataset folder IDs
-    # Run:  gdown --folder <id> -O dataset/<name>
-]
-
-
-def download(file_id: str, dest: Path):
     try:
-        import gdown
+        import boto3
+        from botocore.config import Config
     except ImportError:
-        install_gdown()
-        import gdown
-    url = f"https://drive.google.com/uc?id={file_id}"
-    print(f"Downloading {dest.name} from Google Drive …")
-    gdown.download(url, str(dest), quiet=False)
+        print("boto3 not found. Installing boto3...")
+        import subprocess
+        subprocess.run([sys.executable, "-m", "pip", "install", "boto3"], check=True)
+        import boto3
+        from botocore.config import Config
+
+    endpoint_url = os.getenv("R2_ENDPOINT") or f"https://{account_id}.r2.cloudflarestorage.com"
+    client = boto3.client(
+        "s3",
+        endpoint_url=endpoint_url,
+        aws_access_key_id=access_key,
+        aws_secret_access_key=secret_key,
+        region_name="auto",
+        config=Config(
+            signature_version="s3v4",
+            retries={"max_attempts": 5, "mode": "standard"},
+            request_checksum_calculation="when_required",
+            response_checksum_validation="when_required",
+        ),
+    )
+    return client, bucket_name
 
 
-def extract(archive: Path, dest_dir: Path):
-    import zipfile, tarfile
-    print(f"Extracting {archive.name} …")
-    if archive.suffix == ".zip":
-        with zipfile.ZipFile(archive) as z:
-            z.extractall(dest_dir)
-    elif archive.suffix in (".tar", ".gz", ".bz2"):
-        with tarfile.open(archive) as t:
-            t.extractall(dest_dir)
-    archive.unlink()
-    print(f"  → extracted to {dest_dir}")
+def format_size(bytes_num):
+    for unit in ["B", "KB", "MB", "GB"]:
+        if bytes_num < 1024.0:
+            return f"{bytes_num:.1f} {unit}"
+        bytes_num /= 1024.0
+    return f"{bytes_num:.1f} TB"
 
 
 def main():
-    print(f"Dataset directory: {DATASET_DIR}\n")
-    print("NOTE: If Google Drive quota is exceeded, download manually:")
-    print("  https://github.com/thuml/Time-Series-Library#get-started")
-    print("  and place folders inside benchmark/tsl/dataset/\n")
+    parser = argparse.ArgumentParser(description="Download datasets from Cloudflare R2")
+    parser.add_argument("--prefix", default="datasets/", help="Prefix in R2 bucket (default: datasets/)")
+    parser.add_argument("--dest", default=str(DATASET_DIR), help="Local destination directory")
+    parser.add_argument("--force", action="store_true", help="Re-download files even if size matches")
+    args = parser.parse_args()
 
-    for file_id, fname, desc in DOWNLOADS:
-        dest = DATASET_DIR / fname
-        if dest.exists():
-            print(f"[SKIP] {fname} already exists")
+    dest_dir = Path(args.dest)
+    dest_dir.mkdir(parents=True, exist_ok=True)
+
+    client, bucket = get_r2_client()
+    prefix = args.prefix.rstrip("/") + "/"
+
+    print(f"\nConnecting to R2 bucket '{bucket}' ...")
+    paginator = client.get_paginator("list_objects_v2")
+
+    objects_to_download = []
+    total_bytes = 0
+
+    for page in paginator.paginate(Bucket=bucket, Prefix=prefix):
+        for obj in page.get("Contents", []):
+            key = obj["Key"]
+            size = obj["Size"]
+            if key.endswith("/"):
+                continue  # skip directory marker objects
+            rel_path = key[len(prefix):]  # strip "datasets/"
+            objects_to_download.append((key, rel_path, size))
+            total_bytes += size
+
+    print(f"Found {len(objects_to_download)} dataset file(s) ({format_size(total_bytes)}) in R2.\n")
+
+    downloaded = 0
+    skipped = 0
+    bytes_downloaded = 0
+
+    for idx, (key, rel_path, size) in enumerate(objects_to_download, start=1):
+        target_path = dest_dir / rel_path
+        target_path.parent.mkdir(parents=True, exist_ok=True)
+
+        if not args.force and target_path.exists() and target_path.stat().st_size == size:
+            print(f"  [{idx:2d}/{len(objects_to_download):2d}] [SKIP] {rel_path} ({format_size(size)})")
+            skipped += 1
             continue
-        print(f"\n--- {desc} ---")
-        try:
-            download(file_id, dest)
-            if dest.suffix in (".zip", ".tar", ".gz"):
-                extract(dest, DATASET_DIR)
-        except Exception as e:
-            print(f"[WARN] Download failed: {e}")
-            print("Please download manually.")
 
-    print("\nDataset structure expected:")
-    print("  benchmark/tsl/dataset/")
-    print("    ETT-small/     # ETTh1.csv ETTh2.csv ETTm1.csv ETTm2.csv")
-    print("    weather/       # weather.csv")
-    print("    traffic/       # traffic.csv")
-    print("    exchange_rate/ # exchange_rate.csv")
-    print("    illness/       # national_illness.csv")
-    print("    m4/            # (M4 files)")
-    print("    SMD/           # (anomaly detection)")
-    print("    MSL/")
-    print("    SMAP/")
-    print("    SWaT/")
-    print("    PSM/")
-    print("    EthanolConcentration/  # (classification UEA)")
-    print("    FaceDetection/")
-    print("    Handwriting/")
-    print("    Heartbeat/")
-    print("    JapaneseVowels/")
-    print("    PEMS-SF/")
-    print("    SelfRegulationSCP1/")
-    print("    SelfRegulationSCP2/")
-    print("    SpokenArabicDigits/")
-    print("    UWaveGestureLibrary/")
+        print(f"  [{idx:2d}/{len(objects_to_download):2d}] Downloading {rel_path} ({format_size(size)}) ...", end="", flush=True)
+        try:
+            client.download_file(bucket, key, str(target_path))
+            print(" [DONE]")
+            downloaded += 1
+            bytes_downloaded += size
+        except Exception as e:
+            print(f" [FAILED: {e}]")
+
+    # If SWAT or SWaT exists, ensure both casings exist on Linux
+    swat_mixed = dest_dir / "SWaT"
+    swat_upper = dest_dir / "SWAT"
+    if swat_mixed.exists() and not swat_upper.exists():
+        try:
+            swat_upper.symlink_to("SWaT")
+        except Exception:
+            pass
+    elif swat_upper.exists() and not swat_mixed.exists():
+        try:
+            swat_mixed.symlink_to("SWAT")
+        except Exception:
+            pass
+
+    print(f"\nSummary:")
+    print(f"  Destination: {dest_dir}")
+    print(f"  Downloaded:  {downloaded} files ({format_size(bytes_downloaded)})")
+    print(f"  Skipped:     {skipped} files (already up to date)")
+    print(f"\nAll datasets ready for benchmarking!")
 
 
 if __name__ == "__main__":

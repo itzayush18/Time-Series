@@ -14,3 +14,9 @@ uploads/
 *.sql
 !prod.sql
 !backend/prod.sql
+
+# Benchmark outputs and local dataset files
+benchmark/results/
+benchmark/tsl/dataset/
+benchmark/tsl/checkpoints/
+benchmark/tsl/m4_results/
