@@ -150,16 +150,27 @@ def verify_datasets():
 def verify_tsl_deps():
     """Check that key TSL dependencies are importable."""
     missing = []
-    for mod in ["numpy", "pandas", "sklearn", "matplotlib", "einops"]:
+    checks = [
+        ("numpy", "numpy"),
+        ("pandas", "pandas"),
+        ("sklearn", "scikit-learn"),
+        ("matplotlib", "matplotlib"),
+        ("einops", "einops"),
+        ("patoolib", "patool"),
+        ("tqdm", "tqdm"),
+        ("scipy", "scipy"),
+    ]
+    for mod, pkg in checks:
         try:
             __import__(mod)
         except ImportError:
-            missing.append(mod)
+            missing.append(pkg)
     if not missing:
-        ok("TSL dependencies (numpy, pandas, sklearn, matplotlib, einops)")
+        ok("TSL dependencies (numpy, pandas, sklearn, matplotlib, einops, patool, tqdm, scipy)")
         return True
-    fail(f"Missing: {', '.join(missing)}")
-    print("    Fix: pip install -r benchmark/requirements.txt")
+    fail(f"Missing TSL dependencies: {', '.join(missing)}")
+    print(f"    Fix: pip install {' '.join(missing)}")
+    print("    Or:  pip install -r benchmark/requirements.txt")
     return False
 
 

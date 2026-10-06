@@ -189,6 +189,33 @@ def load_results() -> list:
     return []
 
 
+def check_dependencies():
+    """Verify that required runtime dependencies for TSL are available."""
+    missing = []
+    checks = [
+        ("numpy", "numpy"),
+        ("pandas", "pandas"),
+        ("sklearn", "scikit-learn"),
+        ("matplotlib", "matplotlib"),
+        ("einops", "einops"),
+        ("patoolib", "patool"),
+        ("tqdm", "tqdm"),
+        ("scipy", "scipy"),
+    ]
+    for mod, pkg in checks:
+        try:
+            __import__(mod)
+        except ImportError:
+            missing.append(pkg)
+    if missing:
+        print(f"\n[ERROR] Missing required dependencies for benchmark: {', '.join(missing)}")
+        print("Please install them using pip:")
+        print(f"    pip install {' '.join(missing)}")
+        print("Or install the full requirements file:")
+        print("    pip install -r benchmark/requirements.txt\n")
+        sys.exit(1)
+
+
 def save_results(results: list) -> None:
     RESULTS_FILE.write_text(json.dumps(results, indent=2))
 
@@ -196,8 +223,21 @@ def save_results(results: list) -> None:
 def already_ran(results: list, key: dict) -> bool:
     for r in results:
         if all(r.get(k) == v for k, v in key.items()):
-            return True
+            # Only count as already ran if it completed successfully with metrics
+            if r.get("rc", 0) == 0 and bool(r.get("metrics")):
+                return True
     return False
+
+
+def record_result(results: list, entry: dict, key: dict) -> None:
+    """Add new result or overwrite an existing (e.g. previously failed) entry."""
+    for i, r in enumerate(results):
+        if all(r.get(k) == v for k, v in key.items()):
+            results[i] = entry
+            save_results(results)
+            return
+    results.append(entry)
+    save_results(results)
 
 
 def run_tsl(args_list: list, model: str) -> tuple[int, str]:
@@ -264,8 +304,7 @@ def run_long_term(models, data_root, results):
                 metrics = parse_tsl_log(log, "long_term_forecast")
                 entry = {**key, "metrics": metrics, "rc": rc,
                          "ts": datetime.utcnow().isoformat()}
-                results.append(entry)
-                save_results(results)
+                record_result(results, entry, key)
 
 
 def run_short_term(models, data_root, results):
@@ -305,8 +344,7 @@ def run_short_term(models, data_root, results):
 
             entry = {**key, "metrics": metrics, "rc": rc,
                      "ts": datetime.utcnow().isoformat()}
-            results.append(entry)
-            save_results(results)
+            record_result(results, entry, key)
 
         # If summary was captured, backfill metrics for all M4 subsets
         if m4_metrics_captured:
@@ -364,8 +402,7 @@ def run_imputation(models, data_root, results):
                 metrics = parse_tsl_log(log, "imputation")
                 entry = {**key, "metrics": metrics, "rc": rc,
                          "ts": datetime.utcnow().isoformat()}
-                results.append(entry)
-                save_results(results)
+                record_result(results, entry, key)
 
 
 def run_anomaly(models, data_root, results):
@@ -399,8 +436,7 @@ def run_anomaly(models, data_root, results):
             metrics = parse_tsl_log(log, "anomaly_detection")
             entry = {**key, "metrics": metrics, "rc": rc,
                      "ts": datetime.utcnow().isoformat()}
-            results.append(entry)
-            save_results(results)
+            record_result(results, entry, key)
 
 
 def run_classification(models, data_root, results):
@@ -426,8 +462,7 @@ def run_classification(models, data_root, results):
             metrics = parse_tsl_log(log, "classification")
             entry = {**key, "metrics": metrics, "rc": rc,
                      "ts": datetime.utcnow().isoformat()}
-            results.append(entry)
-            save_results(results)
+            record_result(results, entry, key)
 
 
 # ─── CLI ─────────────────────────────────────────────────────────────────────
@@ -436,6 +471,8 @@ ALL_TASKS = ["long_term", "short_term", "imputation", "anomaly_detection", "clas
 ALL_MODELS = list(MODEL_DEFAULTS.keys())
 
 def main():
+    check_dependencies()
+
     parser = argparse.ArgumentParser(description="Run TSL benchmark sweep")
     parser.add_argument("--tasks",    nargs="+", default=ALL_TASKS,
                         choices=ALL_TASKS,
