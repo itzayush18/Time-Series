@@ -133,7 +133,7 @@ async def seed_defaults() -> int:
 
 if __name__ == "__main__":
     # One-shot populate for a database that predates the task_metrics table:
-    #     poetry run python -m app.services.task_metrics
+    #     uv run python -m app.services.task_metrics
     import asyncio
 
     from app.database import close_db, init_db

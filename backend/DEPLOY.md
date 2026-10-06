@@ -4,7 +4,7 @@ Three mechanisms, all still in play:
 
 1. **Empty database** → start the API. `Tortoise.generate_schemas(safe=True)`
    (`app/database.py`) creates every missing table from `app/models/models.py`.
-   Then `poetry run python -m app.seed` for tasks, metrics, `task_metrics`, the
+  Then `uv run python -m app.seed` for tasks, metrics, `task_metrics`, the
    superadmin, site settings, guide pages and papers.
 2. **Copying an existing database** → dump it and restore the file. This is the
    current path for standing up production from your local data.
@@ -20,8 +20,8 @@ including `task_metrics` and every v2 `datasets` column. The version row in the
 live `aerich` table points at it, so aerich's snapshot matches reality:
 
 ```
-$ poetry run aerich migrate   ->  No changes detected
-$ poetry run aerich upgrade   ->  No upgrade items found
+$ uv run aerich migrate   ->  No changes detected
+$ uv run aerich upgrade   ->  No upgrade items found
 ```
 
 The previous baseline only knew about `datasets`, `metrics`, `models`, `tasks`,
@@ -32,8 +32,8 @@ friends and failed on a database that already had those columns. Fixed.
 From here, a model change is the normal two-step:
 
 ```bash
-poetry run aerich migrate --name what_changed
-poetry run aerich upgrade
+uv run aerich migrate --name what_changed
+uv run aerich upgrade
 ```
 
 `generate_schemas` still creates any missing **table** on startup, so a new table
@@ -44,11 +44,11 @@ that needs `aerich migrate`.
 
 ```bash
 cd backend
-poetry run python -m app.dump_sql                 # schema + data -> dump.sql
-poetry run python -m app.dump_sql --out prod.sql
-poetry run python -m app.dump_sql --data-only     # rows only
-poetry run python -m app.dump_sql --clean         # DROP TABLE ... CASCADE first
-poetry run python -m app.dump_sql --self-check    # verify literal escaping
+uv run python -m app.dump_sql                 # schema + data -> dump.sql
+uv run python -m app.dump_sql --out prod.sql
+uv run python -m app.dump_sql --data-only     # rows only
+uv run python -m app.dump_sql --clean         # DROP TABLE ... CASCADE first
+uv run python -m app.dump_sql --self-check    # verify literal escaping
 ```
 
 `pg_dump` is not used: the script talks asyncpg over `DATABASE_URL`, so it runs
@@ -75,7 +75,7 @@ needed: no `session_replication_role`, no ownership or extension statements.
 ## Verify a dump before trusting it
 
 ```bash
-poetry run python -m app.verify_dump dump.sql
+uv run python -m app.verify_dump dump.sql
 ```
 
 Creates `ts_leaderboard_dumpcheck`, replays the file into it, diffs every table's
@@ -102,8 +102,8 @@ any mismatch.
 
 ```bash
 # local
-cd backend && poetry run python -m app.dump_sql --out prod.sql
-poetry run python -m app.verify_dump prod.sql        # 0 mismatches before you ship it
+cd backend && uv run python -m app.dump_sql --out prod.sql
+uv run python -m app.verify_dump prod.sql        # 0 mismatches before you ship it
 
 # copy across
 scp prod.sql user@vps:/srv/time-series/

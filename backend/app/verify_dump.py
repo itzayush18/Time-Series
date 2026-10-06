@@ -1,7 +1,7 @@
 """
 Restore dump.sql into a scratch database and diff the row counts.
 
-    poetry run python -m app.verify_dump [dump.sql]
+    uv run python -m app.verify_dump [dump.sql]
 
 Creates ts_leaderboard_dumpcheck, replays the dump into it, compares every
 table against the source database, then drops the scratch database. Refuses to

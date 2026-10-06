@@ -1,11 +1,11 @@
 """
 Dump the whole database to one portable .sql file.
 
-    poetry run python -m app.dump_sql                  # schema + data -> dump.sql
-    poetry run python -m app.dump_sql --out prod.sql
-    poetry run python -m app.dump_sql --data-only
-    poetry run python -m app.dump_sql --clean          # DROP TABLE ... CASCADE first
-    poetry run python -m app.dump_sql --self-check     # verify SQL literal escaping
+    uv run python -m app.dump_sql                  # schema + data -> dump.sql
+    uv run python -m app.dump_sql --out prod.sql
+    uv run python -m app.dump_sql --data-only
+    uv run python -m app.dump_sql --clean          # DROP TABLE ... CASCADE first
+    uv run python -m app.dump_sql --self-check     # verify SQL literal escaping
 
 Restore into any Postgres (Neon / Supabase / RDS / plain docker):
 

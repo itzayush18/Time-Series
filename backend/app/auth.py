@@ -2,6 +2,7 @@
 JWT Authentication utilities for the Admin Panel.
 """
 import os
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
@@ -13,9 +14,10 @@ from jose import JWTError, jwt
 
 # ─── Config ──────────────────────────────────────────────────────────────────
 
-# Import order must not decide whether the secret is found, so load .env here
-# too — it is a no-op if app.database already did it.
+# Import order must not decide whether the secret is found, so load local env
+# files here too — this is a no-op when database.py already loaded them.
 load_dotenv()
+load_dotenv(Path(__file__).resolve().parents[2] / "backend.env")
 
 # No default. A fallback literal means a deployment that forgets the variable
 # boots anyway and anyone can mint a token for the seeded superadmin.
@@ -24,7 +26,7 @@ if not SECRET_KEY:
     raise RuntimeError(
         "ADMIN_SECRET_KEY is not set. Generate one with "
         "`python -c \"import secrets; print(secrets.token_urlsafe(48))\"` "
-        "and put it in backend/.env (local) or the container environment (deploy)."
+        "and put it in backend.env (local) or the container environment (deploy)."
     )
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 8  # 8 hours

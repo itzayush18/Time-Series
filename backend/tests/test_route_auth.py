@@ -4,7 +4,7 @@ no authentication, and the task/metric mapping being hardcoded.
 
 No database needed — this reads the route table.
 
-    poetry run pytest tests/test_route_auth.py
+    uv run pytest tests/test_route_auth.py
 """
 import inspect
 

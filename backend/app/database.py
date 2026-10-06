@@ -1,9 +1,12 @@
 import os
+from pathlib import Path
 from dotenv import load_dotenv
 from tortoise import Tortoise
 
-# Load environment variables from .env file
+# Load local environment variables. Docker and deployed environments provide
+# these through the process environment, while local commands use backend.env.
 load_dotenv()
+load_dotenv(Path(__file__).resolve().parents[2] / "backend.env")
 
 DATABASE_URL = os.getenv("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/leaderboard")
 

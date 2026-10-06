@@ -13,15 +13,15 @@ Monorepo for a time series model leaderboard platform. FastAPI + Tortoise ORM + 
 Backend (run from `backend/`, Python 3.12 — pyproject pins `>=3.12,<3.13`):
 
 ```bash
-poetry install
-poetry run uvicorn app.main:app --reload   # http://localhost:8000/docs
-poetry run aerich migrate                  # generate a migration from model changes
-poetry run aerich upgrade                  # apply migrations
-poetry run pytest                          # 13 tests, all passing
-poetry run pytest tests/test_api.py::test_name   # single test
-poetry run python -m app.seed              # populate DB (tasks, metrics, task_metrics, users, settings, page content, papers)
-poetry run python -m app.dump_sql          # portable schema+data SQL for production
-poetry run python -m app.verify_dump       # replay a dump into a scratch DB and diff row counts
+uv sync
+uv run uvicorn app.main:app --reload   # http://localhost:8000/docs
+uv run aerich migrate                  # generate a migration from model changes
+uv run aerich upgrade                  # apply migrations
+uv run pytest                          # 13 tests, all passing
+uv run pytest tests/test_api.py::test_name   # single test
+uv run python -m app.seed              # populate DB (tasks, metrics, task_metrics, users, settings, page content, papers)
+uv run python -m app.dump_sql          # portable schema+data SQL for production
+uv run python -m app.verify_dump       # replay a dump into a scratch DB, diff row counts
 ```
 
 Frontend (run from `frontend/`):
@@ -88,7 +88,7 @@ The review endpoint is idempotent (re-reviewing to the same status returns early
 Two things are in play, and they are not the same mechanism:
 
 - `init_db()` calls `Tortoise.generate_schemas(safe=True)` on every startup, which creates any **missing table** from the current models. This is what has actually been provisioning the schema.
-- **Aerich** is the migration tool, kept for schema changes going forward (`poetry run aerich migrate` / `aerich upgrade`). Config lives in `[tool.aerich]` in `pyproject.toml`; `aerich.models` is registered in `TORTOISE_ORM` so the `aerich` version table is managed.
+- **Aerich** is the migration tool, kept for schema changes going forward (`uv run aerich migrate` / `uv run aerich upgrade`). Config lives in `[tool.aerich]` in `pyproject.toml`; `aerich.models` is registered in `TORTOISE_ORM` so the `aerich` version table is managed.
 
 The one-off `app/migrate*.py` scripts (admin_users rename, missing-column reconciler, model_submissions creator, ts_models seeder) have been deleted — every database is past them.
 
@@ -99,8 +99,8 @@ The one-off `app/migrate*.py` scripts (admin_users rename, missing-column reconc
 Moving a database between servers is dump/restore, not migration:
 
 ```bash
-poetry run python -m app.dump_sql --out prod.sql   # portable schema + data, no pg_dump needed
-poetry run python -m app.verify_dump prod.sql      # replay into a scratch DB, diff row counts
+uv run python -m app.dump_sql --out prod.sql   # portable schema + data, no pg_dump needed
+uv run python -m app.verify_dump prod.sql      # replay into a scratch DB, diff row counts
 psql "$DATABASE_URL" -f prod.sql                   # restore anywhere
 ```
 

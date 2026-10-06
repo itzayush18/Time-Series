@@ -26,8 +26,8 @@ Time-Series/
 │   ├── migrations/           ← Aerich schema migrations
 │   ├── DEPLOY.md             ← Dump/restore a database into production
 │   ├── tests/                ← Pytest test suite for backend API routers
-│   ├── pyproject.toml        ← Poetry dependencies & project configuration
-│   └── .env                  ← Backend environment variables configuration
+│   ├── pyproject.toml        ← Python dependencies & project configuration
+│   └── backend.env           ← Backend environment variables configuration
 ├── frontend/                 ← Next.js frontend web application
 │   ├── public/               ← Static assets
 │   ├── src/
@@ -65,18 +65,18 @@ The backend database maps 5 key entities:
 
 #### Prerequisites
 - Python 3.11+
-- [Poetry](https://python-poetry.org/)
+- [uv](https://docs.astral.sh/uv/)
 - Running PostgreSQL database instance
 
 #### 1. Install Dependencies
 Navigate to the `backend` directory and install dependencies:
 ```bash
 cd backend
-poetry install
+uv sync
 ```
 
 #### 2. Configure Environment Variables
-Create a `.env` file in the `backend` directory:
+Create `backend.env` in the repository root from `backend.env.example`:
 ```env
 DATABASE_URL=postgres://postgres:postgres@localhost:5432/ts_leaderboard
 # Required — the app refuses to start without it.
@@ -92,13 +92,13 @@ missing table, so an empty database is provisioned by just starting the API.
 Populate it with content:
 ```bash
 cd backend
-poetry run python -m app.seed
+uv run python -m app.seed
 ```
 
 Schema **changes** go through Aerich:
 ```bash
-poetry run aerich migrate    # generate a migration from model changes
-poetry run aerich upgrade    # apply pending migrations
+uv run aerich migrate    # generate a migration from model changes
+uv run aerich upgrade    # apply pending migrations
 ```
 
 To copy an existing database to another server, dump and restore it instead —
@@ -108,7 +108,7 @@ see [backend/DEPLOY.md](backend/DEPLOY.md).
 Start the development server from the `backend` directory with live reload:
 ```bash
 cd backend
-poetry run uvicorn app.main:app --reload
+uv run uvicorn app.main:app --reload
 ```
 Once running, the interactive API documentation is available at:
 **[http://localhost:8000/docs](http://localhost:8000/docs)**
@@ -166,10 +166,10 @@ Export your local database into a single, clean SQL dump (`prod.sql`). The expor
 cd backend
 
 # Export clean database dump (includes DROP TABLE IF EXISTS for idempotent re-runs)
-poetry run python -m app.dump_sql --clean --out prod.sql
+uv run python -m app.dump_sql --clean --out prod.sql
 
 # Verify the dump in a scratch database to ensure 0 mismatches
-poetry run python -m app.verify_dump prod.sql
+uv run python -m app.verify_dump prod.sql
 ```
 
 A verified `prod.sql` is also saved at the repository root.
@@ -350,5 +350,5 @@ Automated tests check all routers and services against a separate database (`ts_
 ```bash
 # Navigate to backend and run tests
 cd backend
-poetry run pytest
+uv run pytest
 ```
