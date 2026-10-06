@@ -115,15 +115,29 @@ class ResultRepository:
         prediction_horizon: Optional[int] = None,
         lookback_window: Optional[int] = None,
     ) -> ResultRead:
-        orm_model = await ORMResult.create(
+        existing = await ORMResult.filter(
             model_id=model_id,
             dataset_id=dataset_id,
             task_id=task_id,
             metric_id=metric_id,
-            value=value,
             prediction_horizon=prediction_horizon,
-            lookback_window=lookback_window,
-        )
+        ).first()
+
+        if existing:
+            existing.value = value
+            existing.lookback_window = lookback_window
+            await existing.save()
+            orm_model = existing
+        else:
+            orm_model = await ORMResult.create(
+                model_id=model_id,
+                dataset_id=dataset_id,
+                task_id=task_id,
+                metric_id=metric_id,
+                value=value,
+                prediction_horizon=prediction_horizon,
+                lookback_window=lookback_window,
+            )
         await orm_model.fetch_related("model", "dataset", "dataset__file", "task", "metric")
         return ResultRead.model_validate(orm_model)
 

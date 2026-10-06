@@ -104,7 +104,13 @@ def verify_datasets():
     }
     all_ok = True
     for task, paths in required.items():
-        found = sum(1 for p in paths if (dataset_dir / p).exists())
+        found = 0
+        for p in paths:
+            if p == "SWaT":
+                if (dataset_dir / "SWaT").exists() or (dataset_dir / "SWAT").exists():
+                    found += 1
+            elif (dataset_dir / p).exists():
+                found += 1
         total = len(paths)
         if found == total:
             ok(f"{task} datasets: {found}/{total}")
@@ -239,31 +245,42 @@ def seed_database(api_url, username, password):
     """Run the backend seed and the benchmark dataset seed."""
     section("Seeding Database")
 
-    # Step 2a: backend seed (tasks, metrics, users, mock models/datasets/results)
-    print("\n  Running backend seed (uv run python -m app.seed) ...")
-    result = subprocess.run(
-        ["uv", "run", "python", "-m", "app.seed"],
-        cwd=str(BACKEND_DIR),
-        capture_output=True, text=True,
-    )
-    if result.returncode == 0:
-        ok("Backend seed complete")
-    else:
-        # Maybe uv isn't available; try plain python
-        warn("uv not found, trying plain python...")
+    # Check if backend already has tasks seeded (e.g. from Docker init / prod.sql)
+    import httpx
+    already_seeded = False
+    try:
+        r = httpx.get(f"{api_url}/tasks", timeout=5)
+        if r.is_success and len(r.json()) >= 5:
+            already_seeded = True
+            ok("Core tasks already seeded in database")
+    except Exception:
+        pass
+
+    if not already_seeded:
+        # Step 2a: backend seed (tasks, metrics, users, mock models/datasets/results)
+        print("\n  Running backend seed (uv run python -m app.seed) ...")
         result = subprocess.run(
-            [sys.executable, "-m", "app.seed"],
+            ["uv", "run", "python", "-m", "app.seed"],
             cwd=str(BACKEND_DIR),
             capture_output=True, text=True,
         )
         if result.returncode == 0:
-            ok("Backend seed complete (via python)")
+            ok("Backend seed complete")
         else:
-            fail("Backend seed failed")
-            print(result.stderr[-500:] if result.stderr else result.stdout[-500:])
-            return False
+            # Maybe uv isn't available; try plain python
+            warn("uv not found, trying plain python...")
+            result = subprocess.run(
+                [sys.executable, "-m", "app.seed"],
+                cwd=str(BACKEND_DIR),
+                capture_output=True, text=True,
+            )
+            if result.returncode == 0:
+                ok("Backend seed complete (via python)")
+            else:
+                warn("Local backend seed could not run on host (might be running in Docker).")
+                print("    If running Docker, run: docker compose exec backend python -m app.seed")
 
-    # Step 2b: benchmark datasets (adds the 30 real benchmark datasets)
+    # Step 2b: benchmark datasets (adds the 30 real benchmark datasets via API)
     print("\n  Running benchmark dataset seed (seed_datasets.py) ...")
     result = subprocess.run(
         [sys.executable, str(BENCHMARK_DIR / "seed_datasets.py"),
@@ -443,3 +460,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

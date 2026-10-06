@@ -3,7 +3,7 @@
 benchmark/run_benchmark.py
 ==========================
 Runs a sweep of Time-Series-Library experiments and collects all metric
-values into  benchmark/results/results.json.
+values into benchmark/results/results.json.
 
 Run on the GPU machine from inside benchmark/:
 
@@ -12,10 +12,11 @@ Run on the GPU machine from inside benchmark/:
                             --data_root ./tsl/dataset
 
 Results are appended to results/results.json after every run so you can
-resume a crashed sweep.  Upload them with upload_results.py.
+resume a crashed sweep. Upload them with upload_results.py.
 """
 
 import argparse
+import ast
 import json
 import os
 import re
@@ -33,24 +34,20 @@ RESULTS_FILE.parent.mkdir(parents=True, exist_ok=True)
 
 # ─── experiment matrix ────────────────────────────────────────────────────────
 
-# Each entry: (task_name, tsl_task_name, data_name, data_path, root_sub, freq,
-#              enc_in, horizon_or_none, extra_args_dict)
-# horizon_or_none is a list of pred_len values for forecast tasks, None for others.
-
+# LONG_TERM_CONFIGS: (db_name, tsl_data_arg, data_path, root_sub, freq, enc_in, horizons)
+# Note: Weather, Exchange, Traffic, ILI use --data custom in TSL
 LONG_TERM_CONFIGS = [
-    # (data, data_path, root_sub, freq, enc_in, horizons)
-    ("ETTh1",    "ETTh1.csv",    "ETT-small",  "h", 7,   [96, 192, 336, 720]),
-    ("ETTh2",    "ETTh2.csv",    "ETT-small",  "h", 7,   [96, 192, 336, 720]),
-    ("ETTm1",    "ETTm1.csv",    "ETT-small",  "t", 7,   [96, 192, 336, 720]),
-    ("ETTm2",    "ETTm2.csv",    "ETT-small",  "t", 7,   [96, 192, 336, 720]),
-    ("Weather",  "weather.csv",  "weather",    "h", 21,  [96, 192, 336, 720]),
-    ("Exchange", "exchange_rate.csv", "exchange_rate", "d", 8, [96, 192, 336, 720]),
-    ("Traffic",  "traffic.csv",  "traffic",    "h", 862, [96, 192, 336, 720]),
-    ("ILI",      "national_illness.csv", "illness", "w", 7, [24, 36, 48, 60]),
+    ("ETTh1",    "ETTh1",  "ETTh1.csv",            "ETT-small",      "h", 7,   [96, 192, 336, 720]),
+    ("ETTh2",    "ETTh2",  "ETTh2.csv",            "ETT-small",      "h", 7,   [96, 192, 336, 720]),
+    ("ETTm1",    "ETTm1",  "ETTm1.csv",            "ETT-small",      "t", 7,   [96, 192, 336, 720]),
+    ("ETTm2",    "ETTm2",  "ETTm2.csv",            "ETT-small",      "t", 7,   [96, 192, 336, 720]),
+    ("Weather",  "custom", "weather.csv",          "weather",        "h", 21,  [96, 192, 336, 720]),
+    ("Exchange", "custom", "exchange_rate.csv",    "exchange_rate",  "d", 8,   [96, 192, 336, 720]),
+    ("Traffic",  "custom", "traffic.csv",          "traffic",        "h", 862, [96, 192, 336, 720]),
+    ("ILI",      "custom", "national_illness.csv", "illness",        "w", 7,   [24, 36, 48, 60]),
 ]
 
 SHORT_TERM_CONFIGS = [
-    # (seasonal_patterns,)  — data_path and freq are fixed for M4
     ("Monthly",),
     ("Yearly",),
     ("Quarterly",),
@@ -59,36 +56,38 @@ SHORT_TERM_CONFIGS = [
     ("Hourly",),
 ]
 
+# IMPUTATION_CONFIGS: (db_name, tsl_data_arg, data_path, root_sub, freq, enc_in)
 IMPUTATION_CONFIGS = [
-    ("ETTh1",    "ETTh1.csv",   "ETT-small",  "h", 7),
-    ("ETTh2",    "ETTh2.csv",   "ETT-small",  "h", 7),
-    ("ETTm1",    "ETTm1.csv",   "ETT-small",  "t", 7),
-    ("ETTm2",    "ETTm2.csv",   "ETT-small",  "t", 7),
-    ("Weather",  "weather.csv", "weather",    "h", 21),
+    ("ETTh1",    "ETTh1",  "ETTh1.csv",   "ETT-small",  "h", 7),
+    ("ETTh2",    "ETTh2",  "ETTh2.csv",   "ETT-small",  "h", 7),
+    ("ETTm1",    "ETTm1",  "ETTm1.csv",   "ETT-small",  "t", 7),
+    ("ETTm2",    "ETTm2",  "ETTm2.csv",   "ETT-small",  "t", 7),
+    ("Weather",  "custom", "weather.csv", "weather",    "h", 21),
 ]
 IMPUTATION_MASK_RATES = [0.125, 0.25, 0.375, 0.5]
 
+# ANOMALY_CONFIGS: (db_name, tsl_data_arg, root_sub, enc_in, anomaly_ratio)
+# In TSL data_dict: 'SWAT' is uppercase
 ANOMALY_CONFIGS = [
-    # (data_name, data_path_prefix, enc_in, anomaly_ratio)
-    ("SMD",   "SMD",   38,  0.5),
-    ("MSL",   "MSL",   55,  1.0),
-    ("SMAP",  "SMAP",  25,  1.0),
-    ("SWaT",  "SWaT",  51,  1.0),
-    ("PSM",   "PSM",   25,  1.0),
+    ("SMD",   "SMD",   "SMD",   38,  0.5),
+    ("MSL",   "MSL",   "MSL",   55,  1.0),
+    ("SMAP",  "SMAP",  "SMAP",  25,  1.0),
+    ("SWaT",  "SWAT",  "SWaT",  51,  1.0),
+    ("PSM",   "PSM",   "PSM",   25,  1.0),
 ]
 
+# CLASSIFICATION_CONFIGS: (db_name, root_sub)
 CLASSIFICATION_CONFIGS = [
-    # (data_name, root_sub, num_class)
-    ("EthanolConcentration", "EthanolConcentration", 4),
-    ("FaceDetection",        "FaceDetection",        7),
-    ("Handwriting",          "Handwriting",          26),
-    ("Heartbeat",            "Heartbeat",            2),
-    ("JapaneseVowels",       "JapaneseVowels",       9),
-    ("PEMS-SF",              "PEMS-SF",              7),
-    ("SelfRegulationSCP1",   "SelfRegulationSCP1",   2),
-    ("SelfRegulationSCP2",   "SelfRegulationSCP2",   2),
-    ("SpokenArabicDigits",   "SpokenArabicDigits",   10),
-    ("UWaveGestureLibrary",  "UWaveGestureLibrary",  8),
+    ("EthanolConcentration", "EthanolConcentration"),
+    ("FaceDetection",        "FaceDetection"),
+    ("Handwriting",          "Handwriting"),
+    ("Heartbeat",            "Heartbeat"),
+    ("JapaneseVowels",       "JapaneseVowels"),
+    ("PEMS-SF",              "PEMS-SF"),
+    ("SelfRegulationSCP1",   "SelfRegulationSCP1"),
+    ("SelfRegulationSCP2",   "SelfRegulationSCP2"),
+    ("SpokenArabicDigits",   "SpokenArabicDigits"),
+    ("UWaveGestureLibrary",  "UWaveGestureLibrary"),
 ]
 
 # ─── per-model default hyperparameters ────────────────────────────────────────
@@ -127,45 +126,58 @@ MODEL_DEFAULTS = {
     "MambaSingleLayer":         {"d_model": 128, "d_ff": 128,  "expand": 2, "d_conv": 4},
 }
 
-# Tasks the leaderboard uses (maps TSL task_name → your DB task_name)
-LEADERBOARD_TASK_MAP = {
-    "long_term_forecast":  "long_term_forecasting",
-    "short_term_forecast": "short_term_forecasting",
-    "imputation":          "imputation",
-    "anomaly_detection":   "anomaly_detection",
-    "classification":      "classification",
-}
-
 # ─── result parsing ───────────────────────────────────────────────────────────
 
 def parse_tsl_log(log_text: str, task: str) -> dict:
     """Extract metric values from TSL stdout."""
     metrics = {}
     if task in ("long_term_forecast", "short_term_forecast", "imputation"):
-        m = re.search(r"mse:([\d.]+),\s*mae:([\d.]+)", log_text)
+        m = re.search(r"mse\s*:\s*([\d.]+)\s*,\s*mae\s*:\s*([\d.]+)", log_text, re.IGNORECASE)
         if m:
-            metrics["MSE"] = float(m.group(1))
-            metrics["MAE"] = float(m.group(2))
-        # short_term also has SMAPE, MASE, OWA in a separate line
-        m2 = re.search(r"smape:([\d.]+),\s*mase:([\d.]+),\s*owa:([\d.]+)", log_text, re.IGNORECASE)
-        if m2:
-            metrics["SMAPE"] = float(m2.group(1))
-            metrics["MASE"]  = float(m2.group(2))
-            metrics["OWA"]   = float(m2.group(3))
+            metrics["MSE"] = round(float(m.group(1)), 6)
+            metrics["MAE"] = round(float(m.group(2)), 6)
+
+        # M4 summary dicts if evaluated
+        sm = re.search(r"smape\s*:\s*(\{[^}]+\})", log_text, re.IGNORECASE)
+        ow = re.search(r"owa\s*:\s*(\{[^}]+\})", log_text, re.IGNORECASE)
+        ms = re.search(r"mase\s*:\s*(\{[^}]+\})", log_text, re.IGNORECASE)
+        if sm:
+            try:
+                metrics["_m4_smape"] = ast.literal_eval(sm.group(1))
+            except Exception:
+                pass
+        if ow:
+            try:
+                metrics["_m4_owa"] = ast.literal_eval(ow.group(1))
+            except Exception:
+                pass
+        if ms:
+            try:
+                metrics["_m4_mase"] = ast.literal_eval(ms.group(1))
+            except Exception:
+                pass
+
     elif task == "anomaly_detection":
-        m = re.search(r"f_score:([\d.]+)", log_text)
+        # TSL print: Accuracy : 0.8350, Precision : 0.8420, Recall : 0.8280, F-score : 0.8350
+        m = re.search(r"F-score\s*:\s*([\d.]+)", log_text, re.IGNORECASE)
         if m:
-            metrics["F1"] = float(m.group(1)) * 100  # TSL outputs 0-1 fraction
-        m2 = re.search(r"precision:([\d.]+)", log_text)
+            metrics["F1"] = round(float(m.group(1)), 4)
+        m2 = re.search(r"Precision\s*:\s*([\d.]+)", log_text, re.IGNORECASE)
         if m2:
-            metrics["Precision"] = float(m2.group(1)) * 100
-        m3 = re.search(r"recall:([\d.]+)", log_text)
+            metrics["Precision"] = round(float(m2.group(1)), 4)
+        m3 = re.search(r"Recall\s*:\s*([\d.]+)", log_text, re.IGNORECASE)
         if m3:
-            metrics["Recall"] = float(m3.group(1)) * 100
+            metrics["Recall"] = round(float(m3.group(1)), 4)
+        m4 = re.search(r"Accuracy\s*:\s*([\d.]+)", log_text, re.IGNORECASE)
+        if m4:
+            metrics["Accuracy"] = round(float(m4.group(1)), 4)
+
     elif task == "classification":
-        m = re.search(r"accuracy:([\d.]+)", log_text)
+        # TSL print: accuracy:0.865
+        m = re.search(r"accuracy\s*:\s*([\d.]+)", log_text, re.IGNORECASE)
         if m:
-            metrics["Accuracy"] = float(m.group(1)) * 100  # TSL outputs 0-1 fraction
+            metrics["Accuracy"] = round(float(m.group(1)), 4)
+
     return metrics
 
 
@@ -191,7 +203,7 @@ def already_ran(results: list, key: dict) -> bool:
 def run_tsl(args_list: list, model: str) -> tuple[int, str]:
     """Invoke TSL run.py and return (returncode, combined stdout+stderr)."""
     cmd = [sys.executable, str(TSL_DIR / "run.py")] + args_list
-    print(f"\n>>> {' '.join(cmd[:8])} ...")
+    print(f"\n>>> {' '.join(cmd[:10])} ...")
     result = subprocess.run(
         cmd,
         cwd=str(TSL_DIR),
@@ -201,7 +213,7 @@ def run_tsl(args_list: list, model: str) -> tuple[int, str]:
     output = result.stdout + "\n" + result.stderr
     if result.returncode != 0:
         print(f"[WARN] {model} exited with code {result.returncode}")
-        print(output[-2000:])  # last 2k chars
+        print(output[-1500:])  # last 1.5k chars
     else:
         print(f"[OK]  {model}")
     return result.returncode, output
@@ -220,20 +232,20 @@ def model_args(model: str) -> list:
 
 def run_long_term(models, data_root, results):
     for model in models:
-        for (data, data_path, root_sub, freq, enc_in, horizons) in LONG_TERM_CONFIGS:
+        for (db_data, tsl_data, data_path, root_sub, freq, enc_in, horizons) in LONG_TERM_CONFIGS:
             for horizon in horizons:
                 key = {"model": model, "task_tsl": "long_term_forecast",
-                       "dataset": data, "horizon": horizon}
+                       "dataset": db_data, "horizon": horizon}
                 if already_ran(results, key):
-                    print(f"[SKIP] {model}/{data}/h={horizon}")
+                    print(f"[SKIP] {model}/{db_data}/h={horizon}")
                     continue
                 args = [
                     "--task_name", "long_term_forecast",
                     "--is_training", "1",
-                    "--model_id", f"{data}_{horizon}",
+                    "--model_id", f"{db_data}_{horizon}",
                     "--model", model,
-                    "--data", data,
-                    "--root_path", str(Path(data_root) / root_sub),
+                    "--data", tsl_data,
+                    "--root_path", str(Path(data_root) / root_sub) + "/",
                     "--data_path", data_path,
                     "--features", "M",
                     "--freq", freq,
@@ -258,6 +270,7 @@ def run_long_term(models, data_root, results):
 
 def run_short_term(models, data_root, results):
     for model in models:
+        m4_metrics_captured = {}
         for (seasonal,) in SHORT_TERM_CONFIGS:
             key = {"model": model, "task_tsl": "short_term_forecast",
                    "dataset": f"M4-{seasonal}"}
@@ -270,7 +283,7 @@ def run_short_term(models, data_root, results):
                 "--model_id", f"M4_{seasonal}",
                 "--model", model,
                 "--data", "m4",
-                "--root_path", str(Path(data_root) / "m4"),
+                "--root_path", str(Path(data_root) / "m4") + "/",
                 "--data_path", "m4_data",
                 "--seasonal_patterns", seasonal,
                 "--features", "M",
@@ -281,28 +294,57 @@ def run_short_term(models, data_root, results):
             ] + model_args(model)
             rc, log = run_tsl(args, model)
             metrics = parse_tsl_log(log, "short_term_forecast")
+
+            # Check if M4Summary triggered and produced overall dicts
+            if "_m4_smape" in metrics:
+                m4_metrics_captured = {
+                    "smape": metrics.pop("_m4_smape", {}),
+                    "owa": metrics.pop("_m4_owa", {}),
+                    "mase": metrics.pop("_m4_mase", {}),
+                }
+
             entry = {**key, "metrics": metrics, "rc": rc,
                      "ts": datetime.utcnow().isoformat()}
             results.append(entry)
             save_results(results)
 
+        # If summary was captured, backfill metrics for all M4 subsets
+        if m4_metrics_captured:
+            smapes = m4_metrics_captured.get("smape", {})
+            owas = m4_metrics_captured.get("owa", {})
+            mases = m4_metrics_captured.get("mase", {})
+            for r in results:
+                if r.get("model") == model and r.get("task_tsl") == "short_term_forecast":
+                    ds = r.get("dataset", "")
+                    pat = ds.replace("M4-", "")
+                    if pat in smapes or pat in owas:
+                        if not r.get("metrics"):
+                            r["metrics"] = {}
+                        if pat in smapes:
+                            r["metrics"]["SMAPE"] = round(float(smapes[pat]), 4)
+                        if pat in owas:
+                            r["metrics"]["OWA"] = round(float(owas[pat]), 4)
+                        if pat in mases:
+                            r["metrics"]["MASE"] = round(float(mases[pat]), 4)
+            save_results(results)
+
 
 def run_imputation(models, data_root, results):
     for model in models:
-        for (data, data_path, root_sub, freq, enc_in) in IMPUTATION_CONFIGS:
+        for (db_data, tsl_data, data_path, root_sub, freq, enc_in) in IMPUTATION_CONFIGS:
             for mask_rate in IMPUTATION_MASK_RATES:
                 key = {"model": model, "task_tsl": "imputation",
-                       "dataset": data, "mask_rate": mask_rate}
+                       "dataset": db_data, "mask_rate": mask_rate}
                 if already_ran(results, key):
-                    print(f"[SKIP] {model}/{data}/mask={mask_rate}")
+                    print(f"[SKIP] {model}/{db_data}/mask={mask_rate}")
                     continue
                 args = [
                     "--task_name", "imputation",
                     "--is_training", "1",
-                    "--model_id", f"{data}_mask{mask_rate}",
+                    "--model_id", f"{db_data}_mask{mask_rate}",
                     "--model", model,
-                    "--data", data,
-                    "--root_path", str(Path(data_root) / root_sub),
+                    "--data", tsl_data,
+                    "--root_path", str(Path(data_root) / root_sub) + "/",
                     "--data_path", data_path,
                     "--features", "M",
                     "--freq", freq,
@@ -328,19 +370,18 @@ def run_imputation(models, data_root, results):
 
 def run_anomaly(models, data_root, results):
     for model in models:
-        for (data, data_prefix, enc_in, anomaly_ratio) in ANOMALY_CONFIGS:
-            key = {"model": model, "task_tsl": "anomaly_detection", "dataset": data}
+        for (db_name, tsl_data, root_sub, enc_in, anomaly_ratio) in ANOMALY_CONFIGS:
+            key = {"model": model, "task_tsl": "anomaly_detection", "dataset": db_name}
             if already_ran(results, key):
-                print(f"[SKIP] {model}/{data}")
+                print(f"[SKIP] {model}/{db_name}")
                 continue
             args = [
                 "--task_name", "anomaly_detection",
                 "--is_training", "1",
-                "--model_id", data,
+                "--model_id", db_name,
                 "--model", model,
-                "--data", "UEA",
-                "--root_path", str(Path(data_root) / data_prefix),
-                "--data_path", data_prefix,
+                "--data", tsl_data,
+                "--root_path", str(Path(data_root) / root_sub) + "/",
                 "--features", "M",
                 "--seq_len", "100",
                 "--label_len", "0",
@@ -349,7 +390,7 @@ def run_anomaly(models, data_root, results):
                 "--enc_in", str(enc_in),
                 "--dec_in", str(enc_in),
                 "--c_out", str(enc_in),
-                "--batch_size", "32",
+                "--batch_size", "128",
                 "--train_epochs", "10",
                 "--patience", "3",
                 "--itr", "1",
@@ -364,26 +405,20 @@ def run_anomaly(models, data_root, results):
 
 def run_classification(models, data_root, results):
     for model in models:
-        for (data, root_sub, num_class) in CLASSIFICATION_CONFIGS:
-            key = {"model": model, "task_tsl": "classification", "dataset": data}
+        for (db_name, root_sub) in CLASSIFICATION_CONFIGS:
+            key = {"model": model, "task_tsl": "classification", "dataset": db_name}
             if already_ran(results, key):
-                print(f"[SKIP] {model}/{data}")
+                print(f"[SKIP] {model}/{db_name}")
                 continue
             args = [
                 "--task_name", "classification",
                 "--is_training", "1",
-                "--model_id", data,
+                "--model_id", db_name,
                 "--model", model,
                 "--data", "UEA",
-                "--root_path", str(Path(data_root) / root_sub),
-                "--data_path", root_sub,
-                "--features", "M",
-                "--seq_len", "96",
-                "--label_len", "0",
-                "--pred_len", "0",
-                "--num_class", str(num_class),
-                "--batch_size", "32",
-                "--train_epochs", "30",
+                "--root_path", str(Path(data_root) / root_sub) + "/",
+                "--batch_size", "16",
+                "--train_epochs", "20",
                 "--patience", "5",
                 "--itr", "1",
             ] + model_args(model)
@@ -398,7 +433,6 @@ def run_classification(models, data_root, results):
 # ─── CLI ─────────────────────────────────────────────────────────────────────
 
 ALL_TASKS = ["long_term", "short_term", "imputation", "anomaly_detection", "classification"]
-
 ALL_MODELS = list(MODEL_DEFAULTS.keys())
 
 def main():
