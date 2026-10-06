@@ -7,10 +7,8 @@ POSTs every metric value to your leaderboard API.
 
 Usage:
 
-    python upload_results.py \\
-        --api_url  http://localhost:8000 \\
-        --username superadmin \\
-        --password ChangeMe123!
+    python upload_results.py \
+        --api_url http://localhost:8000
 
     # Or with an already-obtained token:
     python upload_results.py \\
@@ -25,8 +23,31 @@ Options:
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
+
+BENCHMARK_DIR = Path(__file__).parent.resolve()
+REPO_ROOT = BENCHMARK_DIR.parent
+
+for env_path in [
+    REPO_ROOT / "backend.env",
+    REPO_ROOT / "backend" / ".env",
+    REPO_ROOT / ".env",
+]:
+    if env_path.exists():
+        try:
+            from dotenv import load_dotenv
+            load_dotenv(env_path)
+            break
+        except ImportError:
+            with open(env_path, "r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if line and not line.startswith("#") and "=" in line:
+                        k, v = line.split("=", 1)
+                        os.environ.setdefault(k.strip(), v.strip())
+            break
 
 try:
     import httpx
@@ -126,9 +147,9 @@ def post_result(client: httpx.Client, api_url: str, payload: dict,
 
 def main():
     parser = argparse.ArgumentParser(description="Upload benchmark results to leaderboard API")
-    parser.add_argument("--api_url",      default="http://localhost:8000")
-    parser.add_argument("--username",     default="superadmin")
-    parser.add_argument("--password",     default="ChangeMe123!")
+    parser.add_argument("--api_url",      default=os.getenv("API_URL", "http://localhost:8000"))
+    parser.add_argument("--username",     default=os.getenv("SUPERADMIN_USERNAME", "superadmin"))
+    parser.add_argument("--password",     default=os.getenv("SUPERADMIN_PASSWORD", "zdDxf_Die3AdoORAHuTiJgBmWlEgzEE1"))
     parser.add_argument("--token",        default=None, help="JWT token (skip login)")
     parser.add_argument("--results_file", default=str(Path(__file__).parent / "results" / "results.json"))
     parser.add_argument("--dry_run",      action="store_true")

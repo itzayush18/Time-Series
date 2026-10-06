@@ -40,6 +40,26 @@ BACKEND_DIR = REPO_ROOT / "backend"
 TSL_DIR = BENCHMARK_DIR / "tsl"
 RESULTS_FILE = BENCHMARK_DIR / "results" / "results.json"
 
+# ─── Load Environment Variables ───────────────────────────────────────────────
+for env_path in [
+    REPO_ROOT / "backend.env",
+    REPO_ROOT / "backend" / ".env",
+    REPO_ROOT / ".env",
+]:
+    if env_path.exists():
+        try:
+            from dotenv import load_dotenv
+            load_dotenv(env_path)
+            break
+        except ImportError:
+            with open(env_path, "r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if line and not line.startswith("#") and "=" in line:
+                        k, v = line.split("=", 1)
+                        os.environ.setdefault(k.strip(), v.strip())
+            break
+
 # ─── Colors ───────────────────────────────────────────────────────────────────
 
 def _green(s): return f"\033[92m{s}\033[0m"
@@ -388,10 +408,10 @@ def main():
     parser.add_argument("--dry_run", action="store_true",
                         help="Upload in dry-run mode (show what would be posted)")
 
-    # Config
-    parser.add_argument("--api_url", default="http://localhost:8000")
-    parser.add_argument("--username", default="superadmin")
-    parser.add_argument("--password", default="ChangeMe123!")
+    # Config (defaults automatically populated from backend.env if present)
+    parser.add_argument("--api_url", default=os.getenv("API_URL", "http://localhost:8000"))
+    parser.add_argument("--username", default=os.getenv("SUPERADMIN_USERNAME", "superadmin"))
+    parser.add_argument("--password", default=os.getenv("SUPERADMIN_PASSWORD", "zdDxf_Die3AdoORAHuTiJgBmWlEgzEE1"))
     parser.add_argument("--data_root", default=str(TSL_DIR / "dataset"))
     parser.add_argument("--tasks", nargs="+", default=ALL_TASKS, choices=ALL_TASKS)
     parser.add_argument("--models", nargs="+", default=ALL_MODELS)

@@ -5,9 +5,33 @@ benchmark/seed_datasets.py
 Ensures all benchmark datasets exist in your leaderboard DB.
 Run this once before upload_results.py.
 
-    python seed_datasets.py --api_url http://localhost:8000 --username superadmin --password ChangeMe123!
+    python seed_datasets.py --api_url http://localhost:8000
 """
-import argparse, json
+import argparse, json, os
+from pathlib import Path
+
+BENCHMARK_DIR = Path(__file__).parent.resolve()
+REPO_ROOT = BENCHMARK_DIR.parent
+
+for env_path in [
+    REPO_ROOT / "backend.env",
+    REPO_ROOT / "backend" / ".env",
+    REPO_ROOT / ".env",
+]:
+    if env_path.exists():
+        try:
+            from dotenv import load_dotenv
+            load_dotenv(env_path)
+            break
+        except ImportError:
+            with open(env_path, "r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if line and not line.startswith("#") and "=" in line:
+                        k, v = line.split("=", 1)
+                        os.environ.setdefault(k.strip(), v.strip())
+            break
+
 try:
     import httpx
 except ImportError:
@@ -60,9 +84,9 @@ def login(api_url, username, password):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--api_url",  default="http://localhost:8000")
-    parser.add_argument("--username", default="superadmin")
-    parser.add_argument("--password", default="ChangeMe123!")
+    parser.add_argument("--api_url",  default=os.getenv("API_URL", "http://localhost:8000"))
+    parser.add_argument("--username", default=os.getenv("SUPERADMIN_USERNAME", "superadmin"))
+    parser.add_argument("--password", default=os.getenv("SUPERADMIN_PASSWORD", "zdDxf_Die3AdoORAHuTiJgBmWlEgzEE1"))
     parser.add_argument("--token",    default=None)
     parser.add_argument("--dry_run",  action="store_true")
     args = parser.parse_args()

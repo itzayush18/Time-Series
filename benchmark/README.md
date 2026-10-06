@@ -94,10 +94,8 @@ Run this **once** against your running backend:
 
 ```bash
 cd benchmark
-python seed_datasets.py \
-    --api_url  http://YOUR_BACKEND_HOST:8000 \
-    --username superadmin \
-    --password ChangeMe123!
+# Credentials automatically read from backend.env:
+python seed_datasets.py --api_url http://YOUR_BACKEND_HOST:8000
 ```
 
 ### 5. Run the benchmark sweep
@@ -129,10 +127,8 @@ Progress is printed to stdout. Each line looks like:
 
 ```bash
 cd benchmark
-python upload_results.py \
-    --api_url  http://YOUR_BACKEND_HOST:8000 \
-    --username superadmin \
-    --password ChangeMe123!
+# Credentials automatically read from backend.env:
+python upload_results.py --api_url http://YOUR_BACKEND_HOST:8000
 
 # Dry run first (shows what would be posted, doesn't POST):
 python upload_results.py --api_url http://localhost:8000 --dry_run

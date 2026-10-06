@@ -59,7 +59,7 @@ async def seed_users() -> None:
     from app.auth import hash_password
 
     superadmin_username = os.getenv("SUPERADMIN_USERNAME", "superadmin")
-    superadmin_password = os.getenv("SUPERADMIN_PASSWORD", "ChangeMe123!")
+    superadmin_password = os.getenv("SUPERADMIN_PASSWORD", "zdDxf_Die3AdoORAHuTiJgBmWlEgzEE1")
 
     # Seed superadmin
     existing = await User.get_or_none(username=superadmin_username)
@@ -74,7 +74,10 @@ async def seed_users() -> None:
         )
         print(f"[SEED] Superadmin '{superadmin_username}' created.")
     else:
-        print(f"[SEED] Superadmin '{superadmin_username}' already exists — skipping.")
+        existing.password_hash = hash_password(superadmin_password)
+        existing.role = "superadmin"
+        await existing.save()
+        print(f"[SEED] Superadmin '{superadmin_username}' already exists — password synchronized from environment.")
 
     # Seed default user
     default_user_username = "user"
