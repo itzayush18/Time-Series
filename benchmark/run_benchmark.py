@@ -1,508 +1,250 @@
 #!/usr/bin/env python3
-"""
-benchmark/run_benchmark.py
-==========================
-Runs a sweep of Time-Series-Library experiments and collects all metric
-values into benchmark/results/results.json.
-
-Run on the GPU machine from inside benchmark/:
-
-    python run_benchmark.py --tasks long_term short_term \\
-                            --models iTransformer PatchTST TimesNet \\
-                            --data_root ./tsl/dataset
-
-Results are appended to results/results.json after every run so you can
-resume a crashed sweep. Upload them with upload_results.py.
-"""
-
+"""Run pinned upstream experiments; --plan requires no GPU, API or dataset download."""
 import argparse
-import ast
+import importlib.metadata
 import json
+import math
 import os
+import platform
 import re
+import shutil
 import subprocess
 import sys
+import time
+from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
-from datetime import datetime
 
-# ─── paths ────────────────────────────────────────────────────────────────────
+from protocol import (ALL_TASKS, BENCHMARK_DIR, REQUIRED_METRICS, TSL_DIR, build_plan,
+                      digest, load_protocol, required_files, set_arg, sha256_file)
+RESULTS_FILE = BENCHMARK_DIR / "results" / "results.json"
+NUMBER = r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?"
 
-BENCHMARK_DIR = Path(__file__).parent.resolve()
-TSL_DIR       = BENCHMARK_DIR / "tsl"
-RESULTS_FILE  = BENCHMARK_DIR / "results" / "results.json"
-RESULTS_FILE.parent.mkdir(parents=True, exist_ok=True)
 
-# ─── experiment matrix ────────────────────────────────────────────────────────
-
-# LONG_TERM_CONFIGS: (db_name, tsl_data_arg, data_path, root_sub, freq, enc_in, horizons)
-# Note: Weather, Exchange, Traffic, ILI use --data custom in TSL
-LONG_TERM_CONFIGS = [
-    ("ETTh1",    "ETTh1",  "ETTh1.csv",            "ETT-small",      "h", 7,   [96, 192, 336, 720]),
-    ("ETTh2",    "ETTh2",  "ETTh2.csv",            "ETT-small",      "h", 7,   [96, 192, 336, 720]),
-    ("ETTm1",    "ETTm1",  "ETTm1.csv",            "ETT-small",      "t", 7,   [96, 192, 336, 720]),
-    ("ETTm2",    "ETTm2",  "ETTm2.csv",            "ETT-small",      "t", 7,   [96, 192, 336, 720]),
-    ("Weather",  "custom", "weather.csv",          "weather",        "h", 21,  [96, 192, 336, 720]),
-    ("Exchange", "custom", "exchange_rate.csv",    "exchange_rate",  "d", 8,   [96, 192, 336, 720]),
-    ("Traffic",  "custom", "traffic.csv",          "traffic",        "h", 862, [96, 192, 336, 720]),
-    ("ILI",      "custom", "national_illness.csv", "illness",        "w", 7,   [24, 36, 48, 60]),
-]
-
-SHORT_TERM_CONFIGS = [
-    ("Monthly",),
-    ("Yearly",),
-    ("Quarterly",),
-    ("Weekly",),
-    ("Daily",),
-    ("Hourly",),
-]
-
-# IMPUTATION_CONFIGS: (db_name, tsl_data_arg, data_path, root_sub, freq, enc_in)
-IMPUTATION_CONFIGS = [
-    ("ETTh1",    "ETTh1",  "ETTh1.csv",   "ETT-small",  "h", 7),
-    ("ETTh2",    "ETTh2",  "ETTh2.csv",   "ETT-small",  "h", 7),
-    ("ETTm1",    "ETTm1",  "ETTm1.csv",   "ETT-small",  "t", 7),
-    ("ETTm2",    "ETTm2",  "ETTm2.csv",   "ETT-small",  "t", 7),
-    ("Weather",  "custom", "weather.csv", "weather",    "h", 21),
-]
-IMPUTATION_MASK_RATES = [0.125, 0.25, 0.375, 0.5]
-
-# ANOMALY_CONFIGS: (db_name, tsl_data_arg, root_sub, enc_in, anomaly_ratio)
-# In TSL data_dict: 'SWAT' is uppercase
-ANOMALY_CONFIGS = [
-    ("SMD",   "SMD",   "SMD",   38,  0.5),
-    ("MSL",   "MSL",   "MSL",   55,  1.0),
-    ("SMAP",  "SMAP",  "SMAP",  25,  1.0),
-    ("SWaT",  "SWAT",  "SWaT",  51,  1.0),
-    ("PSM",   "PSM",   "PSM",   25,  1.0),
-]
-
-# CLASSIFICATION_CONFIGS: (db_name, root_sub)
-CLASSIFICATION_CONFIGS = [
-    ("EthanolConcentration", "EthanolConcentration"),
-    ("FaceDetection",        "FaceDetection"),
-    ("Handwriting",          "Handwriting"),
-    ("Heartbeat",            "Heartbeat"),
-    ("JapaneseVowels",       "JapaneseVowels"),
-    ("PEMS-SF",              "PEMS-SF"),
-    ("SelfRegulationSCP1",   "SelfRegulationSCP1"),
-    ("SelfRegulationSCP2",   "SelfRegulationSCP2"),
-    ("SpokenArabicDigits",   "SpokenArabicDigits"),
-    ("UWaveGestureLibrary",  "UWaveGestureLibrary"),
-]
-
-# ─── per-model default hyperparameters ────────────────────────────────────────
-
-MODEL_DEFAULTS = {
-    "iTransformer":             {"d_model": 512, "d_ff": 512, "e_layers": 3, "n_heads": 8},
-    "PatchTST":                 {"d_model": 128, "d_ff": 256, "e_layers": 3, "n_heads": 16, "patch_len": 16, "stride": 8},
-    "TimesNet":                 {"d_model": 64,  "d_ff": 64,  "e_layers": 2, "top_k": 5, "num_kernels": 6},
-    "TimeMixer":                {"d_model": 32,  "d_ff": 32,  "e_layers": 3, "down_sampling_layers": 3, "down_sampling_window": 2},
-    "TSMixer":                  {"d_model": 64,  "d_ff": 64,  "e_layers": 2},
-    "DLinear":                  {"d_model": 512, "d_ff": 2048},
-    "Transformer":              {"d_model": 512, "d_ff": 2048, "e_layers": 2, "d_layers": 1, "n_heads": 8},
-    "Informer":                 {"d_model": 512, "d_ff": 2048, "e_layers": 2, "d_layers": 1, "n_heads": 8},
-    "Autoformer":               {"d_model": 512, "d_ff": 2048, "e_layers": 2, "d_layers": 1, "n_heads": 8},
-    "FEDformer":                {"d_model": 512, "d_ff": 2048, "e_layers": 2, "d_layers": 1, "n_heads": 8},
-    "Pyraformer":               {"d_model": 512, "d_ff": 2048, "e_layers": 2, "d_layers": 1, "n_heads": 8},
-    "Reformer":                 {"d_model": 512, "d_ff": 2048, "e_layers": 2, "d_layers": 1, "n_heads": 8},
-    "ETSformer":                {"d_model": 512, "d_ff": 2048, "e_layers": 2, "d_layers": 1, "n_heads": 8},
-    "Nonstationary_Transformer":{"d_model": 512, "d_ff": 2048, "e_layers": 2, "d_layers": 1, "n_heads": 8},
-    "Crossformer":              {"d_model": 256, "d_ff": 512,  "e_layers": 3},
-    "PAttn":                    {"d_model": 512, "d_ff": 2048, "e_layers": 2},
-    "LightTS":                  {"d_model": 512, "d_ff": 2048},
-    "MICN":                     {"d_model": 512, "d_ff": 2048, "e_layers": 2},
-    "SCINet":                   {"d_model": 512, "d_ff": 2048},
-    "FiLM":                     {"d_model": 512, "d_ff": 2048},
-    "FreTS":                    {"d_model": 512, "d_ff": 2048},
-    "Koopa":                    {"d_model": 512, "d_ff": 2048},
-    "TiDE":                     {"d_model": 512, "d_ff": 2048, "e_layers": 2},
-    "SegRNN":                   {"d_model": 512},
-    "MSGNet":                   {"d_model": 512, "d_ff": 2048, "e_layers": 2},
-    "WPMixer":                  {"d_model": 64,  "d_ff": 64},
-    "MultiPatchFormer":         {"d_model": 128, "d_ff": 256,  "e_layers": 2},
-    "TimeFilter":               {"d_model": 512, "d_ff": 2048},
-    "TimeXer":                  {"d_model": 512, "d_ff": 2048, "e_layers": 2, "n_heads": 8},
-    "Mamba":                    {"d_model": 128, "d_ff": 128,  "e_layers": 2, "expand": 2, "d_conv": 4},
-    "MambaSingleLayer":         {"d_model": 128, "d_ff": 128,  "expand": 2, "d_conv": 4},
-}
-
-# ─── result parsing ───────────────────────────────────────────────────────────
-
-def parse_tsl_log(log_text: str, task: str) -> dict:
-    """Extract metric values from TSL stdout."""
+def parse_tsl_log(log_text, task):
+    # Validation logs contain accuracy too. Only the final test block is eligible.
+    if task == "classification" and ">>>>>>>testing" not in log_text:
+        return {}
+    test_log = log_text.rsplit(">>>>>>>testing", 1)[-1]
+    names = {"MSE": "mse", "MAE": "mae"} if task in {"long_term_forecast", "imputation"} else (
+        {"Accuracy": "accuracy"} if task == "classification" else
+        {"F1": "F-score", "Precision": "Precision", "Recall": "Recall"}
+    )
     metrics = {}
-    if task in ("long_term_forecast", "short_term_forecast", "imputation"):
-        m = re.search(r"mse\s*:\s*([\d.]+)\s*,\s*mae\s*:\s*([\d.]+)", log_text, re.IGNORECASE)
-        if m:
-            metrics["MSE"] = round(float(m.group(1)), 6)
-            metrics["MAE"] = round(float(m.group(2)), 6)
-
-        # M4 summary dicts if evaluated
-        sm = re.search(r"smape\s*:\s*(\{[^}]+\})", log_text, re.IGNORECASE)
-        ow = re.search(r"owa\s*:\s*(\{[^}]+\})", log_text, re.IGNORECASE)
-        ms = re.search(r"mase\s*:\s*(\{[^}]+\})", log_text, re.IGNORECASE)
-        if sm:
-            try:
-                metrics["_m4_smape"] = ast.literal_eval(sm.group(1))
-            except Exception:
-                pass
-        if ow:
-            try:
-                metrics["_m4_owa"] = ast.literal_eval(ow.group(1))
-            except Exception:
-                pass
-        if ms:
-            try:
-                metrics["_m4_mase"] = ast.literal_eval(ms.group(1))
-            except Exception:
-                pass
-
-    elif task == "anomaly_detection":
-        # TSL print: Accuracy : 0.8350, Precision : 0.8420, Recall : 0.8280, F-score : 0.8350
-        m = re.search(r"F-score\s*:\s*([\d.]+)", log_text, re.IGNORECASE)
-        if m:
-            metrics["F1"] = round(float(m.group(1)), 4)
-        m2 = re.search(r"Precision\s*:\s*([\d.]+)", log_text, re.IGNORECASE)
-        if m2:
-            metrics["Precision"] = round(float(m2.group(1)), 4)
-        m3 = re.search(r"Recall\s*:\s*([\d.]+)", log_text, re.IGNORECASE)
-        if m3:
-            metrics["Recall"] = round(float(m3.group(1)), 4)
-        m4 = re.search(r"Accuracy\s*:\s*([\d.]+)", log_text, re.IGNORECASE)
-        if m4:
-            metrics["Accuracy"] = round(float(m4.group(1)), 4)
-
-    elif task == "classification":
-        # TSL print: accuracy:0.865
-        m = re.search(r"accuracy\s*:\s*([\d.]+)", log_text, re.IGNORECASE)
-        if m:
-            metrics["Accuracy"] = round(float(m.group(1)), 4)
-
+    for name, printed in names.items():
+        matches = re.findall(r"(?<![\w])" + re.escape(printed) + r"\s*:\s*(" + NUMBER + r")(?=\s|,|$)", test_log, re.IGNORECASE)
+        if matches:
+            value = float(matches[-1])
+            if math.isfinite(value):
+                metrics[name] = value
     return metrics
 
 
-# ─── runner ───────────────────────────────────────────────────────────────────
+def valid_metrics(metrics, task):
+    required = REQUIRED_METRICS[task]
+    if set(metrics) != required:
+        return False
+    for name, value in metrics.items():
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+            return False
+        if name in {"Accuracy", "F1", "Precision", "Recall"} and value > 1:
+            return False
+    return True
 
-def load_results() -> list:
-    if RESULTS_FILE.exists():
-        return json.loads(RESULTS_FILE.read_text())
-    return []
+
+def save_results(results, path=RESULTS_FILE):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_suffix(".tmp")
+    temp.write_text(json.dumps(results, indent=2, allow_nan=False), encoding="utf-8")
+    temp.replace(path)
 
 
-def check_dependencies():
-    """Verify that required runtime dependencies for TSL are available."""
-    missing = []
-    checks = [
-        ("numpy", "numpy"),
-        ("pandas", "pandas"),
-        ("sklearn", "scikit-learn"),
-        ("matplotlib", "matplotlib"),
-        ("einops", "einops"),
-        ("patoolib", "patool"),
-        ("tqdm", "tqdm"),
-        ("scipy", "scipy"),
-    ]
-    for mod, pkg in checks:
+def m4_metrics(forecast_path, data_dir, seasonal):
+    """Score each subset directly; upstream summaries merge Weekly/Daily/Hourly into Others."""
+    import numpy as np
+    import pandas as pd
+    sys.path.insert(0, str(TSL_DIR))
+    from data_provider.m4 import M4Dataset
+    train = M4Dataset.load(training=True, dataset_file=str(data_dir))
+    test = M4Dataset.load(training=False, dataset_file=str(data_dir))
+    selected = test.groups == seasonal
+    ids = test.ids[selected]
+    predictions = pd.read_csv(forecast_path).to_numpy(dtype=float)
+    truth = []
+    for index in np.flatnonzero(selected):
+        series = np.asarray(test.values[index], dtype=float)
+        truth.append(series[~np.isnan(series)])
+    histories = {str(i): np.asarray(v, dtype=float)[~np.isnan(v)] for i, v in zip(train.ids, train.values)}
+    baseline = pd.read_csv(data_dir / "submission-Naive2.csv").set_index("id")
+    if len(predictions) != len(ids) or not np.isfinite(predictions).all():
+        raise ValueError("M4 forecast count or finite-value validation failed")
+    frequency = int(train.frequencies[train.groups == seasonal][0])
+    model_smape, model_mase, naive_smape, naive_mase = [], [], [], []
+    for identifier, prediction, target in zip(ids, predictions, truth):
+        history = histories[str(identifier)]
+        naive = baseline.loc[identifier].to_numpy(dtype=float)[:len(target)]
+        if len(prediction) != len(target) or not np.isfinite(naive).all():
+            raise ValueError("M4 forecast horizon or baseline validation failed")
+        scale = np.mean(np.abs(history[frequency:] - history[:-frequency]))
+        if not math.isfinite(float(scale)) or scale <= 0:
+            raise ValueError("M4 MASE denominator is invalid")
+        for pred, smapes, mases in ((prediction, model_smape, model_mase), (naive, naive_smape, naive_mase)):
+            denom = np.abs(pred) + np.abs(target)
+            denom[denom == 0] = 1
+            smapes.append(float(np.mean(200 * np.abs(pred - target) / denom)))
+            mases.append(float(np.mean(np.abs(pred - target)) / scale))
+    smape, mase = float(np.mean(model_smape)), float(np.mean(model_mase))
+    b_smape, b_mase = float(np.mean(naive_smape)), float(np.mean(naive_mase))
+    if b_smape <= 0 or b_mase <= 0:
+        raise ValueError("M4 OWA baseline denominator is invalid")
+    return {"SMAPE": smape, "MASE": mase, "OWA": 0.5 * (smape / b_smape + mase / b_mase)}
+
+
+def run_experiment(exp, protocol, data_root, output_dir, manifest, environment):
+    config = exp["config"]
+    identity = {"protocol": protocol, "config": config, "script_sha256": exp["script_sha256"], "dataset_files": manifest,
+                "environment": environment}
+    run_id = digest(identity)
+    artifact_dir = output_dir / "runs" / run_id
+    artifact_dir.mkdir(parents=True, exist_ok=True)
+    args = set_arg(exp["args"], "root_path", Path(data_root).resolve() / exp["data_subdir"])
+    args = set_arg(args, "model_id", "bench_" + run_id[:16])
+    args = set_arg(args, "checkpoints", artifact_dir / "checkpoints")
+    args = set_arg(args, "gpu", 0)
+    command = [sys.executable, "-u", str(TSL_DIR / "run.py"), *args]
+    provenance = {**identity, "script": exp["script"], "command": command, "training_seed": protocol["training_seed"]}
+    (artifact_dir / "provenance.json").write_text(json.dumps(provenance, indent=2), encoding="utf-8")
+    entry = {"run_id": run_id, "model": exp["model"], "task_tsl": exp["task_tsl"], "dataset": exp["dataset"],
+             "lookback_window": config["seq_len"] if exp["task_tsl"] in {"long_term_forecast", "short_term_forecast", "imputation"} else None,
+             "horizon": config["pred_len"] if exp["task_tsl"] in {"long_term_forecast", "short_term_forecast"} else None,
+             "mask_rate": config["mask_rate"] if exp["task_tsl"] == "imputation" else None,
+             "provenance": provenance, "metrics": {}, "rc": None, "status": "running",
+             "ts": datetime.now(timezone.utc).isoformat(), "log_path": str(artifact_dir / "run.log")}
+    forecast = None
+    if exp["task_tsl"] == "short_term_forecast":
+        m4_directory = TSL_DIR / "m4_results" / exp["model"]
+        # Preserve previous outputs outside TSL's shared summary directory. This run
+        # must never combine its forecasts with another configuration's seasons.
+        if m4_directory.exists():
+            backup = artifact_dir / f"previous_m4_results_{time.time_ns()}"
+            shutil.move(str(m4_directory), str(backup))
+        forecast = m4_directory / (config["seasonal_patterns"] + "_forecast.csv")
+    started = time.monotonic()
+    child_env = {**os.environ, "HF_HUB_OFFLINE": "1", "HF_DATASETS_OFFLINE": "1", "PYTHONUNBUFFERED": "1"}
+    with (artifact_dir / "run.log").open("w", encoding="utf-8") as log:
+        with subprocess.Popen(command, cwd=TSL_DIR, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              text=True, encoding="utf-8", errors="replace", env=child_env) as proc:
+            try:
+                for line in proc.stdout:
+                    log.write(line)
+                    log.flush()
+                    print(line, end="", flush=True)
+                entry["rc"] = proc.wait()
+            except BaseException:
+                proc.terminate()
+                proc.wait()
+                raise
+    entry["duration_seconds"] = round(time.monotonic() - started, 3)
+    if entry["rc"] == 0:
         try:
-            __import__(mod)
-        except ImportError:
-            missing.append(pkg)
-    if missing:
-        print(f"\n[ERROR] Missing required dependencies for benchmark: {', '.join(missing)}")
-        print("Please install them using pip:")
-        print(f"    pip install {' '.join(missing)}")
-        print("Or install the full requirements file:")
-        print("    pip install -r benchmark/requirements.txt\n")
-        sys.exit(1)
-
-
-def save_results(results: list) -> None:
-    RESULTS_FILE.write_text(json.dumps(results, indent=2))
-
-
-def already_ran(results: list, key: dict) -> bool:
-    for r in results:
-        if all(r.get(k) == v for k, v in key.items()):
-            # Only count as already ran if it completed successfully with metrics
-            if r.get("rc", 0) == 0 and bool(r.get("metrics")):
-                return True
-    return False
-
-
-def record_result(results: list, entry: dict, key: dict) -> None:
-    """Add new result or overwrite an existing (e.g. previously failed) entry."""
-    for i, r in enumerate(results):
-        if all(r.get(k) == v for k, v in key.items()):
-            results[i] = entry
-            save_results(results)
-            return
-    results.append(entry)
-    save_results(results)
-
-
-def run_tsl(args_list: list, model: str) -> tuple[int, str]:
-    """Invoke TSL run.py and return (returncode, combined stdout+stderr)."""
-    cmd = [sys.executable, str(TSL_DIR / "run.py")] + args_list
-    print(f"\n>>> {' '.join(cmd[:10])} ...")
-    result = subprocess.run(
-        cmd,
-        cwd=str(TSL_DIR),
-        capture_output=True,
-        text=True,
-    )
-    output = result.stdout + "\n" + result.stderr
-    if result.returncode != 0:
-        print(f"[WARN] {model} exited with code {result.returncode}")
-        print(output[-1500:])  # last 1.5k chars
+            if forecast is not None:
+                if not forecast.is_file():
+                    raise ValueError("TSL did not produce a new M4 forecast")
+                archived = artifact_dir / "forecast.csv"
+                shutil.copy2(forecast, archived)
+                entry["metrics"] = m4_metrics(archived, Path(data_root).resolve() / exp["data_subdir"], config["seasonal_patterns"])
+            else:
+                entry["metrics"] = parse_tsl_log((artifact_dir / "run.log").read_text(encoding="utf-8"), exp["task_tsl"])
+            if not valid_metrics(entry["metrics"], exp["task_tsl"]):
+                raise ValueError("Expected finite test metrics were not found")
+            entry["status"] = "succeeded"
+        except Exception as exc:
+            entry["status"], entry["error"] = "invalid_metrics", str(exc)
     else:
-        print(f"[OK]  {model}")
-    return result.returncode, output
+        entry["status"] = "failed"
+    return entry
 
-
-def model_args(model: str) -> list:
-    """Return flat CLI args for model-specific defaults."""
-    defaults = MODEL_DEFAULTS.get(model, {})
-    out = []
-    for k, v in defaults.items():
-        out += [f"--{k}", str(v)]
-    return out
-
-
-# ─── task runners ─────────────────────────────────────────────────────────────
-
-def run_long_term(models, data_root, results):
-    for model in models:
-        for (db_data, tsl_data, data_path, root_sub, freq, enc_in, horizons) in LONG_TERM_CONFIGS:
-            for horizon in horizons:
-                key = {"model": model, "task_tsl": "long_term_forecast",
-                       "dataset": db_data, "horizon": horizon}
-                if already_ran(results, key):
-                    print(f"[SKIP] {model}/{db_data}/h={horizon}")
-                    continue
-                args = [
-                    "--task_name", "long_term_forecast",
-                    "--is_training", "1",
-                    "--model_id", f"{db_data}_{horizon}",
-                    "--model", model,
-                    "--data", tsl_data,
-                    "--root_path", str(Path(data_root) / root_sub) + "/",
-                    "--data_path", data_path,
-                    "--features", "M",
-                    "--freq", freq,
-                    "--seq_len", "96",
-                    "--label_len", "48",
-                    "--pred_len", str(horizon),
-                    "--enc_in", str(enc_in),
-                    "--dec_in", str(enc_in),
-                    "--c_out", str(enc_in),
-                    "--batch_size", "32",
-                    "--train_epochs", "10",
-                    "--patience", "3",
-                    "--itr", "1",
-                ] + model_args(model)
-                rc, log = run_tsl(args, model)
-                metrics = parse_tsl_log(log, "long_term_forecast")
-                entry = {**key, "metrics": metrics, "rc": rc,
-                         "ts": datetime.utcnow().isoformat()}
-                record_result(results, entry, key)
-
-
-def run_short_term(models, data_root, results):
-    for model in models:
-        m4_metrics_captured = {}
-        for (seasonal,) in SHORT_TERM_CONFIGS:
-            key = {"model": model, "task_tsl": "short_term_forecast",
-                   "dataset": f"M4-{seasonal}"}
-            if already_ran(results, key):
-                print(f"[SKIP] {model}/M4-{seasonal}")
-                continue
-            args = [
-                "--task_name", "short_term_forecast",
-                "--is_training", "1",
-                "--model_id", f"M4_{seasonal}",
-                "--model", model,
-                "--data", "m4",
-                "--root_path", str(Path(data_root) / "m4") + "/",
-                "--data_path", "m4_data",
-                "--seasonal_patterns", seasonal,
-                "--features", "M",
-                "--batch_size", "32",
-                "--train_epochs", "10",
-                "--patience", "3",
-                "--itr", "1",
-            ] + model_args(model)
-            rc, log = run_tsl(args, model)
-            metrics = parse_tsl_log(log, "short_term_forecast")
-
-            # Check if M4Summary triggered and produced overall dicts
-            if "_m4_smape" in metrics:
-                m4_metrics_captured = {
-                    "smape": metrics.pop("_m4_smape", {}),
-                    "owa": metrics.pop("_m4_owa", {}),
-                    "mase": metrics.pop("_m4_mase", {}),
-                }
-
-            entry = {**key, "metrics": metrics, "rc": rc,
-                     "ts": datetime.utcnow().isoformat()}
-            record_result(results, entry, key)
-
-        # If summary was captured, backfill metrics for all M4 subsets
-        if m4_metrics_captured:
-            smapes = m4_metrics_captured.get("smape", {})
-            owas = m4_metrics_captured.get("owa", {})
-            mases = m4_metrics_captured.get("mase", {})
-            for r in results:
-                if r.get("model") == model and r.get("task_tsl") == "short_term_forecast":
-                    ds = r.get("dataset", "")
-                    pat = ds.replace("M4-", "")
-                    if pat in smapes or pat in owas:
-                        if not r.get("metrics"):
-                            r["metrics"] = {}
-                        if pat in smapes:
-                            r["metrics"]["SMAPE"] = round(float(smapes[pat]), 4)
-                        if pat in owas:
-                            r["metrics"]["OWA"] = round(float(owas[pat]), 4)
-                        if pat in mases:
-                            r["metrics"]["MASE"] = round(float(mases[pat]), 4)
-            save_results(results)
-
-
-def run_imputation(models, data_root, results):
-    for model in models:
-        for (db_data, tsl_data, data_path, root_sub, freq, enc_in) in IMPUTATION_CONFIGS:
-            for mask_rate in IMPUTATION_MASK_RATES:
-                key = {"model": model, "task_tsl": "imputation",
-                       "dataset": db_data, "mask_rate": mask_rate}
-                if already_ran(results, key):
-                    print(f"[SKIP] {model}/{db_data}/mask={mask_rate}")
-                    continue
-                args = [
-                    "--task_name", "imputation",
-                    "--is_training", "1",
-                    "--model_id", f"{db_data}_mask{mask_rate}",
-                    "--model", model,
-                    "--data", tsl_data,
-                    "--root_path", str(Path(data_root) / root_sub) + "/",
-                    "--data_path", data_path,
-                    "--features", "M",
-                    "--freq", freq,
-                    "--seq_len", "96",
-                    "--label_len", "0",
-                    "--pred_len", "0",
-                    "--mask_rate", str(mask_rate),
-                    "--enc_in", str(enc_in),
-                    "--dec_in", str(enc_in),
-                    "--c_out", str(enc_in),
-                    "--batch_size", "32",
-                    "--train_epochs", "10",
-                    "--patience", "3",
-                    "--itr", "1",
-                ] + model_args(model)
-                rc, log = run_tsl(args, model)
-                metrics = parse_tsl_log(log, "imputation")
-                entry = {**key, "metrics": metrics, "rc": rc,
-                         "ts": datetime.utcnow().isoformat()}
-                record_result(results, entry, key)
-
-
-def run_anomaly(models, data_root, results):
-    for model in models:
-        for (db_name, tsl_data, root_sub, enc_in, anomaly_ratio) in ANOMALY_CONFIGS:
-            key = {"model": model, "task_tsl": "anomaly_detection", "dataset": db_name}
-            if already_ran(results, key):
-                print(f"[SKIP] {model}/{db_name}")
-                continue
-            args = [
-                "--task_name", "anomaly_detection",
-                "--is_training", "1",
-                "--model_id", db_name,
-                "--model", model,
-                "--data", tsl_data,
-                "--root_path", str(Path(data_root) / root_sub) + "/",
-                "--features", "M",
-                "--seq_len", "100",
-                "--label_len", "0",
-                "--pred_len", "0",
-                "--anomaly_ratio", str(anomaly_ratio),
-                "--enc_in", str(enc_in),
-                "--dec_in", str(enc_in),
-                "--c_out", str(enc_in),
-                "--batch_size", "128",
-                "--train_epochs", "10",
-                "--patience", "3",
-                "--itr", "1",
-            ] + model_args(model)
-            rc, log = run_tsl(args, model)
-            metrics = parse_tsl_log(log, "anomaly_detection")
-            entry = {**key, "metrics": metrics, "rc": rc,
-                     "ts": datetime.utcnow().isoformat()}
-            record_result(results, entry, key)
-
-
-def run_classification(models, data_root, results):
-    for model in models:
-        for (db_name, root_sub) in CLASSIFICATION_CONFIGS:
-            key = {"model": model, "task_tsl": "classification", "dataset": db_name}
-            if already_ran(results, key):
-                print(f"[SKIP] {model}/{db_name}")
-                continue
-            args = [
-                "--task_name", "classification",
-                "--is_training", "1",
-                "--model_id", db_name,
-                "--model", model,
-                "--data", "UEA",
-                "--root_path", str(Path(data_root) / root_sub) + "/",
-                "--batch_size", "16",
-                "--train_epochs", "20",
-                "--patience", "5",
-                "--itr", "1",
-            ] + model_args(model)
-            rc, log = run_tsl(args, model)
-            metrics = parse_tsl_log(log, "classification")
-            entry = {**key, "metrics": metrics, "rc": rc,
-                     "ts": datetime.utcnow().isoformat()}
-            record_result(results, entry, key)
-
-
-# ─── CLI ─────────────────────────────────────────────────────────────────────
-
-ALL_TASKS = ["long_term", "short_term", "imputation", "anomaly_detection", "classification"]
-ALL_MODELS = list(MODEL_DEFAULTS.keys())
 
 def main():
-    check_dependencies()
-
-    parser = argparse.ArgumentParser(description="Run TSL benchmark sweep")
-    parser.add_argument("--tasks",    nargs="+", default=ALL_TASKS,
-                        choices=ALL_TASKS,
-                        help="Which tasks to run")
-    parser.add_argument("--models",   nargs="+", default=ALL_MODELS,
-                        help="Which models to run (exact TSL model names)")
-    parser.add_argument("--data_root", default=str(TSL_DIR / "dataset"),
-                        help="Root folder containing all benchmark datasets")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--tasks", nargs="+", choices=ALL_TASKS, default=ALL_TASKS)
+    parser.add_argument("--models", nargs="+", default=None)
+    parser.add_argument("--datasets", nargs="+", default=None)
+    parser.add_argument("--lookback", type=int, default=None, help="Restrict to one lookback cohort")
+    parser.add_argument("--data_root", default=str(TSL_DIR / "dataset"))
+    parser.add_argument("--results_file", default=str(RESULTS_FILE))
+    parser.add_argument("--verify", action="store_true", help="Check datasets and CUDA without training")
+    parser.add_argument("--plan", action="store_true", help="Print coverage without training or writing files")
     args = parser.parse_args()
-
-    print(f"TSL dir:   {TSL_DIR}")
-    print(f"Data root: {args.data_root}")
-    print(f"Models:    {args.models}")
-    print(f"Tasks:     {args.tasks}")
-
-    if not TSL_DIR.exists():
-        print("ERROR: benchmark/tsl/ submodule not found.")
-        print("Run:  git submodule update --init --recursive")
-        sys.exit(1)
-
-    results = load_results()
-    print(f"Resuming from {len(results)} existing result(s).\n")
-
-    if "long_term"        in args.tasks: run_long_term(args.models, args.data_root, results)
-    if "short_term"       in args.tasks: run_short_term(args.models, args.data_root, results)
-    if "imputation"       in args.tasks: run_imputation(args.models, args.data_root, results)
-    if "anomaly_detection"in args.tasks: run_anomaly(args.models, args.data_root, results)
-    if "classification"   in args.tasks: run_classification(args.models, args.data_root, results)
-
-    print(f"\nDone. {len(results)} result entries saved to {RESULTS_FILE}")
+    try:
+        protocol = load_protocol()
+        plan, blocked = build_plan(args.tasks, args.models, args.datasets, args.lookback)
+    except (ValueError, subprocess.CalledProcessError) as exc:
+        parser.error(str(exc))
+    counts = Counter(e["task_tsl"] for e in plan)
+    print(json.dumps({"protocol": protocol, "experiments": len(plan), "by_task": dict(counts),
+                      "models": sorted({e['model'] for e in plan}),
+                      "models_without_planned_experiments": sorted((set(args.models) if args.models else {p.stem for p in (TSL_DIR / "models").glob("*.py") if p.stem != "__init__"}) - {e['model'] for e in plan}),
+                      "coverage": {model: dict(Counter(e['task_tsl'] for e in plan if e['model'] == model)) for model in sorted({e['model'] for e in plan})}, "datasets": sorted({e['dataset'] for e in plan}),
+                      "blocked_scripts": blocked}, indent=2))
+    if not plan:
+        parser.error("No upstream experiments match the selection")
+    if args.plan:
+        return
+    # Refuse partial datasets before any training; upstream otherwise silently downloads replacements.
+    manifests = {}
+    for exp in plan:
+        paths = required_files(exp, args.data_root)
+        missing = [str(p) for p in paths if not p.is_file() or p.stat().st_size == 0]
+        if missing:
+            parser.error("Missing dataset files (download from R2 first): " + ", ".join(missing))
+        for path in paths:
+            key = path.relative_to(Path(args.data_root).resolve()).as_posix()
+            if key not in manifests:
+                manifests[key] = {"path": key, "size": path.stat().st_size, "sha256": sha256_file(path)}
+    import torch
+    if not torch.cuda.is_available():
+        parser.error("A CUDA GPU is required for this benchmark protocol. --plan works without one.")
+    environment = {"python": platform.python_version(), "platform": platform.platform(),
+                   "gpu": torch.cuda.get_device_name(0), "cuda": torch.version.cuda,
+                   "packages": {d.metadata['Name']: d.version for d in importlib.metadata.distributions() if d.metadata.get('Name')}}
+    if args.verify:
+        print("Dataset files and CUDA verified; no experiments started.")
+        return
+    results_file = Path(args.results_file).resolve()
+    results_file.parent.mkdir(parents=True, exist_ok=True)
+    lock = TSL_DIR / ".benchmark-worker.lock"
+    try:
+        lock_fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        parser.error(f"Worker lock exists: {lock}. Check for a running worker before removing a stale lock.")
+    os.close(lock_fd)
+    failures = 0
+    try:
+        results = json.loads(results_file.read_text(encoding="utf-8")) if results_file.exists() else []
+        for exp in plan:
+            files = [manifests[p.relative_to(Path(args.data_root).resolve()).as_posix()] for p in required_files(exp, args.data_root)]
+            identity = {"protocol": protocol, "config": exp["config"], "script_sha256": exp["script_sha256"],
+                        "dataset_files": files, "environment": environment}
+            run_id = digest(identity)
+            old = next((r for r in results if r.get("run_id") == run_id), None)
+            if old and old.get("status") == "succeeded" and old.get("rc") == 0 and valid_metrics(old.get("metrics", {}), exp["task_tsl"]):
+                print(f"[SKIP] {exp['model']}/{exp['dataset']} {run_id[:12]}")
+                continue
+            print(f"[RUN] {exp['model']}/{exp['dataset']} ({exp['script']})")
+            entry = run_experiment(exp, protocol, args.data_root, results_file.parent, files, environment)
+            if old:
+                results[results.index(old)] = entry
+            else:
+                results.append(entry)
+            save_results(results, results_file)
+            failures += entry["status"] != "succeeded"
+    finally:
+        lock.unlink(missing_ok=True)
+    print(f"Completed {len(plan)} planned experiments; failures={failures}. Results: {results_file}")
+    if failures:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

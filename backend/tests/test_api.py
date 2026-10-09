@@ -2,6 +2,42 @@ import pytest
 from httpx import AsyncClient, ASGITransport
 from app.main import app
 
+
+@pytest.mark.parametrize("kind,filename,content", [
+    ("datasets", "series.csv", b"date,value\n2026-01-01,1\n"),
+    ("models", "model.py", b"class ForecastModel:\n    pass\n"),
+])
+async def test_upload_review_and_download_with_lazy_storage_dirs(admin_headers, monkeypatch, tmp_path, kind, filename, content):
+    from app.services import file_service
+
+    root = tmp_path / "uploads"
+    monkeypatch.setattr(file_service, "UPLOAD_BASE_DIR", root)
+    monkeypatch.setattr(file_service, "DATASET_TEMP_DIR", root / "datasets" / "temp")
+    monkeypatch.setattr(file_service, "MODEL_TEMP_DIR", root / "models" / "temp")
+    monkeypatch.setattr(file_service, "PUBLISHED_UPLOAD_DIR", root / "published")
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test", headers=admin_headers) as client:
+        uploaded = await client.post(f"/{kind}/upload-file", files={"file": (f"nested/{filename}", content)})
+        assert uploaded.status_code == 201, uploaded.text
+        stored = uploaded.json()
+        assert stored["original_filename"] == filename
+        temporary = root / kind / "temp" / stored["uuid"] / filename
+        assert temporary.read_bytes() == content
+        assert {path.name for path in root.iterdir()} == {kind}
+
+        payload = {"name": f"Submitted-{kind}", "file_uuid": stored["uuid"]}
+        if kind == "datasets":
+            payload["domain"] = "Test"
+        submitted = await client.post(f"/{kind}/submit", json=payload)
+        assert submitted.status_code == 201, submitted.text
+        reviewed = await client.post(f"/admin/{kind}/submissions/{submitted.json()['uuid']}/review", json={"status": "approved"})
+        assert reviewed.status_code == 200, reviewed.text
+        assert reviewed.json()["is_published"] is True
+        assert (root / "published" / stored["uuid"] / filename).read_bytes() == content
+        assert not temporary.exists()
+        downloaded = await client.get(f"/files/download/{stored['uuid']}")
+        assert downloaded.status_code == 200 and downloaded.content == content
+
+
 @pytest.mark.asyncio
 async def test_health():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
@@ -10,7 +46,7 @@ async def test_health():
     assert response.json() == {"status": "healthy"}
 
 @pytest.mark.asyncio
-async def test_tasks_seeded():
+async def test_tasks_list():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         response = await ac.get("/tasks")
     assert response.status_code == 200
@@ -254,43 +290,8 @@ async def test_invalid_lookups(admin_headers):
         assert "Model with name 'FakeModel' does not exist." in res.json()["detail"]
 
 
-def test_timesnet_first_in_seed_dict():
-    import ast
-    with open("app/seed.py", "r", encoding="utf-8") as f:
-        source = f.read()
-    tree = ast.parse(source)
-    
-    # Find the seed_mock_data function
-    func_node = None
-    for node in ast.walk(tree):
-        if isinstance(node, ast.AsyncFunctionDef) and node.name == "seed_mock_data":
-            func_node = node
-            break
-            
-    assert func_node is not None, "seed_mock_data function not found in app/seed.py"
-    
-    # Find the models_to_seed dictionary definition
-    dict_node = None
-    for node in ast.walk(func_node):
-        if isinstance(node, ast.Assign):
-            for target in node.targets:
-                if isinstance(target, ast.Name) and target.id == "models_to_seed":
-                    if isinstance(node.value, ast.Dict):
-                        dict_node = node.value
-                        break
-    
-    assert dict_node is not None, "models_to_seed dict not found in seed_mock_data"
-    assert len(dict_node.keys) > 0, "models_to_seed dict is empty"
-    
-    # Verify the first key is "TimesNET"
-    first_key_node = dict_node.keys[0]
-    assert isinstance(first_key_node, ast.Constant) or isinstance(first_key_node, ast.Str)
-    first_key_val = first_key_node.value if hasattr(first_key_node, "value") else first_key_node.s
-    assert first_key_val == "TimesNET", f"Expected 'TimesNET' to be the first model in models_to_seed, got '{first_key_val}'"
-
-
 @pytest.mark.asyncio
-async def test_mase_and_owa_seeded():
+async def test_mase_and_owa_metric_direction():
     # MASE and OWA should be in Metric
     from app.models.models import Metric
     mase = await Metric.filter(name="MASE").first()

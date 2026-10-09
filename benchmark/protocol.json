@@ -1,0 +1,6 @@
+{
+  "name": "tsl-scripts-v1",
+  "tsl_commit": "4e938a1767106324dd753b2a44832bf870a0252e",
+  "training_seed": 2021,
+  "description": "Training commands from the pinned upstream scripts. Zero-shot, augmentation and scripts requiring model source edits are separate protocols."
+}

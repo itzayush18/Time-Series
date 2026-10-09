@@ -1,238 +1,120 @@
 #!/usr/bin/env python3
-"""
-benchmark/upload_results.py
-============================
-Reads benchmark/results/results.json (produced by run_benchmark.py) and
-POSTs every metric value to your leaderboard API.
-
-Usage:
-
-    python upload_results.py \
-        --api_url http://localhost:8000
-
-    # Or with an already-obtained token:
-    python upload_results.py \\
-        --api_url http://localhost:8000 \\
-        --token   <jwt>
-
-Options:
-    --dry_run      Print what would be uploaded without actually posting.
-    --skip_errors  Continue on HTTP errors instead of aborting.
-    --results_file Path to results.json (default: ./results/results.json)
-"""
-
+"""Upload only successful, traceable benchmark results; dry runs are entirely offline."""
 import argparse
 import json
 import os
-import sys
+import re
 from pathlib import Path
 
-BENCHMARK_DIR = Path(__file__).parent.resolve()
-REPO_ROOT = BENCHMARK_DIR.parent
+from protocol import BENCHMARK_DIR, dataset_name, digest, load_environment
+from run_benchmark import valid_metrics
 
-for env_path in [
-    REPO_ROOT / "backend.env",
-    REPO_ROOT / "backend" / ".env",
-    REPO_ROOT / ".env",
-]:
-    if env_path.exists():
-        try:
-            from dotenv import load_dotenv
-            load_dotenv(env_path)
-            break
-        except ImportError:
-            with open(env_path, "r", encoding="utf-8") as f:
-                for line in f:
-                    line = line.strip()
-                    if line and not line.startswith("#") and "=" in line:
-                        k, v = line.split("=", 1)
-                        os.environ.setdefault(k.strip(), v.strip())
-            break
 
-try:
-    import httpx
-except ImportError:
-    import subprocess, sys as _sys
-    subprocess.run([_sys.executable, "-m", "pip", "install", "httpx"], check=True)
-    import httpx
-
-# ─── dataset name normalisation ───────────────────────────────────────────────
-# TSL task names → your DB task names
 TASK_MAP = {
-    "long_term_forecast":  "long_term_forecasting",
-    "short_term_forecast": "short_term_forecasting",
-    "imputation":          "imputation",
-    "anomaly_detection":   "anomaly_detection",
-    "classification":      "classification",
+    "long_term_forecast": "long_term_forecasting", "short_term_forecast": "short_term_forecasting",
+    "imputation": "imputation", "anomaly_detection": "anomaly_detection", "classification": "classification",
 }
-
-# TSL data names → leaderboard DB dataset names (must match what's seeded in your DB)
-DATASET_NAME_MAP = {
-    "ETTh1":            "ETTh1",
-    "ETTh2":            "ETTh2",
-    "ETTm1":            "ETTm1",
-    "ETTm2":            "ETTm2",
-    "Weather":          "Weather",
-    "Exchange":         "Exchange-Rate",
-    "Traffic":          "Traffic",
-    "ILI":              "ILI",
-    "M4-Monthly":       "M4-Monthly",
-    "M4-Yearly":        "M4-Yearly",
-    "M4-Quarterly":     "M4-Quarterly",
-    "M4-Weekly":        "M4-Weekly",
-    "M4-Daily":         "M4-Daily",
-    "M4-Hourly":        "M4-Hourly",
-    "SMD":              "SMD",
-    "MSL":              "MSL",
-    "SMAP":             "SMAP",
-    "SWaT":             "SWaT",
-    "PSM":              "PSM",
-    "EthanolConcentration": "EthanolConcentration",
-    "FaceDetection":        "FaceDetection",
-    "Handwriting":          "Handwriting",
-    "Heartbeat":            "Heartbeat",
-    "JapaneseVowels":       "JapaneseVowels",
-    "PEMS-SF":              "PEMS-SF",
-    "SelfRegulationSCP1":   "SelfRegulationSCP1",
-    "SelfRegulationSCP2":   "SelfRegulationSCP2",
-    "SpokenArabicDigits":   "SpokenArabicDigits",
-    "UWaveGestureLibrary":  "UWaveGestureLibrary",
-}
-
-# ─── helpers ──────────────────────────────────────────────────────────────────
-
-def login(api_url: str, username: str, password: str) -> str:
-    resp = httpx.post(
-        f"{api_url}/auth/login",
-        json={"username": username, "password": password, "admin_login": True},
-        timeout=30,
-    )
-    resp.raise_for_status()
-    return resp.json()["access_token"]
+DATASET_NAME_MAP = {"Exchange-Rate": "Exchange", "electricity": "ECL", "SWAT": "SWaT"}
 
 
-def ensure_model(client: httpx.Client, api_url: str, model_name: str, dry_run: bool) -> bool:
-    """Create model if it doesn't exist. Returns True if ok."""
-    r = client.get(f"{api_url}/models", timeout=10)
-    existing = {m["name"] for m in r.json()} if r.is_success else set()
-    if model_name in existing:
-        return True
-    if dry_run:
-        print(f"  [DRY] Would create model: {model_name}")
-        return True
-    r2 = client.post(f"{api_url}/models", json={"name": model_name}, timeout=10)
-    if r2.is_success:
-        print(f"  [+] Created model: {model_name}")
-        return True
-    print(f"  [WARN] Could not create model {model_name}: {r2.status_code} {r2.text}")
-    return False
+def entry_payloads(entry):
+    if entry.get("rc") != 0 or entry.get("status") != "succeeded":
+        raise ValueError("Run did not complete successfully")
+    task = entry.get("task_tsl")
+    if task not in TASK_MAP or not valid_metrics(entry.get("metrics", {}), task):
+        raise ValueError("Missing or invalid task metrics")
+    run_id = entry.get("run_id", "")
+    provenance = entry.get("provenance") or {}
+    identity_keys = ("protocol", "config", "script_sha256", "dataset_files", "environment")
+    if not re.fullmatch(r"[a-f0-9]{64}", run_id) or not all(k in provenance for k in identity_keys):
+        raise ValueError("Legacy result has no complete experiment provenance; rerun the benchmark")
+    if digest({k: provenance[k] for k in identity_keys}) != run_id:
+        raise ValueError("Experiment identity does not match provenance")
+    config = provenance["config"]
+    if entry.get("model") != config.get("model") or task != config.get("task_name"):
+        raise ValueError("Model/task does not match provenance")
+    if entry.get("dataset") != dataset_name(config):
+        raise ValueError("Dataset does not match provenance")
+    lookback = config["seq_len"] if task in {"long_term_forecast", "short_term_forecast", "imputation"} else None
+    horizon = config["pred_len"] if task in {"long_term_forecast", "short_term_forecast"} else None
+    mask = config["mask_rate"] if task == "imputation" else None
+    for name, expected in (("lookback_window", lookback), ("horizon", horizon), ("mask_rate", mask)):
+        if entry.get(name) != expected:
+            raise ValueError(f"{name} does not match provenance")
+    return [{"model_name": entry["model"], "dataset_name": DATASET_NAME_MAP.get(entry["dataset"], entry["dataset"]),
+             "task_name": TASK_MAP[task], "metric_name": metric, "value": value,
+             "prediction_horizon": horizon, "lookback_window": lookback, "mask_rate": mask,
+             "run_id": run_id, "provenance": provenance} for metric, value in entry["metrics"].items()]
 
 
-def post_result(client: httpx.Client, api_url: str, payload: dict,
-                dry_run: bool, skip_errors: bool) -> bool:
-    if dry_run:
-        print(f"  [DRY] POST /results {payload}")
-        return True
-    r = client.post(f"{api_url}/results", json=payload, timeout=30)
-    if r.is_success:
-        return True
-    msg = f"  [ERR] {r.status_code}: {r.text[:200]} | payload={payload}"
-    if skip_errors:
-        print(msg)
-        return False
-    raise RuntimeError(msg)
+def login(api_url, username, password):
+    import httpx
 
+    response = httpx.post(f"{api_url}/auth/login", json={"username": username, "password": password, "admin_login": True}, timeout=30)
+    response.raise_for_status()
+    return response.json()["access_token"]
 
-# ─── main ─────────────────────────────────────────────────────────────────────
 
 def main():
-    parser = argparse.ArgumentParser(description="Upload benchmark results to leaderboard API")
-    parser.add_argument("--api_url",      default=os.getenv("API_URL", "http://localhost:8000"))
-    parser.add_argument("--username",     default=os.getenv("SUPERADMIN_USERNAME", "superadmin"))
-    parser.add_argument("--password",     default=os.getenv("SUPERADMIN_PASSWORD", "zdDxf_Die3AdoORAHuTiJgBmWlEgzEE1"))
-    parser.add_argument("--token",        default=None, help="JWT token (skip login)")
-    parser.add_argument("--results_file", default=str(Path(__file__).parent / "results" / "results.json"))
-    parser.add_argument("--dry_run",      action="store_true")
-    parser.add_argument("--skip_errors",  action="store_true")
+    load_environment()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--api_url", default=os.getenv("API_URL", "http://localhost:8000"))
+    parser.add_argument("--username", default=os.getenv("SUPERADMIN_USERNAME", "superadmin"))
+    parser.add_argument("--password", default=os.getenv("SUPERADMIN_PASSWORD"))
+    parser.add_argument("--token", default=os.getenv("BENCHMARK_API_TOKEN"))
+    parser.add_argument("--results_file", default=str(BENCHMARK_DIR / "results" / "results.json"))
+    parser.add_argument("--dry_run", action="store_true")
+    parser.add_argument("--skip_errors", action="store_true")
     args = parser.parse_args()
+    raw = json.loads(Path(args.results_file).read_text(encoding="utf-8"))
+    payloads, skipped = [], 0
+    for entry in raw:
+        try:
+            payloads.extend(entry_payloads(entry))
+        except (ValueError, KeyError, TypeError) as exc:
+            print(f"[SKIP] {entry.get('model')}/{entry.get('dataset')}: {exc}")
+            skipped += 1
+    if not payloads:
+        parser.error("No successful results with complete provenance to upload")
+    if args.dry_run:
+        for payload in payloads:
+            print(json.dumps({k: v for k, v in payload.items() if k != "provenance"}, allow_nan=False))
+        print(f"Dry run: metrics={len(payloads)}, skipped_runs={skipped}")
+        return
+    if not args.token and not args.password:
+        parser.error("Set SUPERADMIN_PASSWORD or supply --token")
+    import httpx
 
     api_url = args.api_url.rstrip("/")
-    results_path = Path(args.results_file)
-    if not results_path.exists():
-        print(f"ERROR: {results_path} not found. Run run_benchmark.py first.")
-        sys.exit(1)
-
-    raw = json.loads(results_path.read_text())
-    print(f"Loaded {len(raw)} result entries from {results_path}")
-
-    # Obtain token
-    if args.token:
-        token = args.token
-    else:
-        print(f"Logging in to {api_url} as {args.username} …")
-        token = login(api_url, args.username, args.password)
-        print("  Logged in.")
-
-    headers = {"Authorization": f"Bearer {token}"}
-    posted = skipped = errors = 0
-
-    with httpx.Client(headers=headers, timeout=30, follow_redirects=True) as client:
-        seen_models: set = set()
-
-        for entry in raw:
-            model_name   = entry.get("model", "")
-            tsl_task     = entry.get("task_tsl", "")
-            dataset_key  = entry.get("dataset", "")
-            metrics      = entry.get("metrics", {})
-            horizon      = entry.get("horizon")      # int or None
-            mask_rate    = entry.get("mask_rate")    # float or None
-            rc           = entry.get("rc", 0)
-
-            # Skip failed runs
-            if rc != 0 and not metrics:
-                skipped += 1
-                continue
-
-            task_name    = TASK_MAP.get(tsl_task)
-            dataset_name = DATASET_NAME_MAP.get(dataset_key, dataset_key)
-
-            if not task_name or not metrics:
-                skipped += 1
-                continue
-
-            # Ensure model exists once per run
-            if model_name not in seen_models:
-                ensure_model(client, api_url, model_name, args.dry_run)
-                seen_models.add(model_name)
-
-            for metric_name, value in metrics.items():
-                if value is None:
-                    continue
-
-                # prediction_horizon: use horizon for forecast, mask_rate×1000 for imputation
-                pred_horizon = None
-                if horizon is not None:
-                    pred_horizon = int(horizon)
-                elif mask_rate is not None:
-                    pred_horizon = int(mask_rate * 1000)  # e.g. 0.25 → 250
-
-                payload = {
-                    "model_name":         model_name,
-                    "dataset_name":       dataset_name,
-                    "task_name":          task_name,
-                    "metric_name":        metric_name,
-                    "value":              round(float(value), 6),
-                    "prediction_horizon": pred_horizon,
-                    "lookback_window":    96,
-                }
-
-                ok = post_result(client, api_url, payload, args.dry_run, args.skip_errors)
-                if ok:
-                    posted += 1
-                else:
-                    errors += 1
-
-    print(f"\nDone. posted={posted}, skipped={skipped}, errors={errors}")
+    token = args.token or login(api_url, args.username, args.password)
+    errors = posted = 0
+    with httpx.Client(headers={"Authorization": f"Bearer {token}"}, timeout=30, follow_redirects=True) as client:
+        response = client.get(f"{api_url}/openapi.json")
+        response.raise_for_status()
+        properties = response.json()["components"]["schemas"]["ResultCreate"]["properties"]
+        if not {"run_id", "mask_rate", "provenance"}.issubset(properties):
+            parser.error("Backend schema lacks benchmark provenance fields; restore the current prod.sql before upload")
+        response = client.get(f"{api_url}/models")
+        response.raise_for_status()
+        existing = {m["name"] for m in response.json()}
+        for payload in payloads:
+            try:
+                model = payload["model_name"]
+                if model not in existing:
+                    response = client.post(f"{api_url}/models", json={"name": model})
+                    response.raise_for_status()
+                    existing.add(model)
+                response = client.post(f"{api_url}/results", json=payload)
+                response.raise_for_status()
+                posted += 1
+            except httpx.HTTPError as exc:
+                errors += 1
+                if not args.skip_errors:
+                    raise
+                print(f"[ERROR] {payload['model_name']}/{payload['dataset_name']}/{payload['metric_name']}: {exc}")
+    print(f"Uploaded metrics={posted}, skipped_runs={skipped}, errors={errors}")
+    if errors:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

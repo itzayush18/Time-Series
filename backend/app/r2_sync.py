@@ -4,15 +4,15 @@
     python -m app.r2_sync --check      # verify credentials and bucket, then exit
     python -m app.r2_sync --dry-run    # print the plan, no uploads, no DB writes
     python -m app.r2_sync              # upload, then map
-    python -m app.r2_sync --source "D:/Projects/Time Series/all_datasets"
+    python -m app.r2_sync --source /path/to/tsl/dataset
 
 The bucket is private and nothing here is served publicly, so `storage_path`
 holds an `r2://<bucket>/<key>` reference instead of a local path and
 `file_service.resolve_stored_path` refuses it rather than reporting a
 misleading "missing from disk".
 
-Idempotent: an object already in the bucket at the same byte size is not
-re-uploaded, and `stored_files` rows are matched on (dataset, storage_path).
+Idempotent: an object already in the bucket with the same SHA-256 is not
+re-uploaded, and `stored_files` rows are matched on storage_path.
 """
 import argparse
 import asyncio
@@ -30,7 +30,7 @@ from botocore.exceptions import ClientError
 from app.database import init_db, close_db  # importing this runs load_dotenv()
 from app.models.models import Dataset, StoredFile
 
-DEFAULT_SOURCE = Path("D:/Projects/Time Series/all_datasets")
+DEFAULT_SOURCE = Path(__file__).resolve().parents[2] / "benchmark" / "tsl" / "dataset"
 KEY_PREFIX = "datasets"
 
 # .ts here is the sktime time-series text format; mimetypes calls it MPEG-TS.
@@ -139,7 +139,7 @@ def r2_client() -> tuple[object, str]:
         if not value
     ]
     if missing:
-        sys.exit(f"Not set in backend/.env: {', '.join(missing)}")
+        sys.exit(f"Not set in backend.env or environment: {', '.join(missing)}")
 
     client = boto3.client(
         "s3",
@@ -190,16 +190,18 @@ def sha256_of(path: Path) -> str:
 
 
 def upload(client, bucket: str, path: Path, key: str) -> str:
-    """Puts the object unless one of the same size is already there.
+    """Puts the object unless the same SHA-256 content is already there.
     Returns "uploaded" or "present"."""
     size = path.stat().st_size
+    checksum = sha256_of(path)
     try:
-        if client.head_object(Bucket=bucket, Key=key)["ContentLength"] == size:
+        existing = client.head_object(Bucket=bucket, Key=key)
+        if existing["ContentLength"] == size and existing.get("Metadata", {}).get("sha256") == checksum:
             return "present"
     except ClientError as exc:
         if exc.response["Error"]["Code"] not in ("404", "NoSuchKey", "NotFound"):
             raise
-    client.upload_file(str(path), bucket, key, ExtraArgs={"ContentType": mime_of(path)})
+    client.upload_file(str(path), bucket, key, ExtraArgs={"ContentType": mime_of(path), "Metadata": {"sha256": checksum}})
     return "uploaded"
 
 

@@ -10,13 +10,20 @@ backend.env
 backend/uploads/
 uploads/
 
-# Database dumps from `python -m app.dump_sql`
+# Private schema/data snapshots from `python -m app.db export`
 *.sql
-!prod.sql
-!backend/prod.sql
+backups/
 
 # Benchmark outputs and local dataset files
 benchmark/results/
 benchmark/tsl/dataset/
 benchmark/tsl/checkpoints/
 benchmark/tsl/m4_results/
+
+benchmark.env
+benchmark/tsl/.benchmark-worker.lock
+
+# Local environments, caches and incomplete database exports
+.venv/
+.pytest_cache/
+*.sql.tmp

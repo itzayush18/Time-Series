@@ -60,10 +60,8 @@ class Dataset(TortoiseModel):
     file = fields.ForeignKeyField("models.StoredFile", related_name="datasets", null=True, on_delete=fields.SET_NULL)
     # The catalogue corpus in object storage, populated by app/r2_sync.py, as
     # opposed to `file` above which is the single upload from a user submission.
-    # Many-to-many because a dataset has several files and the m4 files
-    # (M4-info.csv, the Naive2 baseline, the npz pair) are shared by all six
-    # M4-* rows. A plain FK back from StoredFile would make datasets and
-    # stored_files mutually dependent, which generate_schemas cannot order.
+    # Many-to-many: datasets have several files, and the M4 metadata/baseline
+    # files are shared by all six M4 subsets.
     stored_files = fields.ManyToManyField(
         "models.StoredFile", related_name="linked_datasets", through="dataset_files"
     )
@@ -174,10 +172,8 @@ class TaskMetric(TortoiseModel):
     """Which metrics a task accepts, and which one drives its ranking.
 
     This replaces the TASK_METRIC_MAPPING / task_primary_metric dict literals so
-    a task or metric added through the admin panel is usable immediately. It is a
-    separate table rather than a column on `tasks` on purpose: generate_schemas()
-    creates missing tables but never ALTERs an existing one, so a new column would
-    silently not appear on a database that already has `tasks`.
+    a task or metric added through the admin panel is usable immediately. Each
+    task/metric association is stored independently and managed through the API.
 
     A task with no rows here accepts any metric — an admin should not have to
     configure this before results can be recorded.
@@ -204,6 +200,9 @@ class Result(TortoiseModel):
     value = fields.FloatField()
     prediction_horizon = fields.IntField(null=True)
     lookback_window = fields.IntField(null=True)
+    mask_rate = fields.FloatField(null=True)
+    run_id = fields.CharField(max_length=64, null=True)
+    provenance = fields.JSONField(null=True)
     created_at = fields.DatetimeField(auto_now_add=True)
 
     class Meta:

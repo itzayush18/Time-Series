@@ -9,15 +9,11 @@ from app.models.models import StoredFile
 # Configuration
 UPLOAD_BASE_DIR = Path(os.getenv("UPLOAD_STORAGE_DIR", "uploads")).resolve()
 
-# Legacy flat dirs (kept for backward compat with existing stored_files rows)
-TEMP_UPLOAD_DIR = UPLOAD_BASE_DIR / "temp"
+# Keep the published path compatible with existing stored_files rows.
 PUBLISHED_UPLOAD_DIR = UPLOAD_BASE_DIR / "published"
 
-# Typed subdirs
 DATASET_TEMP_DIR = UPLOAD_BASE_DIR / "datasets" / "temp"
-DATASET_PUBLISHED_DIR = UPLOAD_BASE_DIR / "datasets" / "published"
 MODEL_TEMP_DIR = UPLOAD_BASE_DIR / "models" / "temp"
-MODEL_PUBLISHED_DIR = UPLOAD_BASE_DIR / "models" / "published"
 
 MAX_FILE_SIZE_BYTES = 500 * 1024 * 1024  # 500 MB
 
@@ -30,17 +26,6 @@ ALLOWED_MODEL_EXTENSIONS = {
     ".py",  # Python model files only (e.g. TimesNet.py, PatchTST.py)
 }
 
-# Keep the old set as alias so any existing callers still work
-ALLOWED_EXTENSIONS = ALLOWED_DATASET_EXTENSIONS
-
-
-def ensure_upload_dirs():
-    TEMP_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-    PUBLISHED_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-    DATASET_TEMP_DIR.mkdir(parents=True, exist_ok=True)
-    DATASET_PUBLISHED_DIR.mkdir(parents=True, exist_ok=True)
-    MODEL_TEMP_DIR.mkdir(parents=True, exist_ok=True)
-    MODEL_PUBLISHED_DIR.mkdir(parents=True, exist_ok=True)
 
 async def save_uploaded_file(file: UploadFile, file_type: str = "dataset") -> StoredFile:
     """Streams uploaded file to typed temp storage, calculates SHA-256, validates extension and size.
@@ -49,8 +34,6 @@ async def save_uploaded_file(file: UploadFile, file_type: str = "dataset") -> St
         file: The uploaded file.
         file_type: Either 'dataset' or 'model'. Controls storage location and allowed extensions.
     """
-    ensure_upload_dirs()
-
     if file_type == "model":
         allowed_exts = ALLOWED_MODEL_EXTENSIONS
         temp_dir = MODEL_TEMP_DIR

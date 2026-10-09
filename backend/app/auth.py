@@ -1,6 +1,4 @@
-"""
-JWT Authentication utilities for the Admin Panel.
-"""
+"""Account provisioning, password hashing and JWT authentication."""
 import os
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
@@ -16,8 +14,7 @@ from jose import JWTError, jwt
 
 # Import order must not decide whether the secret is found, so load local env
 # files here too — this is a no-op when database.py already loaded them.
-load_dotenv()
-load_dotenv(Path(__file__).resolve().parents[2] / "backend.env")
+load_dotenv(Path(__file__).resolve().parents[2] / "backend.env", override=False)
 
 # No default. A fallback literal means a deployment that forgets the variable
 # boots anyway and anyone can mint a token for the seeded superadmin.
@@ -52,6 +49,59 @@ def verify_password(plain: str, hashed: str) -> bool:
         return bcrypt.checkpw(plain.encode(), hashed.encode())
     except ValueError:
         return False
+
+
+async def sync_superadmin_from_env() -> None:
+    """Apply optional environment credentials after the SQL schema is restored.
+
+    An unset/empty password disables provisioning. Existing accounts must
+    already be superadmins; their profile and active status are preserved.
+    """
+    password = os.getenv("SUPERADMIN_PASSWORD")
+    if not password:
+        return
+
+    from pydantic import TypeAdapter, ValidationError
+    from app.models.models import User
+    from app.schemas.schemas import NormalisedEmail, StrongPassword
+
+    username = os.getenv("SUPERADMIN_USERNAME", "superadmin").strip().lower()
+    if not 3 <= len(username) <= 100:
+        raise ValueError("SUPERADMIN_USERNAME must contain 3 to 100 characters.")
+    if len(password.encode()) > MAX_PASSWORD_BYTES:
+        raise ValueError(f"SUPERADMIN_PASSWORD must be at most {MAX_PASSWORD_BYTES} bytes.")
+    try:
+        TypeAdapter(StrongPassword).validate_python(password)
+    except ValidationError:
+        raise ValueError("SUPERADMIN_PASSWORD does not meet the signup password policy.") from None
+
+    user = await User.get_or_none(username__iexact=username)
+    if user is None:
+        email = (os.getenv("SUPERADMIN_EMAIL") or "").strip() or None
+        if email:
+            try:
+                email = TypeAdapter(NormalisedEmail).validate_python(email)
+            except ValidationError:
+                raise ValueError("SUPERADMIN_EMAIL must be a valid email address.") from None
+        # get_or_create also handles two API processes bootstrapping together.
+        user, created = await User.get_or_create(
+            username=username,
+            defaults={
+                "password_hash": hash_password(password),
+                "role": "superadmin",
+                "full_name": "Platform Superadmin",
+                "email": email,
+                "education": "N/A",
+            },
+        )
+        if created:
+            return
+    if user.role != "superadmin":
+        raise ValueError("The configured account is not a superadmin; refusing to change its role or password.")
+    if not verify_password(password, user.password_hash):
+        user.password_hash = hash_password(password)
+        await user.save(update_fields=["password_hash"])
+
 
 # ─── Account Creation ─────────────────────────────────────────────────────────
 

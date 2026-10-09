@@ -7,14 +7,23 @@ os.environ["DATABASE_URL"] = "postgres://postgres:postgres@localhost:5432/ts_lea
 # app.auth refuses to import without this; tests never issue real-world tokens.
 os.environ.setdefault("ADMIN_SECRET_KEY", "test-only-secret")
 
-from httpx import ASGITransport, AsyncClient
-
 from app.database import init_db, close_db
-from app.seed import seed_tasks_and_metrics
+from app.models.models import Metric, Task, TaskMetric
+
+
+TEST_TASK_METRICS = {
+    "long_term_forecasting": ["MSE", "MAE"],
+    "short_term_forecasting": ["SMAPE", "OWA", "MASE"],
+    "imputation": ["MSE", "MAE"],
+    "classification": ["Accuracy"],
+    "anomaly_detection": ["F1", "Precision", "Recall"],
+}
 
 @pytest.fixture(autouse=True)
 async def clean_database():
-    """Initialize Tortoise, clean the database tables, and re-seed static values for each test case."""
+    """Rebuild only the test database and add minimal task/metric fixtures."""
+    db_name = os.environ["DATABASE_URL"].rsplit("/", 1)[-1]
+    assert db_name.endswith("_test"), f"refusing to wipe non-test database {db_name!r}"
     await init_db()
 
     from tortoise.connection import connections
@@ -23,13 +32,23 @@ async def clean_database():
     # tables but never ALTERs, so a new column on an existing table would never
     # reach the test database. The assert is the only thing between this and a
     # real one.
-    db_name = os.environ["DATABASE_URL"].rsplit("/", 1)[-1]
-    assert db_name.endswith("_test"), f"refusing to wipe non-test database {db_name!r}"
     await conn.execute_query("DROP SCHEMA public CASCADE;")
     await conn.execute_query("CREATE SCHEMA public;")
 
     await Tortoise.generate_schemas()
-    await seed_tasks_and_metrics()
+    metrics = {}
+    for names in TEST_TASK_METRICS.values():
+        for name in names:
+            if name not in metrics:
+                metrics[name] = await Metric.create(
+                    name=name, higher_is_better=name in {"Accuracy", "F1", "Precision", "Recall"}
+                )
+    for name, names in TEST_TASK_METRICS.items():
+        task = await Task.create(name=name)
+        for order, metric_name in enumerate(names):
+            await TaskMetric.create(
+                task=task, metric=metrics[metric_name], is_primary=order == 0, sort_order=order
+            )
 
     yield
 

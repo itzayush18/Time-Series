@@ -114,6 +114,9 @@ class ResultRepository:
         value: float,
         prediction_horizon: Optional[int] = None,
         lookback_window: Optional[int] = None,
+        mask_rate: Optional[float] = None,
+        run_id: Optional[str] = None,
+        provenance: Optional[dict] = None,
     ) -> ResultRead:
         existing = await ORMResult.filter(
             model_id=model_id,
@@ -121,11 +124,14 @@ class ResultRepository:
             task_id=task_id,
             metric_id=metric_id,
             prediction_horizon=prediction_horizon,
+            lookback_window=lookback_window,
+            mask_rate=mask_rate,
+            run_id=run_id,
         ).first()
 
         if existing:
             existing.value = value
-            existing.lookback_window = lookback_window
+            existing.provenance = provenance
             await existing.save()
             orm_model = existing
         else:
@@ -137,6 +143,9 @@ class ResultRepository:
                 value=value,
                 prediction_horizon=prediction_horizon,
                 lookback_window=lookback_window,
+                mask_rate=mask_rate,
+                run_id=run_id,
+                provenance=provenance,
             )
         await orm_model.fetch_related("model", "dataset", "dataset__file", "task", "metric")
         return ResultRead.model_validate(orm_model)

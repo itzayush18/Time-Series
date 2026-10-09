@@ -5,10 +5,11 @@ from tortoise import Tortoise
 
 # Load local environment variables. Docker and deployed environments provide
 # these through the process environment, while local commands use backend.env.
-load_dotenv()
-load_dotenv(Path(__file__).resolve().parents[2] / "backend.env")
+load_dotenv(Path(__file__).resolve().parents[2] / "backend.env", override=False)
 
-DATABASE_URL = os.getenv("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/leaderboard")
+DATABASE_URL = os.getenv("DATABASE_URL")
+if not DATABASE_URL:
+    raise RuntimeError("Set DATABASE_URL in backend.env or the process environment.")
 
 TORTOISE_ORM = {
     "connections": {
@@ -16,19 +17,17 @@ TORTOISE_ORM = {
     },
     "apps": {
         "models": {
-            "models": ["app.models.models", "aerich.models"],
+            "models": ["app.models.models"],
             "default_connection": "default",
         }
     },
 }
 
 async def init_db() -> None:
-    """Initialize Tortoise ORM connection and ensure all tables exist."""
+    """Connect to the database provisioned from prod.sql."""
     if Tortoise._inited:
         return
     await Tortoise.init(config=TORTOISE_ORM)
-    # Generate any missing tables (safe=True means no-op if already exist)
-    await Tortoise.generate_schemas(safe=True)
 
 async def close_db() -> None:
     """Close Tortoise ORM connection."""

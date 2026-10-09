@@ -409,6 +409,9 @@ class ResultCreate(BaseModel):
     value: float = Field(..., allow_inf_nan=False)
     prediction_horizon: Optional[int] = Field(None, ge=0, le=1_000_000)
     lookback_window: Optional[int] = Field(None, ge=0, le=1_000_000)
+    mask_rate: Optional[float] = Field(None, gt=0, lt=1, allow_inf_nan=False)
+    run_id: Optional[str] = Field(None, pattern=r"^[a-f0-9]{64}$")
+    provenance: Optional[Dict[str, Any]] = None
 
     @field_validator("model_name", "dataset_name", "task_name", "metric_name")
     @classmethod
@@ -422,6 +425,9 @@ class ResultRead(BaseModel):
     value: float
     prediction_horizon: Optional[int] = None
     lookback_window: Optional[int] = None
+    mask_rate: Optional[float] = None
+    run_id: Optional[str] = None
+    provenance: Optional[Dict[str, Any]] = None
     created_at: datetime
     model: ModelRead
     dataset: DatasetRead

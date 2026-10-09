@@ -12,15 +12,6 @@ from typing import Optional
 
 from app.models.models import Metric, Task, TaskMetric
 
-DEFAULT_TASK_METRICS = {
-    "long_term_forecasting": [("MSE", True), ("MAE", False)],
-    "short_term_forecasting": [("SMAPE", True), ("OWA", False), ("MASE", False)],
-    "imputation": [("MSE", True), ("MAE", False)],
-    "classification": [("Accuracy", True)],
-    "anomaly_detection": [("F1", True), ("Precision", False), ("Recall", False)],
-}
-
-
 async def metrics_for_task(task_id: int) -> list[TaskMetric]:
     return await TaskMetric.filter(task_id=task_id).prefetch_related("metric").order_by("sort_order", "id")
 
@@ -108,45 +99,3 @@ async def set_task_metrics(task: Task, entries: list[tuple[str, bool]]) -> list[
             task=task, metric=metric, is_primary=is_primary, sort_order=order
         ))
     return created
-
-
-async def seed_defaults() -> int:
-    """Populate task_metrics for the five built-in tasks. Idempotent, and skips
-    any task or metric that is not in the database."""
-    created = 0
-    for task_name, metrics in DEFAULT_TASK_METRICS.items():
-        task = await Task.get_or_none(name=task_name)
-        if not task:
-            continue
-        for order, (metric_name, is_primary) in enumerate(metrics):
-            metric = await Metric.get_or_none(name=metric_name)
-            if not metric:
-                continue
-            _, made = await TaskMetric.get_or_create(
-                task=task,
-                metric=metric,
-                defaults={"is_primary": is_primary, "sort_order": order},
-            )
-            created += int(made)
-    return created
-
-
-if __name__ == "__main__":
-    # One-shot populate for a database that predates the task_metrics table:
-    #     uv run python -m app.services.task_metrics
-    import asyncio
-
-    from app.database import close_db, init_db
-
-    async def _run():
-        await init_db()  # generate_schemas creates task_metrics if missing
-        made = await seed_defaults()
-        for cfg in await task_configs():
-            metrics = ", ".join(
-                f"{m['name']}{'*' if m['is_primary'] else ''}" for m in cfg["metrics"]
-            )
-            print(f"  {cfg['name']:<26} {metrics or '(any)'}")
-        print(f"[task_metrics] {made} link(s) added. '*' marks the ranking metric.")
-        await close_db()
-
-    asyncio.run(_run())

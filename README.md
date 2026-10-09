@@ -1,354 +1,171 @@
-# ⚡ Time Series Model Leaderboard & Evaluation Platform
+# Time Series Leaderboard
 
-A comprehensive, high-performance platform for managing, indexing, and ranking the performance of deep learning architectures on time series benchmarks (including forecasting, imputation, classification, and anomaly detection).
+A platform for comparing time series models across **forecasting, imputation, classification and anomaly detection**. Built with Next.js 16, FastAPI and PostgreSQL, with a separate GPU worker reproducing supported scripts from a pinned [Time-Series-Library](https://github.com/thuml/Time-Series-Library) checkout.
 
-This repository is organized as a monorepo consisting of:
-1. **Asynchronous Backend API**: A FastAPI backend utilizing **PostgreSQL** as the database, **Tortoise ORM** for query operations, and **Aerich** for schema migrations. Missing tables are also auto-created from the models on startup.
-2. **Premium Interactive Frontend**: A Next.js 16 (App Router) web application featuring visual analytics, LaTeX-rendered mathematical formulas (via KaTeX), a comprehensive educational guide, an interactive horizon simulator, and a searchable index of 274 landmark time series research papers.
+[Setup](#local-setup) · [Database](#database-workflow) · [Deployment](#docker-deployment) · [Benchmarks](#gpu-worker) · [Checks](#development-checks)
 
----
+## Architecture
 
-## 🏛️ Repository Structure
+```mermaid
+flowchart LR
+    Browser([Browser])
 
-The project consolidates code into clean, highly cohesive architecture layers:
+    subgraph Web["Website · CPU server"]
+        UI["Next.js frontend"]
+        API["FastAPI backend"]
+        DB[("PostgreSQL<br/>catalogue · results · accounts · content")]
+        Files[("Persistent uploads<br/>user datasets and models")]
+        UI <-->|HTTP / JSON| API
+        API <--> DB
+        API <--> Files
+    end
 
-```text
-Time-Series/
-├── backend/                  ← FastAPI backend package directory
-│   ├── app/                  ← FastAPI backend application
-│   │   ├── main.py           ← App entry point and lifespan hooks
-│   │   ├── database.py       ← Tortoise ORM connection config
-│   │   ├── models/           ← Database ORM models (models.py)
-│   │   ├── schemas/          ← Pydantic schemas & validators (schemas.py)
-│   │   ├── repositories/     ← Consolidated database query logic (repos.py)
-│   │   ├── services/         ← Core business and scoring logic (services.py)
-│   │   └── routes/           ← APIRouters (models, datasets, results, leaderboards)
-│   ├── migrations/           ← Aerich schema migrations
-│   ├── DEPLOY.md             ← Dump/restore a database into production
-│   ├── tests/                ← Pytest test suite for backend API routers
-│   ├── pyproject.toml        ← Python dependencies & project configuration
-│   └── backend.env           ← Backend environment variables configuration
-├── frontend/                 ← Next.js frontend web application
-│   ├── public/               ← Static assets
-│   ├── src/
-│   │   ├── app/              ← App Router pages
-│   │   │   ├── page.tsx      ← Dashboard overview & charts
-│   │   │   ├── guide/        ← Time series educational manual
-│   │   │   ├── leaderboard/  ← Leaderboards (overall & task-specific)
-│   │   │   ├── metrics/      ← LaTeX metrics glossary (KaTeX)
-│   │   │   ├── papers/       ← Searchable database of 274 literature papers
-│   │   │   └── globals.css   ← Stylesheet using Tailwind CSS v4 variables
-│   │   ├── components/       ← Reusable UI (Sidebar layout, tables, charts)
-│   │   └── services/         ← API connectors
-│   └── .env                  ← Frontend environment variables configuration
+    R2[("Private Cloudflare R2<br/>benchmark dataset corpus")]
+
+    subgraph Compute["Evaluation · GPU server"]
+        Cache[("SSD / NVMe dataset cache")]
+        Worker["Pinned TSL runner<br/>logs · metrics · provenance"]
+        Cache --> Worker
+    end
+
+    Browser --> UI
+    R2 -->|verified downloads| Cache
+    Worker -->|authenticated result upload| API
+
+    classDef app fill:#eff6ff,stroke:#2563eb,color:#172554
+    classDef storage fill:#ecfdf5,stroke:#059669,color:#064e3b
+    classDef compute fill:#f5f3ff,stroke:#7c3aed,color:#4c1d95
+    class UI,API app
+    class DB,Files,R2,Cache storage
+    class Worker compute
 ```
 
----
+The website reads stored results; evaluation runs separately. User proposals already support uploads and admin review. Automatic evaluation of submitted code is future work.
 
-## 💾 Database Schema
+| Directory | Responsibility |
+| --- | --- |
+| [`backend/app/`](backend/app/) | API, authentication, storage and database commands |
+| [`frontend/src/`](frontend/src/) | Pages, components and API client |
+| [`benchmark/`](benchmark/) | Evaluation commands and protocol |
+| `benchmark/tsl/` | Upstream TSL Git submodule |
+| `prod.sql`, uploads, environment files | Private runtime data; transfer separately from source |
 
-The backend database maps 5 key entities:
+Backend request flow: **routes → services → repositories → ORM models**. Pydantic schemas validate requests and responses. Task metrics, guide content and site settings are database-backed.
 
-1. **Model**: Represents a machine learning architecture (e.g., `PatchTST`, `TimesNet`, `DLinear`).
-2. **Dataset**: Represents a time series benchmark (e.g., `ETTh1`, `ECL`, `Weather`, `Traffic`, `Exchange`).
-3. **Task**: Represents evaluation tasks (`long_term_forecasting`, `short_term_forecasting`, `imputation`, `classification`, `anomaly_detection`).
-4. **Metric**: Holds evaluation metrics:
-   - *Lower is better*: `MSE`, `MAE`, `SMAPE`, `MASE`, `OWA`.
-   - *Higher is better*: `Accuracy`, `F1`, `Precision`, `Recall`.
-5. **Result**: Links a Model, Dataset, Task, and Metric, tracking the evaluated `value` along with optional attributes like `lookback_window` and `prediction_horizon`.
+## Local setup
 
----
+Install **Python 3.12, uv, Node.js 22, npm and PostgreSQL**, including `psql` and `pg_dump` on your PATH. PostgreSQL 17 matches Docker; native dumps require a matching-major export client and the same or a newer destination server.
 
-## 🚀 Setup & Execution
+1. Copy `backend.env.example` to root `backend.env` and obtain the private root `prod.sql`.
+2. Set `DATABASE_URL` to your local database and generate `ADMIN_SECRET_KEY` with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+3. Optionally set `SUPERADMIN_USERNAME`, `SUPERADMIN_PASSWORD` and `SUPERADMIN_EMAIL`. API startup creates the account or updates an existing superadmin's password. The password follows the signup policy; an empty value leaves accounts unchanged. Email is used only for creation. While configured, the environment password is reapplied on restart.
 
-### Backend API Setup
+From `backend/`, seed **once into a new or empty database**, then start the API:
 
-#### Prerequisites
-- Python 3.11+
-- [uv](https://docs.astral.sh/uv/)
-- Running PostgreSQL database instance
-
-#### 1. Install Dependencies
-Navigate to the `backend` directory and install dependencies:
-```bash
-cd backend
-uv sync
-```
-
-#### 2. Configure Environment Variables
-Create `backend.env` in the repository root from `backend.env.example`:
-```env
-DATABASE_URL=postgres://postgres:postgres@localhost:5432/ts_leaderboard
-# Required — the app refuses to start without it.
-# Generate: python -c "import secrets; print(secrets.token_urlsafe(48))"
-ADMIN_SECRET_KEY=<a-long-random-string>
-# Comma-separated browser origins allowed to call the API.
-CORS_ALLOW_ORIGINS=http://localhost:3000
-```
-
-#### 3. Create the Schema
-`Tortoise.generate_schemas(safe=True)` runs on every startup and creates any
-missing table, so an empty database is provisioned by just starting the API.
-Populate it with content:
-```bash
-cd backend
-uv run python -m app.seed
-```
-
-Schema **changes** go through Aerich:
-```bash
-uv run aerich migrate    # generate a migration from model changes
-uv run aerich upgrade    # apply pending migrations
-```
-
-To copy an existing database to another server, dump and restore it instead —
-see [backend/DEPLOY.md](backend/DEPLOY.md).
-
-#### 4. Run the API Server
-Start the development server from the `backend` directory with live reload:
-```bash
-cd backend
+```sh
+uv sync --frozen
+uv run python -m app.db seed
 uv run uvicorn app.main:app --reload
 ```
-Once running, the interactive API documentation is available at:
-**[http://localhost:8000/docs](http://localhost:8000/docs)**
 
----
+In another terminal, from `frontend/`:
 
-### Frontend Web Setup
-
-#### Prerequisites
-- Node.js 18+
-- npm (Node Package Manager)
-
-#### 1. Install Dependencies
-Navigate to the `frontend` directory and install the packages:
-```bash
-cd frontend
-npm install
-```
-
-#### 2. Configure Environment
-By default, the frontend is configured to call the local FastAPI backend at `http://localhost:8000`.
-
-#### 3. Run Frontend Development Server
-```bash
+```sh
+npm ci
 npm run dev
 ```
-Open your browser and navigate to:
-👉 **[http://localhost:3000](http://localhost:3000)**
 
-#### 4. Build Production Bundle
-To compile and test static page generation:
-```bash
-npm run build
+**Website:** http://localhost:3000 · **API docs:** http://localhost:8000/docs
+
+The backend reads root `backend.env`; process variables take precedence. The frontend uses `NEXT_PUBLIC_API_URL` (default `http://localhost:8000`). API startup connects to the restored schema and optionally provisions the superadmin; schema/catalogue changes come from SQL during development.
+
+## Database workflow
+
+Run from `backend/`. All commands default to root `prod.sql` and `DATABASE_URL`:
+
+```sh
+uv run python -m app.db export
+uv run python -m app.db verify --compare
 ```
 
----
+Export saves schema, rows, constraints and sequence state, replacing the snapshot only after success. Verification restores into a disposable database, checks constraints and compares every row, schema object and sequence. It needs database-creation permission; pause writes during comparison. Export after changing content or environment-managed credentials.
 
-## 🚢 Production Server Deployment (Docker Compose)
+To move servers, set `RESTORE_DATABASE_URL` to a fresh destination:
 
-Deploy the entire platform (PostgreSQL 17 database, FastAPI backend, and Next.js 16 frontend) to any cloud VPS, server, or container host using Docker Compose.
-
-### Architecture Overview
-- **Database (`db`)**: `postgres:17-alpine` storing all models, datasets, tasks, metrics, leaderboard results, and CMS pages in a named volume (`postgres_data`).
-- **Backend API (`backend`)**: FastAPI running on Python 3.12, serving REST endpoints on port `8000`. Bind-mounts `./uploads` for user uploads and published datasets.
-- **Frontend (`frontend`)**: Next.js 16 standalone production container serving the UI on port `3000`.
-
----
-
-### Step 1: Export & Verify Database Locally
-
-Export your local database into a single, clean SQL dump (`prod.sql`). The export tool generates the full schema and emits batched inserts in foreign-key order, resets table sequences, and includes all 16 tables (including M2M relation tables like `dataset_files`):
-
-```bash
-# Navigate to backend directory
-cd backend
-
-# Export clean database dump (includes DROP TABLE IF EXISTS for idempotent re-runs)
-uv run python -m app.dump_sql --clean --out prod.sql
-
-# Verify the dump in a scratch database to ensure 0 mismatches
-uv run python -m app.verify_dump prod.sql
+```sh
+uv run python -m app.db seed --database-url-env RESTORE_DATABASE_URL
+uv run python -m app.db verify --compare --database-url-env RESTORE_DATABASE_URL
 ```
 
-A verified `prod.sql` is also saved at the repository root.
+Use `restore` instead of `seed` when the empty database already exists and your account cannot create databases. Restore refuses populated targets and uses one transaction. Use `--pg-bin /path/to/postgresql/bin` to select client binaries, or `--help` for options. For an existing deployment, restore into a new database, verify it and switch the API connection.
 
----
+SQL contains private account/submission data and excludes source ownership/privileges. Back up local uploads and R2 objects separately, preserving their paths. Development has no migration files; introduce migrations before persistent server schema changes.
 
-### Step 2: Setup on the Remote Server
+## Docker deployment
 
-You can set up the server in either of two ways:
+Transfer `prod.sql`, `backend.env` and required `uploads/` to the server. Set:
 
-#### Option A: Clone the Repository on the Server (Recommended)
-On your remote server:
-```bash
-# 1. Clone the repository (prod.sql database dump is included directly in the repo)
-git clone https://github.com/itzayush18/Time-Series.git time-series
-cd time-series
+- `DATABASE_URL` with host `db`, and a matching `POSTGRES_PASSWORD` in the deployment environment.
+- A production `ADMIN_SECRET_KEY` and actual frontend origins in `CORS_ALLOW_ORIGINS`.
+- `NEXT_PUBLIC_API_URL` to your browser-accessible API address **at frontend build time**. Published images use the GitHub repository variable with that name.
 
-# 2. (Optional) If you have existing uploaded datasets on your local machine, copy them over:
-# scp -r uploads/* user@your-server-ip:time-series/uploads/
-```
-
-#### Option B: Transfer Files Directly via rsync/scp
-If you prefer not to clone via git, transfer the necessary files directly from your local machine:
-```bash
-rsync -avz --progress \
-  docker-compose.yml \
-  backend.env.example \
-  prod.sql \
-  uploads/ \
-  user@your-server-ip:time-series/
-```
-
----
-
-### Step 3: Configure Environment Variables
-
-On the server, create your production `backend.env` file from the example:
-
-```bash
-cd time-series
-cp backend.env.example backend.env
-nano backend.env   # or vim
-```
-
-Set the required environment keys:
-```env
-DATABASE_URL=postgres://postgres:postgres@db:5432/ts_leaderboard
-
-# Generate with: python3 -c "import secrets; print(secrets.token_urlsafe(48))"
-ADMIN_SECRET_KEY=your_generated_secret_key_here
-
-# Allowed frontend origins (server IP or domain)
-CORS_ALLOW_ORIGINS=http://your-server-ip:3000,https://your-domain.com
-
-# Initial superadmin credentials
-SUPERADMIN_USERNAME=superadmin
-SUPERADMIN_PASSWORD=your_secure_password
-
-# (Optional) Cloudflare R2 object storage credentials if syncing dataset corpus
-R2_ACCOUNT_ID=
-R2_BUCKET=
-R2_ACCESS_KEY_ID=
-R2_SECRET_ACCESS_KEY=
-```
-
----
-
-### Step 4: Launch the Platform & Automatic Database Injection
-
-`docker-compose.yml` mounts `./prod.sql` into PostgreSQL's `/docker-entrypoint-initdb.d/init.sql`.
-
-When you run Docker Compose for the first time on a new server, PostgreSQL **automatically executes `prod.sql` on startup**—creating all 16 tables, restoring all 1,016 rows, research papers, benchmark results, and sequence IDs with zero manual intervention.
-
-Simply start all services in detached mode:
-
-```bash
-# Run with published container images:
-docker compose up -d
-
-# OR if you wish to build the containers locally on the server:
+```sh
 docker compose up -d --build
-```
-
-Verify that all three services are running and healthy:
-```bash
 docker compose ps
 ```
 
-You will see:
-- `ts_leaderboard_db` (healthy, port 5432) — populated with your data
-- `ts_leaderboard_backend` (healthy, port 8000)
-- `ts_leaderboard_frontend` (running, port 3000)
+For published images, use `docker compose pull` followed by `docker compose up -d`. PostgreSQL imports `prod.sql` only on a fresh volume. Replacing the SQL file does not update an existing database. Database data persists in `postgres_data`; uploads mount from host `./uploads`. `docker compose down --volumes` deletes database data.
 
----
+Export the container database without shell redirection:
 
-### Step 5: (Optional) Manual Database Re-Injection
-
-If you ever need to re-import, overwrite, or update the database on an existing container without wiping the Docker volume:
-
-```bash
-# Re-inject the SQL dump directly into the running database:
-docker compose exec -T db psql -U postgres -d ts_leaderboard < prod.sql
-```
-*(Since `prod.sql` was generated with clean cascade statements, this cleanly replaces existing tables and data idempotently).*
-
----
-
-### Step 6: Verify Deployment
-
-- **Web Application**: Open `http://your-server-ip:3000` in your browser.
-- **Backend Health Check**: `http://your-server-ip:8000/health` (should return `{"status":"healthy","database":"connected"}`).
-- **Interactive API Documentation**: `http://your-server-ip:8000/docs`.
-
----
-
-### 🔧 Managing & Operating the Server
-
-#### Viewing Logs
-```bash
-# View all logs
-docker compose logs -f
-
-# View backend logs only
-docker compose logs -f backend
-
-# View database logs
-docker compose logs -f db
+```sh
+docker compose exec db pg_dump -U postgres -d ts_leaderboard --no-owner --no-privileges --no-tablespaces --file=/tmp/leaderboard.sql
+docker compose cp db:/tmp/leaderboard.sql ./prod.sql
+docker compose exec db rm /tmp/leaderboard.sql
 ```
 
-#### Stopping & Restarting
-```bash
-# Restart a specific service
-docker compose restart backend
+Use PostgreSQL clients in the `db` container for maintenance; the API image contains application dependencies.
 
-# Stop all services (preserves database data volume)
-docker compose down
+## GPU worker
 
-# Start up again
-docker compose up -d
+Run training on an allocated GPU machine. Keep the API and PostgreSQL on the CPU server, and cache R2 datasets on the worker's SSD/NVMe. Use scheduler-assigned GPUs on college clusters.
+
+The [protocol](benchmark/protocol.json) pins TSL commit `4e938a1767106324dd753b2a44832bf870a0252e` and seed `2021`. Coverage comes from supported upstream scripts. Unsupported scripts, zero-shot and augmentation need separate handling.
+
+| Task | Metrics | Primary metric |
+| --- | --- | --- |
+| Long-term forecasting | MSE, MAE | MSE |
+| Short-term forecasting | SMAPE, MASE, OWA | SMAPE |
+| Imputation | MSE, MAE | MSE |
+| Classification | Accuracy | Accuracy |
+| Anomaly detection | F1, Precision, Recall | F1 |
+
+On the GPU machine, initialize `benchmark/tsl`, install an administrator-approved CUDA/PyTorch build and install `benchmark/requirements.txt` in a separate environment. Private root `benchmark.env` supplies `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, optional `R2_ENDPOINT`, `API_URL` and `BENCHMARK_API_TOKEN`. Workers load this file only; uploads currently require an admin token.
+
+From repository root:
+
+```sh
+# Laptop-safe coverage inspection; no training or dataset access.
+python benchmark/run_benchmark.py --plan
+
+# GPU machine only.
+git submodule update --init benchmark/tsl
+python -m pip install -r benchmark/requirements.txt
+python benchmark/download_datasets.py
+python benchmark/run_benchmark.py --verify
+python benchmark/run_benchmark.py --tasks long_term --models TimesNet --datasets ETTh1
+python benchmark/upload_results.py --dry_run
+python benchmark/upload_results.py
 ```
 
-#### Backing Up or Re-dumping Production Database
-To take an updated backup directly on the server:
-```bash
-docker compose exec -T db pg_dump -U postgres ts_leaderboard > backup_$(date +%F).sql
-```
+Runs record dataset/script hashes, settings, environment, logs and checkpoints under `benchmark/results/`. Successful runs resume by experiment identity; only successful results with complete provenance upload. Concurrent workers need separate checkouts and output directories.
 
-#### Uploaded Files Persistence
-User submissions and published datasets reside in `./uploads` on the host, which is bind-mounted to `/app/uploads` in the backend container. Upgrades and container re-creations will **never** overwrite or delete your uploaded datasets.
+To upload a local corpus to R2 and link existing catalogue rows, run `uv run python -m app.r2_sync --source /path/to/datasets --dry-run` from `backend/`; inspect the plan, then omit `--dry-run` to sync. This command uses `backend.env`.
 
----
+**Current limitations:** historical rows without provenance are legacy results; database verification does not establish benchmark correctness. Ranking views still need experiment filters and consistent coverage. The overall score uses a provisional normalization. Submitted models require a future isolated evaluation queue.
 
-## 🎁 Zero-Config Showcasing (Auto-Seeding)
+## Development checks
 
-When starting the FastAPI backend for the first time, the database is **automatically pre-populated** with baseline benchmarks:
-- **Default Tasks**: Forecasting, imputation, anomaly detection, and classification.
-- **Seeded Metrics**: Standard indices (MSE, MAE, SMAPE, MASE, OWA, F1, Accuracy, etc.).
-- **Pre-registered Models**: `PatchTST`, `TimesNET`, `DLinear`, and `Informer` are initialized.
-- **Benchmark Datasets**: `ETTh1` and `Weather` are pre-registered.
-- **Leaderboard Results**: Baseline forecasting, classification, and imputation scores are pre-seeded so you can interact with tables and charts immediately.
+From `backend/`: `uv run pytest`. API tests rebuild only `ts_leaderboard_test`; create that disposable database first. From `frontend/`: `npm run lint` and `npm run build`. From root, with worker test dependencies installed: `python -m pytest benchmark/tests` (fixtures only; no training).
 
----
-
-## 🎨 Frontend Features
-
-- **Dynamic Interactive Dashboard**: Includes a summary of literature sizes and repository counts, alongside task distribution charts built using Recharts that dynamically align with task themes.
-- **Collapsible Sidebar Layout**: Minimalist layout featuring a desktop-collapsible sidebar with transition animations. Clicking on the collapsed tasks icon automatically expands the panel to show sub-tasks.
-- **LaTeX Math Glossary**: An interactive metrics manual using KaTeX to render clean, readable equations for metrics like MSE, MAE, SMAPE, MASE, and OWA (Overall Weighted Average).
-- **Time Series Guide**: A comprehensive learning path outlining trend, seasonality, and autocorrelation, detailing task inputs/outputs (e.g. $X \in \mathbb{R}^{L \times D} \to \hat{Y} \in \mathbb{R}^{H \times D}$), use cases, and benchmark properties.
-- **Interactive Horizon Simulator**: Allows developers to adjust lookback length ($L$) and forecast horizon ($H$) via sliders to visually see sequence cuts and obtain difficulty analyses and model recommendations.
-- **Research Literature Database**: Searchable index containing **274 landmark time-series papers** compiled from top venues (ICLR, NeurIPS, AAAI, ICML, KDD, etc.) with quick-links to PDFs, source code, and key paper badges.
-
----
-
-## 🧪 Testing
-
-Automated tests check all routers and services against a separate database (`ts_leaderboard_test`) to ensure safe state changes. Run these inside the `backend` directory:
-```bash
-# Navigate to backend and run tests
-cd backend
-uv run pytest
-```
+Repository instructions: [`AGENTS.md`](AGENTS.md) and [`frontend/AGENTS.md`](frontend/AGENTS.md).

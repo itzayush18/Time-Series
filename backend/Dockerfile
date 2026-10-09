@@ -24,13 +24,11 @@ COPY pyproject.toml uv.lock /app/
 # The application is run from the source tree and does not need to be installed as a package.
 RUN uv sync --frozen --no-install-project
 
-# Copy the rest of the application files
-COPY . /app/
+# Copy runtime code only; local uploads, dumps, secrets and virtualenvs stay out.
+COPY app /app/app
 
 EXPOSE 8000
 
-# Migrations are NOT run on boot. Missing tables are created by
-# generate_schemas() on startup, and the current deploy path is a SQL dump
-# restore (see DEPLOY.md), so there is nothing for aerich to do yet.
-# When you do change a model: `uv run aerich migrate` then `uv run aerich upgrade`.
+# Seed a new development database from prod.sql before startup.
+# See the root README for the database and deployment workflow.
 CMD ["sh", "-c", "exec uv run uvicorn app.main:app --host 0.0.0.0 --port 8000"]

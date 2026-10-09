@@ -1,58 +1,20 @@
 #!/usr/bin/env python3
-"""
-benchmark/download_datasets.py
-===============================
-Downloads all benchmark datasets from your Cloudflare R2 bucket
-into benchmark/tsl/dataset/.
-
-Reads R2 credentials from backend.env or environment variables:
-  - R2_ACCOUNT_ID
-  - R2_BUCKET
-  - R2_ACCESS_KEY_ID
-  - R2_SECRET_ACCESS_KEY
-
-Usage on GPU machine:
-    python benchmark/download_datasets.py
-"""
-
+"""Download and verify benchmark datasets from R2 using benchmark.env or process configuration."""
 import argparse
+import json
 import os
 import sys
 from pathlib import Path
 
-# Load environment variables from backend.env
-BENCHMARK_DIR = Path(__file__).parent.resolve()
-REPO_ROOT = BENCHMARK_DIR.parent
-TSL_DIR = BENCHMARK_DIR / "tsl"
-DATASET_DIR = TSL_DIR / "dataset"
+from protocol import TSL_DIR, load_environment
+from storage import download_object, safe_target, save_cache
 
-# Look for backend.env in common locations
-for env_path in [
-    REPO_ROOT / "backend.env",
-    REPO_ROOT / "backend" / ".env",
-    REPO_ROOT / ".env",
-]:
-    if env_path.exists():
-        try:
-            from dotenv import load_dotenv
-            load_dotenv(env_path)
-            print(f"Loaded credentials from: {env_path}")
-            break
-        except ImportError:
-            # Fallback naive env parser if dotenv not yet installed
-            with open(env_path, "r", encoding="utf-8") as f:
-                for line in f:
-                    line = line.strip()
-                    if line and not line.startswith("#") and "=" in line:
-                        k, v = line.split("=", 1)
-                        os.environ.setdefault(k.strip(), v.strip())
-            print(f"Loaded credentials from: {env_path}")
-            break
+DATASET_DIR = TSL_DIR / "dataset"
 
 
 def get_r2_client():
     account_id = os.getenv("R2_ACCOUNT_ID", "").strip()
-    bucket_name = os.getenv("R2_BUCKET", "time-series").strip()
+    bucket_name = os.getenv("R2_BUCKET", "").strip()
     access_key = os.getenv("R2_ACCESS_KEY_ID", "").strip()
     secret_key = os.getenv("R2_SECRET_ACCESS_KEY", "").strip()
 
@@ -63,23 +25,14 @@ def get_r2_client():
     if not secret_key: missing.append("R2_SECRET_ACCESS_KEY")
 
     if missing:
-        print(f"ERROR: Missing R2 credentials in backend.env: {', '.join(missing)}")
-        print("Please ensure your backend.env contains:")
-        print("  R2_ACCOUNT_ID=...")
-        print("  R2_BUCKET=time-series")
-        print("  R2_ACCESS_KEY_ID=...")
-        print("  R2_SECRET_ACCESS_KEY=...")
+        print(f"Missing R2 configuration in benchmark.env or environment: {', '.join(missing)}")
         sys.exit(1)
 
     try:
         import boto3
         from botocore.config import Config
-    except ImportError:
-        print("boto3 not found. Installing boto3...")
-        import subprocess
-        subprocess.run([sys.executable, "-m", "pip", "install", "boto3"], check=True)
-        import boto3
-        from botocore.config import Config
+    except ImportError as exc:
+        raise SystemExit("Install the worker dependencies with pip install -r benchmark/requirements.txt") from exc
 
     endpoint_url = os.getenv("R2_ENDPOINT") or f"https://{account_id}.r2.cloudflarestorage.com"
     client = boto3.client(
@@ -110,8 +63,9 @@ def main():
     parser = argparse.ArgumentParser(description="Download datasets from Cloudflare R2")
     parser.add_argument("--prefix", default="datasets/", help="Prefix in R2 bucket (default: datasets/)")
     parser.add_argument("--dest", default=str(DATASET_DIR), help="Local destination directory")
-    parser.add_argument("--force", action="store_true", help="Re-download files even if size matches")
+    parser.add_argument("--force", action="store_true", help="Re-download files even if the cached checksum matches")
     args = parser.parse_args()
+    load_environment()
 
     dest_dir = Path(args.dest)
     dest_dir.mkdir(parents=True, exist_ok=True)
@@ -137,27 +91,26 @@ def main():
 
     print(f"Found {len(objects_to_download)} dataset file(s) ({format_size(total_bytes)}) in R2.\n")
 
+    cache_path = dest_dir / ".r2-downloads.json"
+    cached = json.loads(cache_path.read_text(encoding="utf-8")) if cache_path.exists() else {}
     downloaded = 0
+    errors = 0
     skipped = 0
     bytes_downloaded = 0
 
     for idx, (key, rel_path, size) in enumerate(objects_to_download, start=1):
-        target_path = dest_dir / rel_path
-        target_path.parent.mkdir(parents=True, exist_ok=True)
-
-        if not args.force and target_path.exists() and target_path.stat().st_size == size:
-            print(f"  [{idx:2d}/{len(objects_to_download):2d}] [SKIP] {rel_path} ({format_size(size)})")
-            skipped += 1
-            continue
-
-        print(f"  [{idx:2d}/{len(objects_to_download):2d}] Downloading {rel_path} ({format_size(size)}) ...", end="", flush=True)
         try:
-            client.download_file(bucket, key, str(target_path))
-            print(" [DONE]")
-            downloaded += 1
-            bytes_downloaded += size
-        except Exception as e:
-            print(f" [FAILED: {e}]")
+            target_path = safe_target(dest_dir, rel_path)
+            action, record = download_object(client, bucket, key, target_path, cached.get(key), args.force)
+            cached[key] = record
+            save_cache(cache_path, cached)
+            downloaded += action == "downloaded"
+            skipped += action == "skipped"
+            bytes_downloaded += size if action == "downloaded" else 0
+            print(f"  [{idx}/{len(objects_to_download)}] [{action.upper()}] {rel_path}")
+        except Exception as exc:
+            errors += 1
+            print(f"  [FAILED] {rel_path}: {exc}")
 
     # If SWAT or SWaT exists, ensure both casings exist on Linux
     swat_mixed = dest_dir / "SWaT"
@@ -177,7 +130,10 @@ def main():
     print(f"  Destination: {dest_dir}")
     print(f"  Downloaded:  {downloaded} files ({format_size(bytes_downloaded)})")
     print(f"  Skipped:     {skipped} files (already up to date)")
-    print(f"\nAll datasets ready for benchmarking!")
+    if errors or not objects_to_download:
+        print(f"Download incomplete: errors={errors}, objects={len(objects_to_download)}")
+        raise SystemExit(1)
+    print("Dataset cache downloaded and verified.")
 
 
 if __name__ == "__main__":

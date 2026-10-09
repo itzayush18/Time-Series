@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import init_db, close_db
+from app.auth import sync_superadmin_from_env
 from app.routes import (
     health_router,
     models_router,
@@ -22,8 +23,11 @@ from app.routes import (
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
-    yield
-    await close_db()
+    try:
+        await sync_superadmin_from_env()
+        yield
+    finally:
+        await close_db()
 
 
 app = FastAPI(

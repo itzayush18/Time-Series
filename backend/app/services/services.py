@@ -184,6 +184,9 @@ class ResultService:
             value=schema.value,
             prediction_horizon=schema.prediction_horizon,
             lookback_window=schema.lookback_window,
+            mask_rate=schema.mask_rate,
+            run_id=schema.run_id,
+            provenance=schema.provenance,
         )
 
     async def list_results(
