@@ -28,13 +28,13 @@ def test_worker_configuration_preserves_environment_and_excludes_backend_secrets
 
 
 def test_metric_parser_scientific_notation_and_final_test_accuracy():
-    assert parse_tsl_log("mse:1.2e-05, mae:3E-3", "imputation") == {"MSE": 1.2e-5, "MAE": .003}
+    assert parse_tsl_log(">>>>>>>testing\nmse:1.2e-05, mae:3E-3", "imputation") == {"MSE": 1.2e-5, "MAE": .003}
     log = "Epoch validation accuracy:0.99\n>>>>>>>testing : model\naccuracy:0.72\n"
     assert parse_tsl_log(log, "classification") == {"Accuracy": .72}
     assert parse_tsl_log("validation accuracy:0.99", "classification") == {}
     assert not valid_metrics({"MSE": float("nan"), "MAE": .1}, "imputation")
     assert not valid_metrics({"Accuracy": 72}, "classification")
-    assert parse_tsl_log("Accuracy :0.9, Precision :0.8, Recall :0.7, F-score :0.75", "anomaly_detection") == {"F1": .75, "Precision": .8, "Recall": .7}
+    assert parse_tsl_log(">>>>>>>testing\nAccuracy :0.9, Precision :0.8, Recall :0.7, F-score :0.75", "anomaly_detection") == {"F1": .75, "Precision": .8, "Recall": .7}
 
 
 def test_upstream_settings_and_m4_effective_dimensions():

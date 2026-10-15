@@ -6,7 +6,7 @@ import json
 import re
 import shlex
 import subprocess
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 BENCHMARK_DIR = Path(__file__).resolve().parent
 TSL_DIR = BENCHMARK_DIR / "tsl"
@@ -53,6 +53,11 @@ def load_protocol(tsl_dir=TSL_DIR):
     commit = subprocess.check_output(["git", "-C", str(tsl_dir), "rev-parse", "HEAD"], text=True).strip()
     if commit != protocol["tsl_commit"]:
         raise ValueError(f"TSL commit {commit} differs from pinned {protocol['tsl_commit']}. Review protocol.json before changing it.")
+    tree = ast.parse((Path(tsl_dir) / "run.py").read_text(encoding="utf-8"))
+    seeds = [ast.literal_eval(node.value) for node in ast.walk(tree)
+             if isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and target.id == "fix_seed" for target in node.targets)]
+    if seeds != [protocol["training_seed"]]:
+        raise ValueError("Protocol training_seed differs from the pinned TSL entrypoint")
     for args in (["diff", "--quiet"], ["diff", "--cached", "--quiet"]):
         if subprocess.run(["git", "-C", str(tsl_dir), *args], check=False).returncode:
             raise ValueError("TSL has tracked edits; benchmark provenance requires a clean pinned checkout.")
@@ -65,7 +70,7 @@ def load_protocol(tsl_dir=TSL_DIR):
 
 def upstream_parser(tsl_dir):
     """Recreate only literal argparse declarations; never execute upstream code."""
-    parser = argparse.ArgumentParser(add_help=False, exit_on_error=False)
+    parser = argparse.ArgumentParser(add_help=False, exit_on_error=False, allow_abbrev=False)
     tree = ast.parse((tsl_dir / "run.py").read_text(encoding="utf-8"))
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute) or node.func.attr != "add_argument":
@@ -210,6 +215,12 @@ def build_plan(tasks=None, models=None, datasets=None, lookback=None, tsl_dir=TS
                         raise ValueError(f"Unknown CLI arguments: {unknown}")
                     if not config["is_training"] or config["itr"] != 1:
                         raise ValueError("Pretrained checkpoint evaluation or multiple itr requires a dedicated adapter")
+                    if config["augmentation_ratio"]:
+                        raise ValueError("Augmentation requires a separate protocol")
+                    if not config["use_gpu"] or config["gpu_type"] != "cuda" or config["use_multi_gpu"]:
+                        raise ValueError("This protocol requires a single CUDA GPU")
+                    if config["model"] == "FiLM" and config["features"] == "S" and config["enc_in"] != 1:
+                        raise ValueError("FiLM univariate input broadcasts across configured enc_in channels; requires a reviewed recipe")
                     if not (tsl_dir / "models" / (config["model"] + ".py")).is_file():
                         raise ValueError(f"Model module missing: {config['model']}")
                     if config["data"] not in {"ETTh1", "ETTh2", "ETTm1", "ETTm2", "custom", "m4", "SMD", "MSL", "SMAP", "SWAT", "PSM", "UEA"}:
@@ -221,15 +232,18 @@ def build_plan(tasks=None, models=None, datasets=None, lookback=None, tsl_dir=TS
                         config["pred_len"] = horizons[config["seasonal_patterns"]]
                         config["seq_len"], config["label_len"] = 2 * config["pred_len"], config["pred_len"]
                     name = dataset_name(config)
+                    if config["data"] == "UEA" and config["model_id"] != name:
+                        raise ValueError("UEA model_id must match the dataset filename stem")
                     if datasets and name not in datasets:
                         continue
                     if lookback is not None and config["seq_len"] != lookback:
                         continue
-                    data_path = Path(config["root_path"])
+                    # Scripts use POSIX paths, even when inspected on Windows.
+                    data_path = PurePosixPath(config["root_path"])
                     parts = data_path.parts
                     if data_path.is_absolute() or ".." in parts or not parts or parts[0] not in {"dataset", "data"}:
                         raise ValueError(f"Nonstandard root_path: {data_path}")
-                    subdir = Path(*parts[1:]).as_posix()
+                    subdir = PurePosixPath(*parts[1:]).as_posix()
                     experiments.append({"model": config["model"], "task_tsl": config["task_name"],
                         "dataset": name, "script": relative, "script_sha256": sha256_file(script),
                         "args": raw_args, "config": config, "data_subdir": subdir})
@@ -241,6 +255,28 @@ def build_plan(tasks=None, models=None, datasets=None, lookback=None, tsl_dir=TS
         identity = {k: v for k, v in exp["config"].items() if k != "model_id"}
         unique.setdefault(digest(identity), exp)
     return list(unique.values()), [dict(item) for item in {digest(b): b for b in blocked}.values()]
+
+
+def coverage_summary(plan):
+    """Describe actual recipe coverage, not a full model/dataset Cartesian product."""
+    from collections import Counter
+    tasks = sorted({e["task_tsl"] for e in plan})
+    models = sorted({e["model"] for e in plan})
+    datasets = sorted({e["dataset"] for e in plan})
+    return {
+        "experiments": len(plan), "task_count": len(tasks),
+        "model_count": len(models), "dataset_count": len(datasets),
+        "by_task": dict(Counter(e["task_tsl"] for e in plan)),
+        "models": models, "datasets": datasets,
+        "coverage": {model: dict(Counter(e["task_tsl"] for e in plan if e["model"] == model)) for model in models},
+        "task_coverage": {task: {
+            "models": sorted({e["model"] for e in plan if e["task_tsl"] == task}),
+            "datasets": sorted({e["dataset"] for e in plan if e["task_tsl"] == task}),
+            "lookbacks": sorted({e["config"]["seq_len"] for e in plan if e["task_tsl"] == task and task in {"long_term_forecast", "short_term_forecast", "imputation"}}),
+            "horizons": sorted({e["config"]["pred_len"] for e in plan if e["task_tsl"] == task and task in {"long_term_forecast", "short_term_forecast"}}),
+            "mask_rates": sorted({e["config"]["mask_rate"] for e in plan if e["task_tsl"] == task and task == "imputation"}),
+        } for task in tasks},
+    }
 
 
 def required_files(experiment, data_root):

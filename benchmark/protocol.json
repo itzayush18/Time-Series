@@ -1,6 +1,6 @@
 {
-  "name": "tsl-scripts-v1",
+  "name": "tsl-scripts-v2",
   "tsl_commit": "4e938a1767106324dd753b2a44832bf870a0252e",
   "training_seed": 2021,
-  "description": "Training commands from the pinned upstream scripts. Zero-shot, augmentation and scripts requiring model source edits are separate protocols."
+  "description": "Pinned upstream training recipes with tracked worker adapters for UEA filename identity, NumPy 2 ragged M4 histories, singleton classification validation labels, and scheduler GPU visibility. Upstream evaluation splits and metrics are preserved; classification and M4 use test data for early stopping. Zero-shot, augmentation and scripts requiring model source edits are separate protocols."
 }

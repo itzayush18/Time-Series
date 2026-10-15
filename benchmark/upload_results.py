@@ -93,7 +93,7 @@ def main():
         response.raise_for_status()
         properties = response.json()["components"]["schemas"]["ResultCreate"]["properties"]
         if not {"run_id", "mask_rate", "provenance"}.issubset(properties):
-            parser.error("Backend schema lacks benchmark provenance fields; restore the current prod.sql before upload")
+            parser.error("Backend schema lacks benchmark provenance fields; deploy the matching backend/database schema before upload")
         response = client.get(f"{api_url}/models")
         response.raise_for_status()
         existing = {m["name"] for m in response.json()}

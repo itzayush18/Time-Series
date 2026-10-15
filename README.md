@@ -130,7 +130,17 @@ Use PostgreSQL clients in the `db` container for maintenance; the API image cont
 
 Run training on an allocated GPU machine. Keep the API and PostgreSQL on the CPU server, and cache R2 datasets on the worker's SSD/NVMe. Use scheduler-assigned GPUs on college clusters.
 
-The [protocol](benchmark/protocol.json) pins TSL commit `4e938a1767106324dd753b2a44832bf870a0252e` and seed `2021`. Coverage comes from supported upstream scripts. Unsupported scripts, zero-shot and augmentation need separate handling.
+The [`tsl-scripts-v2` protocol](benchmark/protocol.json) pins TSL commit `4e938a1767106324dd753b2a44832bf870a0252e` and training seed `2021`. It plans **1,003 experiments across 27 models, 30 dataset labels and five tasks**, using **47 distinct dataset files**. These are supported upstream recipes, not completed results or every possible model/dataset combination. One experiment is one training configuration, including its lookback, horizon or mask rate. M4's six frequency groups count as six dataset labels and share four files.
+
+| Task | Models | Dataset labels | Experiments | Dataset coverage |
+| --- | ---: | ---: | ---: | --- |
+| Long-term forecasting | 26 | 9 | 585 | ETTh1, ETTh2, ETTm1, ETTm2, ECL, Exchange, ILI, Traffic, Weather |
+| Short-term forecasting | 17 | 6 | 101 | M4-Yearly, M4-Quarterly, M4-Monthly, M4-Weekly, M4-Daily, M4-Hourly |
+| Imputation | 15 | 6 | 128 | ETTh1, ETTh2, ETTm1, ETTm2, ECL, Weather |
+| Anomaly detection | 15 | 5 | 39 | SMD, MSL, SMAP, PSM, SWaT |
+| Classification | 15 | 10 | 150 | EthanolConcentration, FaceDetection, Handwriting, Heartbeat, JapaneseVowels, PEMS-SF, SelfRegulationSCP1, SelfRegulationSCP2, SpokenArabicDigits, UWaveGestureLibrary |
+
+The 27 planned models are Autoformer, Crossformer, DLinear, ETSformer, FEDformer, FiLM, Informer, KANAD, Koopa, LightTS, MICN, Mamba, MambaSimple, MultiPatchFormer, Nonstationary_Transformer, PAttn, PatchTST, Pyraformer, Reformer, SegRNN, TSMixer, TiDE, TimeMixer, TimeXer, TimesNet, Transformer and iTransformer. Per-task counts overlap; a model is not necessarily evaluated on every dataset in that task. `--plan` prints the exact coverage and reports 16 blocked script/reason entries, including WPMixer's source-edit requirements, unsupported shell helpers, malformed arguments, a missing model module, MambaSL checkpoint evaluation and a nonstandard M4 path. FiLM's four ECL forecasting recipes are excluded because `features=S` supplies one channel while its affine parameters use `enc_in=321`, broadcasting the input and output across 321 channels. Changing that recipe needs a reviewed protocol rather than an automatic setting correction. Helper-script rejection does not remove experiments already found in individual scripts. Zero-shot, augmentation and exogenous-script coverage require separate protocols.
 
 | Task | Metrics | Primary metric |
 | --- | --- | --- |
@@ -142,11 +152,15 @@ The [protocol](benchmark/protocol.json) pins TSL commit `4e938a1767106324dd753b2
 
 On the GPU machine, initialize `benchmark/tsl`, install an administrator-approved CUDA/PyTorch build and install `benchmark/requirements.txt` in a separate environment. Private root `benchmark.env` supplies `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, optional `R2_ENDPOINT`, `API_URL` and `BENCHMARK_API_TOKEN`. Workers load this file only; uploads currently require an admin token.
 
+For all-model coverage, install a compatible `mamba-ssm` build on the Linux CUDA worker as described in the pinned TSL README; this optional dependency is not installed automatically. Before any training, the runner checks that the selected task pipelines and model modules import and that CUDA can allocate a tensor. Import checks do not establish GPU memory capacity or successful model training.
+
 From repository root:
 
 ```sh
 # Laptop-safe coverage inspection; no training or dataset access.
 python benchmark/run_benchmark.py --plan
+# Laptop-safe file presence and SHA-256 verification; requires the local corpus.
+python benchmark/run_benchmark.py --verify-data
 
 # GPU machine only.
 git submodule update --init benchmark/tsl
@@ -158,7 +172,17 @@ python benchmark/upload_results.py --dry_run
 python benchmark/upload_results.py
 ```
 
-Runs record dataset/script hashes, settings, environment, logs and checkpoints under `benchmark/results/`. Successful runs resume by experiment identity; only successful results with complete provenance upload. Concurrent workers need separate checkouts and output directories.
+Filters select existing recipes; for example, `--tasks long_term --models TimesNet --datasets ETTh1 --lookback 96` selects that model's four forecast horizons without overriding its training settings. `--plan`, `--verify-data` and `--verify` are mutually exclusive. Planning needs no datasets, API, PyTorch or GPU; file verification hashes the local corpus; worker verification additionally checks CUDA and imports. None of these modes trains a model. A full GPU run is still required to establish that a recipe completes successfully; dataset hashes verify identity, not data quality.
+
+The downloader maps R2 `datasets/<relative path>` to `benchmark/tsl/dataset/<relative path>` with exact capitalization. Examples: `datasets/ETT-small/ETTh1.csv`, `datasets/weather/weather.csv`, `datasets/SMD/SMD_train.npy`, `datasets/SWaT/swat_train2.csv` and `datasets/Heartbeat/Heartbeat_TRAIN.ts`. M4 requires `datasets/m4/{M4-info.csv,training.npz,test.npz,submission-Naive2.csv}`; frequency-specific CSVs alone are insufficient. `--data_root` changes the local corpus root while preserving these relative paths. Downloads verify size and SHA-256, using remote checksum metadata when supplied. The worker refuses missing or empty required files and disables Hugging Face network fallback.
+
+Runs record dataset/script hashes, settings, worker source hashes, installed packages, GPU visibility, logs and checkpoints under `benchmark/results/`. A tracked launcher applies narrow runtime adapters without changing `benchmark/tsl`: classification retains its dataset filename stem; variable-length M4 histories remain a list for NumPy 2; classification validation retains a singleton batch dimension; GPU selection preserves scheduler-provided `CUDA_VISIBLE_DEVICES` and uses logical GPU 0. These adapters are part of protocol v2 and its run identity. Upstream model architectures, hyperparameters, splits and metric definitions are preserved.
+
+Experiments run sequentially under a checkout lock. Successful runs resume only when experiment identity matches and all required final test metrics are finite and valid; failed runs are retried. Worker-code changes produce new identities. Only successful results with complete provenance upload, and upload is a separate command. Concurrent workers need separate checkouts and output directories. Do not edit dataset files during verification or training.
+
+**Comparison rules and evaluation limits:** compare the same protocol, dataset file hashes, task, features/target, lookback, horizon, mask rate and metric definition. Keep software/hardware environments comparable and compare only common dataset coverage; do not select a model's easiest subsets or its best horizon. Upstream recipes use model-specific hyperparameters and training budgets, so this is recipe reproduction rather than an equal-budget tuning study. The protocol uses one training seed and does not estimate variance across seeds or guarantee identical CUDA arithmetic across machines.
+
+Pinned upstream classification uses the TEST split for early stopping and normalizes splits independently. M4 similarly uses test outcomes for validation/early stopping. Their scores therefore are **not unbiased holdout estimates**; a train-only validation protocol would need a new protocol version and fresh runs for every compared model. Anomaly evaluation chooses thresholds from combined train/test reconstruction scores, uses recipe-specific anomaly ratios, and applies label-assisted point adjustment; report its F1 as **point-adjusted F1**, and do not compare it directly with unadjusted F1. Imputation masks are randomly sampled during the upstream evaluation and are not a saved common mask across models. M4 SMAPE/MASE/OWA are scored per frequency group against Naive2; they are not the upstream combined "Others" summary.
 
 To upload a local corpus to R2 and link existing catalogue rows, run `uv run python -m app.r2_sync --source /path/to/datasets --dry-run` from `backend/`; inspect the plan, then omit `--dry-run` to sync. This command uses `backend.env`.
 
@@ -166,6 +190,6 @@ To upload a local corpus to R2 and link existing catalogue rows, run `uv run pyt
 
 ## Development checks
 
-From `backend/`: `uv run pytest`. API tests rebuild only `ts_leaderboard_test`; create that disposable database first. From `frontend/`: `npm run lint` and `npm run build`. From root, with worker test dependencies installed: `python -m pytest benchmark/tests` (fixtures only; no training).
+From `backend/`: `uv run pytest`. API tests rebuild only `ts_leaderboard_test`; create that disposable database first. From `frontend/`: `npm run lint` and `npm run build`. From root, with worker test dependencies installed: `python -m pytest benchmark/tests` (fixtures only; no training). Worker tests need pytest, NumPy `2.1.2`, pandas `2.3.3` and python-dotenv `1.0.0`; PyTorch, CUDA and model dependencies are not required. They cover all 150 classification recipe filename mappings against the pinned loader, final metric rejection, M4 scoring/adaptation, dependency preflight, scheduler visibility, provenance/upload payloads, failed-run retry and successful-run resume. They do not replace a GPU training smoke run for each selected model/task.
 
 Repository instructions: [`AGENTS.md`](AGENTS.md) and [`frontend/AGENTS.md`](frontend/AGENTS.md).
