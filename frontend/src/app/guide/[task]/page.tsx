@@ -1,8 +1,9 @@
-'use client';
+"use client";
 
-import { useParams } from 'next/navigation';
-import DynamicGuidePage from '@/components/DynamicGuidePage';
-import { canonicalTaskName, taskLabel } from '@/lib/tasks';
+import { useParams } from "next/navigation";
+import DynamicGuidePage from "@/components/DynamicGuidePage";
+import { canonicalTaskName, taskLabel } from "@/lib/tasks";
+import { routeSegment } from "@/lib/guide-content";
 
 /**
  * One route for every task guide. The prose lives in `Task.content`, so a task
@@ -14,7 +15,7 @@ import { canonicalTaskName, taskLabel } from '@/lib/tasks';
  */
 export default function TaskGuidePage() {
   const params = useParams();
-  const slug = String(params?.task ?? '');
+  const slug = routeSegment(String(params?.task ?? ""));
   const taskName = canonicalTaskName(slug);
 
   return (

@@ -1,139 +1,188 @@
-'use client';
+"use client";
 
-import React, { useEffect, useState } from 'react';
-import AdminLayout from '@/components/admin/AdminLayout';
-import Link from 'next/link';
-import { Search, FileText, ChevronRight } from 'lucide-react';
-import { adminApi, PageContent } from '@/services/api';
-import { taskLabel, taskTheme } from '@/lib/tasks';
-
-/**
- * Category and badge colour from the slug shape (`guide/datasets/<task>/<dataset>`
- * vs `guide/<page>`), so a page belonging to a task an admin created is labelled
- * and coloured like a built-in one instead of falling through to "Page".
- */
-function pageCategory(slug: string): { label: string; className: string } {
-  const [root, second, third] = slug.split('/');
-  if (root === 'guide' && second === 'datasets' && third) {
-    return { label: `Dataset · ${taskLabel(third)}`, className: `border ${taskTheme(third).badge}` };
-  }
-  if (root === 'guide' && second && second !== 'datasets') {
-    return { label: 'Core Guide', className: 'text-amber-600 bg-[#0c1730]/5 border border-amber-500/20' };
-  }
-  return { label: 'Page', className: 'text-slate-500 bg-slate-100' };
-}
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowUpRight,
+  BookOpen,
+  ChevronRight,
+  Database,
+  FileText,
+  Search,
+} from "lucide-react";
+import AdminLayout from "@/components/admin/AdminLayout";
+import { adminApi } from "@/services/api";
+import { cmsPages, type CmsPage } from "@/lib/cms-pages";
+import { hasGuideContent } from "@/lib/guide-content";
 
 export default function AdminPagesPage() {
-  const [pages, setPages] = useState<PageContent[]>([]);
+  const [pages, setPages] = useState<CmsPage[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [error, setError] = useState('');
-
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("all");
   useEffect(() => {
-    adminApi.listPages()
-      .then(data => setPages(data))
-      .catch(() => setError('Failed to load pages. Please check your connection.'))
-      .finally(() => setLoading(false));
-  }, []);
-
-  const filtered = pages.filter(p =>
-    !searchQuery ||
-    p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    p.slug.toLowerCase().includes(searchQuery.toLowerCase())
+    let active = true;
+    Promise.all([
+      adminApi.listPages(),
+      adminApi.listTasks(),
+      adminApi.listDatasets(),
+    ])
+      .then(([p, t, d]) => {
+        if (active) {
+          setPages(cmsPages(p, t, d));
+          setError("");
+        }
+      })
+      .catch(() => {
+        if (active)
+          setError("We could not load your guides. Please try again.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [attempt]);
+  const filtered = pages.filter(
+    (p) =>
+      (filter === "all" || p.kind === filter) &&
+      `${p.title} ${p.slug}`.toLowerCase().includes(query.trim().toLowerCase()),
   );
-
-  // Group pages by category
-  const grouped = filtered.reduce<Record<string, PageContent[]>>((acc, page) => {
-    const cat = pageCategory(page.slug).label;
-    if (!acc[cat]) acc[cat] = [];
-    acc[cat].push(page);
-    return acc;
-  }, {});
-
   return (
     <AdminLayout>
-      <div className="space-y-5">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div className="mx-auto max-w-6xl space-y-7">
+        <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Guide Pages</h1>
-            <p className="text-sm text-slate-500 mt-1">
-              {loading ? 'Loading...' : `${pages.length} pages — click any page to edit with the rich text editor.`}
+            <p className="content-eyebrow">Content studio</p>
+            <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-900">
+              Guide pages
+            </h1>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-500">
+              Manage introductions, task explanations and dataset documentation.
+              Every editor opens the content shown on the public page.
             </p>
           </div>
-          <div className="relative w-full sm:w-64">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+          <Link href="/guide" target="_blank" className="content-button">
+            Visit guide
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+        </header>
+        <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center">
+          <div
+            role="group"
+            aria-label="Guide type"
+            className="flex flex-wrap gap-1"
+          >
+            {[
+              ["all", "All guides"],
+              ["page", "Pages"],
+              ["task", "Tasks"],
+              ["dataset", "Datasets"],
+            ].map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setFilter(value)}
+                aria-pressed={filter === value}
+                className={`rounded-lg px-3 py-2 text-xs font-semibold ${filter === value ? "bg-slate-900 text-white" : "text-slate-500 hover:bg-slate-50"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="relative sm:w-64">
+            <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
             <input
-              type="text"
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Search pages..."
-              className="w-full bg-white border border-slate-200 rounded-lg pl-9 pr-4 py-2 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-amber-500/60 focus:ring-1 focus:ring-amber-500/30 transition-all"
+              aria-label="Search guide pages"
+              className="content-input !pl-9"
+              placeholder="Search guides…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
             />
           </div>
         </div>
-
-        {error && (
-          <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-600">{error}</div>
-        )}
-
-        {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-            {Array.from({ length: 9 }).map((_, i) => (
-              <div key={i} className="h-20 bg-slate-200 rounded-xl animate-pulse" />
-            ))}
+        {error ? (
+          <div
+            role="alert"
+            className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-800"
+          >
+            {error}
+            <button
+              type="button"
+              className="content-button ml-3"
+              onClick={() => setAttempt((n) => n + 1)}
+            >
+              Try again
+            </button>
           </div>
+        ) : loading ? (
+          <div
+            role="status"
+            className="h-64 animate-pulse rounded-xl bg-slate-100"
+            aria-label="Loading guides"
+          />
         ) : (
-          <div className="space-y-6">
-            {Object.entries(grouped).map(([category, categoryPages]) => (
-              <div key={category}>
-                <h2 className="text-xs font-bold text-amber-600 uppercase tracking-widest mb-2 px-1 flex items-center gap-2">
-                  <span className="h-px flex-1 bg-amber-100" />
-                  {category}
-                  <span className="h-px flex-1 bg-amber-100" />
-                </h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-                  {categoryPages.map(page => {
-                    const badge = pageCategory(page.slug);
-                    return (
-                    <Link
-                      key={page.slug}
-                      href={`/admin/pages/${encodeURIComponent(page.slug)}`}
-                      className="group flex flex-col justify-between bg-white border border-slate-200 rounded-xl p-4 hover:border-amber-300 hover:shadow-lg hover:shadow-amber-500/5 transition-all shadow-sm"
-                    >
-                      <div className="flex items-start gap-3">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/10 shrink-0 group-hover:bg-amber-500 transition-colors">
-                          <FileText className="h-3.5 w-3.5 text-amber-600 group-hover:text-white transition-colors" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-semibold text-slate-800 leading-tight truncate group-hover:text-slate-900 transition-colors">
-                            {page.title}
-                          </p>
-                          <p className="text-xs text-slate-400 mt-0.5 truncate font-mono">{page.slug}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-between mt-3">
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${badge.className}`}>
-                          {badge.label}
-                        </span>
-                        <div className="flex items-center gap-1 text-xs text-slate-400 group-hover:text-amber-500 transition-colors">
-                          <span>Edit</span>
-                          <ChevronRight className="h-3 w-3" />
-                        </div>
-                      </div>
-                    </Link>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
+          <>
+            <p role="status" className="text-xs text-slate-500">
+              {filtered.length} of {pages.length} guides
+            </p>
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {filtered.map((p) => {
+                const Icon =
+                  p.kind === "dataset"
+                    ? Database
+                    : p.kind === "task"
+                      ? BookOpen
+                      : FileText;
+                const status =
+                  p.kind === "page"
+                    ? p.record.is_published === false
+                      ? "Draft"
+                      : "Published"
+                    : hasGuideContent(p.content)
+                      ? "Has content"
+                      : "Needs content";
+                return (
+                  <Link
+                    key={p.slug}
+                    href={`/admin/pages/${encodeURIComponent(p.slug)}`}
+                    className="group flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-5 transition-colors hover:border-amber-400 focus-visible:outline-2 focus-visible:outline-amber-600"
+                  >
+                    <div className="mb-4 flex items-center justify-between">
+                      <Icon className="h-5 w-5 text-slate-400" />
+                      <span
+                        className={`rounded-full px-2 py-1 text-[10px] font-medium ${status === "Has content" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}
+                      >
+                        {status}
+                      </span>
+                    </div>
+                    <h2 className="break-words text-base font-semibold leading-6 text-slate-900">
+                      {p.title}
+                    </h2>
+                    <p className="mt-2 text-xs text-slate-500">
+                      {p.kind === "dataset"
+                        ? "Dataset documentation · shared across tasks"
+                        : p.kind === "task"
+                          ? "Task guide"
+                          : "Standalone page"}
+                    </p>
+                    <span className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-semibold text-slate-600 group-hover:text-amber-700">
+                      Edit guide
+                      <ChevronRight className="h-4 w-4" />
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
             {filtered.length === 0 && (
-              <div className="text-center py-16 text-slate-400">
-                <FileText className="h-8 w-8 mx-auto mb-3 opacity-30" />
-                <p className="text-sm">No pages match your search query.</p>
-              </div>
+              <p className="rounded-xl border border-dashed border-slate-200 py-16 text-center text-sm text-slate-500">
+                No guides match your search.
+              </p>
             )}
-          </div>
+          </>
         )}
       </div>
     </AdminLayout>

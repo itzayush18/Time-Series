@@ -1,13 +1,12 @@
-'use client';
+import { redirect } from "next/navigation";
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-
-export default function AdminLoginPage() {
-  const router = useRouter();
-  useEffect(() => {
-    router.replace('/login?mode=admin');
-  }, [router]);
-
-  return null;
+export default async function AdminLoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
+  const { next } = await searchParams;
+  const params = new URLSearchParams({ mode: "admin" });
+  if (typeof next === "string") params.set("next", next);
+  redirect(`/login?${params}`);
 }

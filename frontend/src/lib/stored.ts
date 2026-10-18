@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from "react";
 
 /**
  * Reading localStorage in a Client Component without a mount effect.
@@ -19,10 +19,10 @@ const listeners = new Set<() => void>();
 function subscribe(onChange: () => void) {
   listeners.add(onChange);
   // `storage` only fires for *other* tabs, hence the listener set for this one.
-  window.addEventListener('storage', onChange);
+  window.addEventListener("storage", onChange);
   return () => {
     listeners.delete(onChange);
-    window.removeEventListener('storage', onChange);
+    window.removeEventListener("storage", onChange);
   };
 }
 
@@ -31,9 +31,8 @@ export function setStored(key: string, value: string) {
   listeners.forEach((fn) => fn());
 }
 
-/** Sign-out: wipes the whole session and tells every reader it is gone. */
-export function clearStored() {
-  localStorage.clear();
+export function removeStored(key: string) {
+  localStorage.removeItem(key);
   listeners.forEach((fn) => fn());
 }
 
@@ -43,4 +42,12 @@ export function useStored(key: string): string | null {
     () => localStorage.getItem(key),
     () => null,
   );
+}
+
+const clientReady = () => true;
+const serverReady = () => false;
+
+/** Keep account controls neutral until the browser session is available. */
+export function useStorageReady(): boolean {
+  return useSyncExternalStore(subscribe, clientReady, serverReady);
 }

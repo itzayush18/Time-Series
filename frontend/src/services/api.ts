@@ -1,3 +1,6 @@
+import { clearSession } from '@/lib/session';
+import { loginUrl } from '@/lib/auth-navigation';
+
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
 export interface TaskSummary {
@@ -76,11 +79,32 @@ export interface ResultRead {
   value: number;
   prediction_horizon: number | null;
   lookback_window: number | null;
+  mask_rate?: number | null;
+  run_id?: string | null;
+  provenance?: BenchmarkProvenance | null;
   created_at: string;
   model: ModelRead;
   dataset: DatasetRead;
   task: { id: number; name: string; description: string | null };
   metric: { id: number; name: string; higher_is_better: boolean };
+}
+
+/** Public experiment metadata returned by /results; older rows can omit it. */
+export interface BenchmarkProvenance {
+  protocol?: { name?: string; tsl_commit?: string; training_seed?: number; description?: string };
+  config?: Record<string, unknown>;
+  script_sha256?: string;
+  dataset_files?: { path: string; size: number; sha256: string }[];
+  training_seed?: number;
+  environment?: {
+    python?: string;
+    platform?: string;
+    gpu?: string;
+    cuda?: string;
+    packages?: Record<string, string>;
+    worker_sha256?: Record<string, string>;
+    cuda_visible_devices?: string | null;
+  };
 }
 
 // ─── CMS Content ─────────────────────────────────────────────────────────────
@@ -100,6 +124,9 @@ export interface SiteSetting {
   key: string;
   value: string;
 }
+
+/** Admin page listings contain metadata; fetch getPage before editing the body. */
+export type PageContentSummary = Omit<PageContent, 'content'>;
 
 export interface ResearchPaper {
   id: number;
@@ -160,26 +187,32 @@ export interface TaskRead {
 
 // ─── Fetch Helpers ────────────────────────────────────────────────────────────
 
+export class ApiError extends Error {
+  constructor(message: string, public status: number) { super(message); this.name = 'ApiError'; }
+}
+
 async function fetchAPI<T>(endpoint: string, options?: RequestInit): Promise<T> {
   const url = `${BASE_URL}${endpoint}`;
   try {
     const response = await fetch(url, {
       ...options,
       headers: {
-        'Content-Type': 'application/json',
+        ...(typeof FormData !== 'undefined' && options?.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
         ...(options?.headers || {}),
       },
     });
     if (!response.ok) {
       if (response.status === 401 && !url.includes('/login') && !url.includes('/register')) {
         if (typeof window !== 'undefined') {
-          localStorage.removeItem('token');
-          localStorage.removeItem('admin_token');
-          localStorage.removeItem('username');
-          localStorage.removeItem('admin_username');
-          localStorage.removeItem('role');
-          localStorage.removeItem('admin_role');
-          window.location.href = '/login';
+          const requestAuth = new Headers(options?.headers).get('Authorization');
+          const currentToken = localStorage.getItem('token') || localStorage.getItem('admin_token');
+          // A late failure from an old session must not log out a new login.
+          if (requestAuth && currentToken && requestAuth === `Bearer ${currentToken}`) {
+            clearSession();
+            if (window.location.pathname !== '/login') {
+              window.location.assign(loginUrl(window.location.pathname + window.location.search, true));
+            }
+          }
         }
       }
       let errorMsg = `API Error: ${response.status} ${response.statusText}`;
@@ -194,7 +227,7 @@ async function fetchAPI<T>(endpoint: string, options?: RequestInit): Promise<T> 
       } catch {
         // response body was not JSON; keep the status-line message
       }
-      throw new Error(errorMsg);
+      throw new ApiError(errorMsg, response.status);
     }
     // DELETE endpoints answer 204 with no body — response.json() would throw.
     if (response.status === 204) return undefined as T;
@@ -338,7 +371,7 @@ export const adminApi = {
 
   // Pages
   listPages: () =>
-    fetchAPI<PageContent[]>('/admin/pages', { headers: getAuthHeader() }),
+    fetchAPI<PageContentSummary[]>('/admin/pages', { headers: getAuthHeader() }),
   getPage: (slug: string) =>
     fetchAPI<PageContent>(`/admin/pages/${slug}`, { headers: getAuthHeader() }),
   updatePage: (slug: string, body: { title: string; content: string; breadcrumb_label?: string; sort_order?: number; is_published?: boolean }) =>
@@ -371,7 +404,7 @@ export const adminApi = {
   listTasks: () =>
     fetchAPI<TaskRead[]>('/admin/tasks', { headers: getAuthHeader() }),
   updateTask: (taskName: string, description: string, content?: string) =>
-    fetchAPI<TaskRead>(`/admin/tasks/${taskName}`, {
+    fetchAPI<TaskRead>(`/admin/tasks/${encodeURIComponent(taskName)}`, {
       method: 'PUT',
       body: JSON.stringify({ description, content }),
       headers: getAuthHeader(),
@@ -633,19 +666,9 @@ export const datasetSubmissionApi = {
   uploadFile: async (file: File): Promise<StoredFileRead> => {
     const formData = new FormData();
     formData.append('file', file);
-    const headers = getAuthHeader();
-    const response = await fetch(`${BASE_URL}/datasets/upload-file`, {
-      method: 'POST',
-      headers: {
-        ...headers,
-      },
-      body: formData,
+    return fetchAPI<StoredFileRead>('/datasets/upload-file', {
+      method: 'POST', headers: getAuthHeader(), body: formData,
     });
-    if (!response.ok) {
-      const errJson = await response.json().catch(() => null);
-      throw new Error(errJson?.detail || `Upload failed with status ${response.status}`);
-    }
-    return response.json();
   },
 
   submitProposal: (payload: DatasetSubmissionCreate) =>
@@ -721,17 +744,9 @@ export const modelSubmissionApi = {
   uploadFile: async (file: File): Promise<StoredFileRead> => {
     const formData = new FormData();
     formData.append('file', file);
-    const headers = getAuthHeader();
-    const response = await fetch(`${BASE_URL}/models/upload-file`, {
-      method: 'POST',
-      headers: { ...headers },
-      body: formData,
+    return fetchAPI<StoredFileRead>('/models/upload-file', {
+      method: 'POST', headers: getAuthHeader(), body: formData,
     });
-    if (!response.ok) {
-      const errJson = await response.json().catch(() => null);
-      throw new Error(errJson?.detail || `Upload failed with status ${response.status}`);
-    }
-    return response.json();
   },
 
   submitProposal: (payload: ModelSubmissionCreate) =>

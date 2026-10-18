@@ -508,6 +508,15 @@ async def update_admin(user_id: int, body: UserUpdate, current_admin=Depends(get
     user = await User.get_or_none(id=user_id)
     if not user:
         raise HTTPException(status_code=404, detail="Admin user not found")
+    if user.role == "superadmin" and (
+        body.role is not None
+        or body.is_active is not None
+        or (body.password is not None and user.id != current_admin.id)
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Superadmin accounts are protected. Their role and active status cannot be changed, and only the account owner can change its password.",
+        )
     # Same reasoning as delete: a superadmin demoting or deactivating themselves
     # can lock the last admin out of the panel with no way back in.
     if user.id == current_admin.id and (body.role is not None or body.is_active is not None):
@@ -529,6 +538,8 @@ async def delete_admin(user_id: int, current_admin=Depends(get_current_superadmi
     user = await User.get_or_none(id=user_id)
     if not user:
         raise HTTPException(status_code=404, detail="Admin user not found")
+    if user.role == "superadmin":
+        raise HTTPException(status_code=403, detail="Superadmin accounts are protected and cannot be deleted")
     if user.id == current_admin.id:
         raise HTTPException(status_code=400, detail="Cannot delete your own account")
     await user.delete()

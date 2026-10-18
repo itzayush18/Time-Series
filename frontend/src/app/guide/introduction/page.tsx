@@ -1,7 +1,12 @@
-'use client';
+"use client";
 
-import DynamicGuidePage from '@/components/DynamicGuidePage';
+import DynamicGuidePage from "@/components/DynamicGuidePage";
 
 export default function IntroductionPage() {
-  return <DynamicGuidePage slug="guide/introduction" breadcrumbLabel="Introduction" />;
+  return (
+    <DynamicGuidePage
+      slug="guide/introduction"
+      breadcrumbLabel="Introduction"
+    />
+  );
 }

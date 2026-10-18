@@ -11,12 +11,13 @@ from typing import Optional
 
 import nh3
 
-# The tag set the Tiptap editor (StarterKit + Underline/Link/TextAlign/Highlight)
+# The tag set the Tiptap editor (StarterKit + TextAlign/Highlight/TableKit)
 # can actually produce. Everything else is dropped.
 ALLOWED_TAGS = {
-    "p", "br", "hr", "h1", "h2", "h3",
+    "p", "br", "hr", "h1", "h2", "h3", "h4", "h5", "h6",
     "strong", "em", "u", "s", "mark", "code", "pre",
     "blockquote", "ul", "ol", "li", "a",
+    "table", "thead", "tbody", "tfoot", "tr", "th", "td",
 }
 
 ALLOWED_ATTRIBUTES = {
@@ -27,6 +28,13 @@ ALLOWED_ATTRIBUTES = {
     "h1": {"style"},
     "h2": {"style"},
     "h3": {"style"},
+    "h4": {"style"},
+    "h5": {"style"},
+    "h6": {"style"},
+    "ol": {"start"},
+    "th": {"colspan", "rowspan"},
+    "td": {"colspan", "rowspan"},
+    "code": {"class"},
 }
 
 # TextAlign is the only extension that emits inline style. Allowing a bare
@@ -38,6 +46,12 @@ _TEXT_ALIGN = re.compile(r"^text-align:\s*(left|right|center|justify);?$", re.I)
 def _attribute_filter(tag: str, attr: str, value: str) -> Optional[str]:
     if attr == "style":
         return value if _TEXT_ALIGN.match(value.strip()) else None
+    if attr in {"colspan", "rowspan"}:
+        return value if len(value) <= 3 and value.isdecimal() and 1 <= int(value) <= 100 else None
+    if attr == "start":
+        return value if re.fullmatch(r"-?\d{1,6}", value) else None
+    if attr == "class":
+        return value if re.fullmatch(r"language-[a-zA-Z0-9_+-]{1,40}", value) else None
     return value
 
 

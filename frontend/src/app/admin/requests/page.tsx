@@ -1,146 +1,225 @@
-'use client';
+"use client";
 
-import React, { useEffect, useState } from 'react';
-import AdminLayout from '@/components/admin/AdminLayout';
-import { 
-  adminApi, 
+import React, { useEffect, useRef, useState } from "react";
+import AdminLayout from "@/components/admin/AdminLayout";
+import AdminDialog, { ConfirmAction } from "@/components/Dialog";
+import {
+  adminApi,
   fileApi,
-  DatasetSubmission, 
-  DuplicateWarning, 
-  AuditLogEntry 
-} from '@/services/api';
-import { 
-  Clock3, 
-  CheckCircle2, 
-  XCircle, 
-  AlertTriangle, 
-  FileText, 
-  History, 
-  ExternalLink, 
-  Eye, 
-  ShieldCheck, 
+  DatasetSubmission,
+  DuplicateWarning,
+  AuditLogEntry,
+} from "@/services/api";
+import {
+  Clock3,
+  CheckCircle2,
+  XCircle,
+  AlertTriangle,
+  FileText,
+  History,
+  ExternalLink,
+  Eye,
+  ShieldCheck,
   ShieldAlert,
   Search,
   User,
   Calendar,
   X,
   Download,
-  Trash2
-} from 'lucide-react';
-
+  Trash2,
+} from "lucide-react";
 
 export default function AdminDatasetRequestsPage() {
   const [submissions, setSubmissions] = useState<DatasetSubmission[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filterStatus, setFilterStatus] = useState<string>('pending');
-  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [loadError, setLoadError] = useState("");
+  const [extrasError, setExtrasError] = useState("");
+  const inspectorRequest = useRef(0);
+  const closeInspector = () => {
+    inspectorRequest.current++;
+    setSelectedSub(null);
+  };
+  const [filterStatus, setFilterStatus] = useState<string>("pending");
+  const [searchQuery, setSearchQuery] = useState<string>("");
 
   // Inspector modal state
-  const [selectedSub, setSelectedSub] = useState<DatasetSubmission | null>(null);
+  const [selectedSub, setSelectedSub] = useState<DatasetSubmission | null>(
+    null,
+  );
   const [duplicates, setDuplicates] = useState<DuplicateWarning[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
+  const [loadingExtras, setLoadingExtras] = useState(false);
 
   // Review action state
-  const [reviewNotes, setReviewNotes] = useState('');
+  const [reviewNotes, setReviewNotes] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
-  const [actionSuccess, setActionSuccess] = useState('');
-  const [actionError, setActionError] = useState('');
+  const [deleteRequest, setDeleteRequest] = useState(false);
+  const [actionSuccess, setActionSuccess] = useState("");
+  const [actionError, setActionError] = useState("");
 
   // Bumped after a review/delete to re-run the fetch effect. Calling a loader
   // function from the effect body instead setStates synchronously on mount.
   const [reloadKey, setReloadKey] = useState(0);
-  const reload = () => setReloadKey(k => k + 1);
+  const reload = () => {
+    setLoading(true);
+    setReloadKey((k) => k + 1);
+  };
 
   useEffect(() => {
     let current = true;
-    adminApi.listSubmissions(filterStatus === 'all' ? undefined : filterStatus)
-      .then(data => { if (current) setSubmissions(data); })
-      .catch(err => console.error('Failed to load dataset submissions:', err))
-      .finally(() => { if (current) setLoading(false); });
+    adminApi
+      .listSubmissions(filterStatus === "all" ? undefined : filterStatus)
+      .then((data) => {
+        if (current) {
+          setSubmissions(data);
+          setLoadError("");
+        }
+      })
+      .catch(() => {
+        if (current)
+          setLoadError("We could not load submissions. Please try again.");
+      })
+      .finally(() => {
+        if (current) setLoading(false);
+      });
     // A fast filter switch can land two responses out of order otherwise.
-    return () => { current = false; };
+    return () => {
+      current = false;
+    };
   }, [filterStatus, reloadKey]);
 
   const openInspector = async (sub: DatasetSubmission) => {
+    const request = ++inspectorRequest.current;
     setSelectedSub(sub);
-    setReviewNotes(sub.admin_notes || '');
-    setActionSuccess('');
-    setActionError('');
+    setAuditLogs([]);
+    setExtrasError("");
+    setReviewNotes(sub.admin_notes || "");
+    setActionSuccess("");
+    setActionError("");
 
+    setDuplicates([]);
+    setLoadingExtras(true);
     try {
       const [dupRes, auditRes] = await Promise.all([
-        adminApi.checkDuplicates(sub.uuid).catch(() => []),
-        adminApi.getAuditTrail(sub.uuid).catch(() => []),
+        adminApi.checkDuplicates(sub.uuid),
+        adminApi.getAuditTrail(sub.uuid),
       ]);
+      if (request !== inspectorRequest.current) return;
       setDuplicates(dupRes);
       setAuditLogs(auditRes);
-    } catch (err) {
-      console.error('Error fetching extras:', err);
+    } catch {
+      if (request === inspectorRequest.current)
+        setExtrasError(
+          "Duplicate checks and history could not be loaded. Reopen this submission to try again.",
+        );
+    } finally {
+      if (request === inspectorRequest.current) setLoadingExtras(false);
     }
   };
 
-  const handleReview = async (targetStatus: 'approved' | 'rejected') => {
+  const handleReview = async (targetStatus: "approved" | "rejected") => {
     if (!selectedSub) return;
     setActionLoading(true);
-    setActionSuccess('');
-    setActionError('');
+    setActionSuccess("");
+    setActionError("");
 
     try {
-      const updated = await adminApi.reviewSubmission(selectedSub.uuid, targetStatus, reviewNotes.trim() || undefined);
+      const updated = await adminApi.reviewSubmission(
+        selectedSub.uuid,
+        targetStatus,
+        reviewNotes.trim() || undefined,
+      );
       setSelectedSub(updated);
       setActionSuccess(`Dataset successfully ${targetStatus}!`);
       reload();
       // Reload audit logs
-      const freshAudit = await adminApi.getAuditTrail(selectedSub.uuid).catch(() => []);
+      const freshAudit = await adminApi
+        .getAuditTrail(selectedSub.uuid)
+        .catch(() => []);
       setAuditLogs(freshAudit);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : `Failed to set status to ${targetStatus}`);
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : `Failed to set status to ${targetStatus}`,
+      );
     } finally {
       setActionLoading(false);
     }
   };
 
   const handleDelete = async (uuid: string) => {
-    if (!confirm('Are you sure you want to delete this dataset submission request?')) return;
+    if (actionLoading) return;
+    setActionError("");
     setActionLoading(true);
     try {
       await adminApi.deleteDatasetSubmission(uuid);
       setSelectedSub(null);
+      setDeleteRequest(false);
       reload();
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Failed to delete submission');
+      setActionError(
+        err instanceof Error ? err.message : "Failed to delete submission",
+      );
     } finally {
       setActionLoading(false);
     }
   };
 
-
-  const filteredList = submissions.filter(s => 
-    s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    s.domain.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    (s.submitted_by_username && s.submitted_by_username.toLowerCase().includes(searchQuery.toLowerCase()))
+  const filteredList = submissions.filter(
+    (s) =>
+      s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      s.domain.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (s.submitted_by_username &&
+        s.submitted_by_username
+          .toLowerCase()
+          .includes(searchQuery.toLowerCase())),
   );
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
+      <div className="mx-auto max-w-6xl space-y-6">
+        {loadError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+          >
+            {loadError}
+            <button type="button" onClick={reload} className="ml-3 underline">
+              Try again
+            </button>
+          </div>
+        )}
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
           <div>
-            <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">Dataset Approval Portal</h1>
-            <p className="text-xs text-slate-500 mt-1">Review user dataset submissions, inspect duplicate warnings, and publish to public leaderboard.</p>
+            <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
+              Dataset Approval Portal
+            </h1>
+            <p className="text-xs text-slate-500 mt-1">
+              Review user dataset submissions, inspect duplicate warnings, and
+              publish approved datasets to the catalogue.
+            </p>
           </div>
 
           {/* Status Tabs */}
-          <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl shrink-0">
-            {['pending', 'approved', 'rejected', 'all'].map((st) => (
+          <div className="flex items-center flex-wrap gap-1.5 bg-slate-100 p-1 rounded-xl">
+            {["pending", "approved", "rejected", "all"].map((st) => (
               <button
                 key={st}
-                onClick={() => setFilterStatus(st)}
+                type="button"
+                aria-pressed={filterStatus === st}
+                onClick={() => {
+                  if (filterStatus !== st) {
+                    setLoading(true);
+                    setLoadError("");
+                    setFilterStatus(st);
+                  }
+                }}
                 className={`px-3 py-1.5 text-xs font-bold rounded-lg capitalize transition-all ${
                   filterStatus === st
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-500 hover:text-slate-800'
+                    ? "bg-white text-slate-900 shadow-sm"
+                    : "text-slate-500 hover:text-slate-800"
                 }`}
               >
                 {st}
@@ -153,7 +232,8 @@ export default function AdminDatasetRequestsPage() {
         <div className="relative">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           <input
-            type="text"
+            type="search"
+            aria-label="Search submissions"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search proposals by dataset name, domain, or submitter..."
@@ -163,11 +243,26 @@ export default function AdminDatasetRequestsPage() {
 
         {/* List Table */}
         <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-          {loading ? (
+          {loadError ? null : loading ? (
             <div className="py-12 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
-              <svg className="animate-spin h-5 w-5 text-amber-500" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+              <svg
+                className="animate-spin h-5 w-5 text-amber-500"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <circle
+                  className="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                />
+                <path
+                  className="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                />
               </svg>
               Loading submissions...
             </div>
@@ -178,44 +273,57 @@ export default function AdminDatasetRequestsPage() {
           ) : (
             <div className="divide-y divide-slate-100">
               {filteredList.map((sub) => (
-                <div key={sub.uuid} className="p-5 hover:bg-slate-50/80 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div
+                  key={sub.uuid}
+                  className="p-5 hover:bg-slate-50/80 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4"
+                >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2.5">
-                      <h3 className="text-sm font-extrabold text-slate-900">{sub.name}</h3>
+                      <h3 className="text-sm font-extrabold text-slate-900">
+                        {sub.name}
+                      </h3>
                       <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
                         {sub.domain}
                       </span>
-                      {sub.approval_status === 'pending' && (
+                      {sub.approval_status === "pending" && (
                         <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200/80 flex items-center gap-1">
                           <Clock3 className="h-3 w-3" /> Pending Review
                         </span>
                       )}
-                      {sub.approval_status === 'approved' && (
+                      {sub.approval_status === "approved" && (
                         <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 flex items-center gap-1">
                           <CheckCircle2 className="h-3 w-3" /> Approved
                         </span>
                       )}
-                      {sub.approval_status === 'rejected' && (
+                      {sub.approval_status === "rejected" && (
                         <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200/80 flex items-center gap-1">
                           <XCircle className="h-3 w-3" /> Rejected
                         </span>
                       )}
                     </div>
                     {sub.description && (
-                      <p className="text-xs text-slate-600 line-clamp-1">{sub.description}</p>
+                      <p className="text-xs text-slate-600 line-clamp-1">
+                        {sub.description}
+                      </p>
                     )}
                     <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-400 font-medium pt-1">
                       <span className="flex items-center gap-1">
-                        <User className="h-3 w-3" /> {sub.submitted_by_username || 'Anonymous'}
+                        <User className="h-3 w-3" />{" "}
+                        {sub.submitted_by_username || "Anonymous"}
                       </span>
                       <span>•</span>
                       <span className="flex items-center gap-1">
-                        <Calendar className="h-3 w-3" /> {sub.created_at ? new Date(sub.created_at).toLocaleDateString() : ''}
+                        <Calendar className="h-3 w-3" />{" "}
+                        {sub.created_at
+                          ? new Date(sub.created_at).toLocaleDateString()
+                          : ""}
                       </span>
                       {sub.file && (
                         <>
                           <span>•</span>
-                          <span className="font-mono text-slate-500">File: {sub.file.original_filename}</span>
+                          <span className="font-mono text-slate-500">
+                            File: {sub.file.original_filename}
+                          </span>
                         </>
                       )}
                     </div>
@@ -237,32 +345,61 @@ export default function AdminDatasetRequestsPage() {
 
       {/* INSPECTOR MODAL */}
       {selectedSub && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white border border-slate-200 rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+        <AdminDialog
+          title={`Review ${selectedSub.name}`}
+          onClose={closeInspector}
+          busy={actionLoading}
+          className="max-w-3xl"
+        >
+          <div className="bg-white w-full max-h-[90vh] flex flex-col overflow-hidden">
             {/* Modal Header */}
             <div className="bg-[#0c1730] text-white p-6 flex justify-between items-start shrink-0">
               <div>
                 <div className="flex items-center gap-2.5">
-                  <h2 className="text-xl font-black text-white">{selectedSub.name}</h2>
+                  <h2 className="text-xl font-black text-white">
+                    {selectedSub.name}
+                  </h2>
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-[#0c1730]">
                     {selectedSub.domain}
                   </span>
                 </div>
                 <p className="text-xs text-slate-300 mt-1">
-                  Submitted by <strong className="text-white">{selectedSub.submitted_by_username}</strong> on {selectedSub.created_at ? new Date(selectedSub.created_at).toLocaleString() : ''}
+                  Submitted by{" "}
+                  <strong className="text-white">
+                    {selectedSub.submitted_by_username}
+                  </strong>{" "}
+                  on{" "}
+                  {selectedSub.created_at
+                    ? new Date(selectedSub.created_at).toLocaleString()
+                    : ""}
                 </p>
               </div>
               <button
-                onClick={() => setSelectedSub(null)}
+                type="button"
+                aria-label="Close review"
+                disabled={actionLoading}
+                onClick={closeInspector}
                 className="p-1.5 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-all"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
+            {extrasError && (
+              <p
+                role="alert"
+                className="border-b border-amber-200 bg-amber-50 p-4 text-xs text-amber-800"
+              >
+                {extrasError}
+              </p>
+            )}
+            {loadingExtras && (
+              <p role="status" className="px-6 pt-4 text-xs text-slate-500">
+                Loading review checks and history…
+              </p>
+            )}
             {/* Modal Body */}
             <div className="p-6 overflow-y-auto space-y-6 flex-1 text-xs">
-              
               {/* DUPLICATE WARNING BANNER */}
               {duplicates.length > 0 && (
                 <div className="bg-amber-50 border border-amber-300/80 rounded-2xl p-4 space-y-2">
@@ -302,68 +439,127 @@ export default function AdminDatasetRequestsPage() {
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-[11px]">
                     <div>
-                      <span className="text-slate-400 block font-semibold uppercase tracking-wider text-[9px]">Filename</span>
-                      <span className="font-bold text-slate-800 truncate block">{selectedSub.file.original_filename}</span>
+                      <span className="text-slate-400 block font-semibold uppercase tracking-wider text-[9px]">
+                        Filename
+                      </span>
+                      <span className="font-bold text-slate-800 truncate block">
+                        {selectedSub.file.original_filename}
+                      </span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block font-semibold uppercase tracking-wider text-[9px]">File Size</span>
-                      <span className="font-bold text-slate-800">{(selectedSub.file.file_size_bytes / (1024 * 1024)).toFixed(2)} MB</span>
+                      <span className="text-slate-400 block font-semibold uppercase tracking-wider text-[9px]">
+                        File Size
+                      </span>
+                      <span className="font-bold text-slate-800">
+                        {(
+                          selectedSub.file.file_size_bytes /
+                          (1024 * 1024)
+                        ).toFixed(2)}{" "}
+                        MB
+                      </span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block font-semibold uppercase tracking-wider text-[9px]">Storage Status</span>
-                      <span className="font-bold capitalize text-amber-600">{selectedSub.file.status}</span>
+                      <span className="text-slate-400 block font-semibold uppercase tracking-wider text-[9px]">
+                        Storage Status
+                      </span>
+                      <span className="font-bold capitalize text-amber-600">
+                        {selectedSub.file.status}
+                      </span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block font-semibold uppercase tracking-wider text-[9px]">SHA-256</span>
-                      <span className="font-mono text-slate-700 truncate block">{selectedSub.file.checksum_sha256.slice(0, 12)}...</span>
+                      <span className="text-slate-400 block font-semibold uppercase tracking-wider text-[9px]">
+                        SHA-256
+                      </span>
+                      <span className="font-mono text-slate-700 truncate block">
+                        {selectedSub.file.checksum_sha256.slice(0, 12)}...
+                      </span>
                     </div>
                   </div>
                 </div>
               )}
 
-
               {/* RESEARCH METADATA GRID */}
               <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
-                <h4 className="font-bold text-slate-800 text-xs">Academic & Research Metadata</h4>
+                <h4 className="font-bold text-slate-800 text-xs">
+                  Academic & Research Metadata
+                </h4>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-[11px]">
                   <div>
-                    <span className="text-slate-400 block font-semibold text-[9px] uppercase">License</span>
-                    <span className="font-semibold text-slate-800">{selectedSub.license || 'N/A'}</span>
+                    <span className="text-slate-400 block font-semibold text-[9px] uppercase">
+                      License
+                    </span>
+                    <span className="font-semibold text-slate-800">
+                      {selectedSub.license || "N/A"}
+                    </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block font-semibold text-[9px] uppercase">DOI</span>
-                    <span className="font-semibold text-slate-800">{selectedSub.doi || 'N/A'}</span>
+                    <span className="text-slate-400 block font-semibold text-[9px] uppercase">
+                      DOI
+                    </span>
+                    <span className="font-semibold text-slate-800">
+                      {selectedSub.doi || "N/A"}
+                    </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block font-semibold text-[9px] uppercase">Pub Year</span>
-                    <span className="font-semibold text-slate-800">{selectedSub.publication_year || 'N/A'}</span>
+                    <span className="text-slate-400 block font-semibold text-[9px] uppercase">
+                      Pub Year
+                    </span>
+                    <span className="font-semibold text-slate-800">
+                      {selectedSub.publication_year || "N/A"}
+                    </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block font-semibold text-[9px] uppercase">Homepage</span>
+                    <span className="text-slate-400 block font-semibold text-[9px] uppercase">
+                      Homepage
+                    </span>
                     {selectedSub.homepage ? (
-                      <a href={selectedSub.homepage} target="_blank" rel="noreferrer" className="text-amber-600 underline font-semibold flex items-center gap-1">
+                      <a
+                        href={selectedSub.homepage}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-amber-600 underline font-semibold flex items-center gap-1"
+                      >
                         Link <ExternalLink className="h-3 w-3" />
                       </a>
-                    ) : 'N/A'}
+                    ) : (
+                      "N/A"
+                    )}
                   </div>
                   <div>
-                    <span className="text-slate-400 block font-semibold text-[9px] uppercase">Paper URL</span>
+                    <span className="text-slate-400 block font-semibold text-[9px] uppercase">
+                      Paper URL
+                    </span>
                     {selectedSub.paper_url ? (
-                      <a href={selectedSub.paper_url} target="_blank" rel="noreferrer" className="text-amber-600 underline font-semibold flex items-center gap-1">
+                      <a
+                        href={selectedSub.paper_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-amber-600 underline font-semibold flex items-center gap-1"
+                      >
                         Link <ExternalLink className="h-3 w-3" />
                       </a>
-                    ) : 'N/A'}
+                    ) : (
+                      "N/A"
+                    )}
                   </div>
                   <div>
-                    <span className="text-slate-400 block font-semibold text-[9px] uppercase">Authors</span>
-                    <span className="font-semibold text-slate-800">{selectedSub.authors?.join(', ') || 'N/A'}</span>
+                    <span className="text-slate-400 block font-semibold text-[9px] uppercase">
+                      Authors
+                    </span>
+                    <span className="font-semibold text-slate-800">
+                      {selectedSub.authors?.join(", ") || "N/A"}
+                    </span>
                   </div>
                 </div>
 
                 {selectedSub.citation && (
                   <div className="pt-2 border-t border-slate-100">
-                    <span className="text-slate-400 block font-semibold text-[9px] uppercase mb-1">Citation / BibTeX</span>
-                    <pre className="bg-slate-50 p-2.5 rounded-xl font-mono text-[10px] text-slate-700 whitespace-pre-wrap">{selectedSub.citation}</pre>
+                    <span className="text-slate-400 block font-semibold text-[9px] uppercase mb-1">
+                      Citation / BibTeX
+                    </span>
+                    <pre className="bg-slate-50 p-2.5 rounded-xl font-mono text-[10px] text-slate-700 whitespace-pre-wrap">
+                      {selectedSub.citation}
+                    </pre>
                   </div>
                 )}
               </div>
@@ -371,9 +567,11 @@ export default function AdminDatasetRequestsPage() {
               {/* RICH GUIDE CONTENT PREVIEW */}
               {selectedSub.content && (
                 <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4">
-                  <h4 className="font-bold text-slate-800 text-xs mb-2">Guide Documentation Preview</h4>
-                  <div 
-                    className="prose prose-sm max-w-none bg-white border border-slate-200 rounded-xl p-4 text-xs text-slate-800 max-h-60 overflow-y-auto leading-relaxed" 
+                  <h4 className="font-bold text-slate-800 text-xs mb-2">
+                    Guide Documentation Preview
+                  </h4>
+                  <div
+                    className="rich-content bg-white border border-slate-200 rounded-xl p-4 max-h-80 overflow-y-auto"
                     dangerouslySetInnerHTML={{ __html: selectedSub.content }}
                   />
                 </div>
@@ -383,19 +581,34 @@ export default function AdminDatasetRequestsPage() {
               {auditLogs.length > 0 && (
                 <div className="border-t border-slate-200 pt-4">
                   <h4 className="font-bold text-slate-800 text-xs mb-2 flex items-center gap-2">
-                    <History className="h-4 w-4 text-slate-400" /> Audit Trail History
+                    <History className="h-4 w-4 text-slate-400" /> Audit Trail
+                    History
                   </h4>
                   <div className="space-y-1.5">
                     {auditLogs.map((log) => (
-                      <div key={log.uuid} className="bg-slate-50 p-2.5 rounded-xl flex items-center justify-between text-[11px]">
+                      <div
+                        key={log.uuid}
+                        className="bg-slate-50 p-2.5 rounded-xl flex items-center justify-between text-[11px]"
+                      >
                         <div>
                           <span className="font-bold uppercase text-[9px] bg-slate-200 px-1.5 py-0.5 rounded text-slate-700 mr-2">
                             {log.action}
                           </span>
-                          <span className="text-slate-600">By <strong>{log.performed_by_username || 'System'}</strong></span>
-                          {log.notes && <span className="text-slate-400 block text-[10px] mt-0.5">Note: {log.notes}</span>}
+                          <span className="text-slate-600">
+                            By{" "}
+                            <strong>
+                              {log.performed_by_username || "System"}
+                            </strong>
+                          </span>
+                          {log.notes && (
+                            <span className="text-slate-400 block text-[10px] mt-0.5">
+                              Note: {log.notes}
+                            </span>
+                          )}
                         </div>
-                        <span className="text-[10px] text-slate-400">{new Date(log.created_at).toLocaleString()}</span>
+                        <span className="text-[10px] text-slate-400">
+                          {new Date(log.created_at).toLocaleString()}
+                        </span>
                       </div>
                     ))}
                   </div>
@@ -421,15 +634,16 @@ export default function AdminDatasetRequestsPage() {
                 </label>
                 <textarea
                   rows={2}
+                  aria-label="Review notes"
                   value={reviewNotes}
                   onChange={(e) => setReviewNotes(e.target.value)}
                   placeholder="Optional review note or feedback for submitter..."
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-900 focus:outline-none focus:border-amber-500"
                 />
 
-                <div className="grid grid-cols-3 gap-3 pt-2">
+                <div className="grid gap-2 sm:grid-cols-3 sm:gap-3 pt-2">
                   <button
-                    onClick={() => handleReview('rejected')}
+                    onClick={() => handleReview("rejected")}
                     disabled={actionLoading}
                     className="py-3 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
                   >
@@ -438,7 +652,10 @@ export default function AdminDatasetRequestsPage() {
                   </button>
 
                   <button
-                    onClick={() => handleDelete(selectedSub.uuid)}
+                    onClick={() => {
+                      setActionError("");
+                      setDeleteRequest(true);
+                    }}
                     disabled={actionLoading}
                     className="py-3 bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 font-bold text-xs rounded-xl border border-slate-200 hover:border-rose-200 transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
                   >
@@ -447,7 +664,7 @@ export default function AdminDatasetRequestsPage() {
                   </button>
 
                   <button
-                    onClick={() => handleReview('approved')}
+                    onClick={() => handleReview("approved")}
                     disabled={actionLoading}
                     className="py-3 bg-amber-500 hover:bg-amber-400 text-[#0c1730] font-bold text-xs rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
                   >
@@ -456,10 +673,24 @@ export default function AdminDatasetRequestsPage() {
                   </button>
                 </div>
               </div>
-
             </div>
           </div>
-        </div>
+        </AdminDialog>
+      )}
+      {deleteRequest && selectedSub && (
+        <ConfirmAction
+          title="Delete submission request?"
+          busy={actionLoading}
+          error={actionError}
+          onClose={() => setDeleteRequest(false)}
+          onConfirm={() => handleDelete(selectedSub.uuid)}
+        >
+          <p>
+            This deletes the submission request for{" "}
+            <strong className="text-slate-700">{selectedSub.name}</strong> and
+            its review history. This action cannot be undone.
+          </p>
+        </ConfirmAction>
       )}
     </AdminLayout>
   );

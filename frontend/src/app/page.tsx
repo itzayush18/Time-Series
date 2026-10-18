@@ -1,260 +1,268 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
-import Link from 'next/link';
-import { api, contentApi, errorMessage, SiteSetting, TaskSummary } from '@/services/api';
-import { taskLabel, taskTheme } from '@/lib/tasks';
-
+import { useEffect } from "react";
+import Link from "next/link";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { useSiteSearch } from "@/components/SiteSearch";
+import { matchesSearch } from "@/lib/site-search";
 import {
-  TrendingUp,
-  Database,
-  Layers,
-  ChevronRight,
-  AlertCircle,
-  Search
-} from 'lucide-react';
+  BenchmarkTaskCard,
+  CatalogNotice,
+  ComparisonSteps,
+  ScopeStrip,
+  useBenchmarkCatalog,
+} from "@/components/BenchmarkUI";
+import { PROTOCOL_SCOPE } from "@/lib/benchmark-catalog";
+import PageLoading from "@/components/PageLoading";
 
-export default function Dashboard() {
-  const [tasks, setTasks] = useState<TaskSummary[]>([]);
-  const [stats, setStats] = useState({ modelsCount: 0, datasetsCount: 0, resultsCount: 0 });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [taskSearchQuery, setTaskSearchQuery] = useState('');
-
-  // Dynamic site settings
-  const [siteSettings, setSiteSettings] = useState<Record<string, string>>({
-    site_title: 'Time Series Leaderboard',
-    site_subtitle: 'An open research platform evaluating time-series forecasting, imputation, classification, and anomaly detection models.',
-    hero_title_line1: 'Time Series',
-    hero_title_highlight: 'Leaderboard',
-  });
-
-  const filteredTasks = useMemo(() => {
-    if (!taskSearchQuery) return tasks;
-    const query = taskSearchQuery.toLowerCase().trim();
-    return tasks.filter(t => {
-      const label = taskLabel(t.task_name).toLowerCase();
-      const desc = (t.description || '').toLowerCase();
-      return label.includes(query) || desc.includes(query);
-    });
-  }, [tasks, taskSearchQuery]);
-
+export default function HomePage() {
+  const { tasks, settings, loading, unavailable, retry } =
+    useBenchmarkCatalog();
+  const { query, setQuery } = useSiteSearch();
+  const filtered = tasks.filter((task) =>
+    matchesSearch(
+      query,
+      task.title,
+      task.description,
+      ...task.datasets,
+      ...task.metrics.map((metric) => metric.name),
+    ),
+  );
   useEffect(() => {
-    async function loadDashboardData() {
-      try {
-        setLoading(true);
-        setError(null);
+    if (settings.site_title)
+      document.title = `${settings.site_title} — Model Benchmarking Platform`;
+  }, [settings.site_title]);
 
-        const [tasksSummary, dashStats, settingsList] = await Promise.all([
-          api.getTasksSummary(),
-          api.getStats(),
-          contentApi.getSettings().catch(() => [] as SiteSetting[])
-        ]);
-
-        setTasks(tasksSummary);
-        setStats({
-          modelsCount: dashStats.models_count,
-          datasetsCount: dashStats.datasets_count,
-          resultsCount: dashStats.results_count
-        });
-
-        if (settingsList.length > 0) {
-          const dict: Record<string, string> = {};
-          settingsList.forEach((s) => { dict[s.key] = s.value; });
-          setSiteSettings(prev => ({ ...prev, ...dict }));
-          if (dict.site_title) {
-            document.title = `${dict.site_title} — Model Benchmarking Platform`;
-          }
-        }
-      } catch (err) {
-        setError(errorMessage(err, 'Failed to load dashboard statistics.'));
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    loadDashboardData();
-  }, []);
-
-
-
-  if (loading) {
-    return (
-      <div className="space-y-6">
-        <div className="animate-pulse space-y-2">
-          <div className="h-7 bg-[var(--line)] rounded w-48"></div>
-          <div className="h-4 bg-[var(--line)] rounded w-72"></div>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-24 bg-[var(--surface)] border border-[var(--line)] rounded-lg animate-pulse"></div>
-          ))}
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-48 bg-[var(--surface)] border border-[var(--line)] rounded-lg animate-pulse"></div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="flex flex-col items-center justify-center py-16 text-center">
-        <AlertCircle className="h-10 w-10 text-[var(--destructive)] mb-4" />
-        <h2 className="text-lg font-semibold">Error Loading Platform</h2>
-        <p className="text-[var(--muted)] mt-2 text-sm max-w-md">{error}</p>
-        <button
-          onClick={() => window.location.reload()}
-          className="mt-6 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white hover:opacity-90 transition-opacity"
-        >
-          Retry Connection
-        </button>
-      </div>
-    );
-  }
+  if (loading) return <PageLoading label="Loading homepage" layout="home" />;
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 leading-none">
-          {siteSettings.hero_title_line1}{' '}
-          <span className="text-[#e28a2b] bg-gradient-to-r from-[#e28a2b] to-[#c27829] bg-clip-text text-transparent">
-            {siteSettings.hero_title_highlight}
-          </span>
-        </h1>
-        <p className="text-[var(--muted)] mt-2 text-sm max-w-2xl leading-relaxed">
-          {siteSettings.site_subtitle}
-        </p>
-      </div>
-
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="premium-card">
-          <div className="flex items-center justify-between">
-            <div>
-              <span className="text-xs text-[var(--muted)] font-semibold uppercase tracking-wider">Models</span>
-              <p className="text-3xl font-extrabold tracking-tight mt-1">{stats.modelsCount}</p>
-            </div>
-            <div className="p-2.5 rounded-md" style={{ backgroundColor: 'color-mix(in srgb, var(--color-task-ltf) 15%, transparent)', color: 'var(--color-task-ltf)' }}>
-              <Layers className="h-5 w-5" />
-            </div>
+    <div className="benchmark-page space-y-9 pb-6 sm:space-y-12">
+      <section className="grid items-center gap-8 pb-1 pt-3 lg:grid-cols-[1.1fr_0.9fr] lg:gap-10 lg:py-8">
+        <div>
+          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-amber-200/70 bg-amber-50 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.13em] text-amber-800">
+            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+            Time series research, in perspective
           </div>
-        </div>
-
-        <div className="premium-card">
-          <div className="flex items-center justify-between">
-            <div>
-              <span className="text-xs text-[var(--muted)] font-semibold uppercase tracking-wider">Datasets</span>
-              <p className="text-3xl font-extrabold tracking-tight mt-1">{stats.datasetsCount}</p>
-            </div>
-            <div className="p-2.5 rounded-md" style={{ backgroundColor: 'color-mix(in srgb, var(--color-task-stf) 15%, transparent)', color: 'var(--color-task-stf)' }}>
-              <Database className="h-5 w-5" />
-            </div>
+          <h1 className="text-[2.5rem] font-semibold leading-[1.08] tracking-[-0.055em] text-slate-900 sm:text-5xl xl:text-[3.35rem]">
+            {settings.hero_title_line1 || "Time series."}
+            <br />
+            <span className="text-amber-600">
+              {settings.hero_title_highlight || "Measured together."}
+            </span>
+          </h1>
+          <p className="mt-5 max-w-lg text-sm leading-7 text-slate-500 sm:text-[15px]">
+            {settings.site_subtitle ||
+              "Explore how time-series models perform across tasks and datasets. Compare the same experimental settings, see the right metrics, and trace every result back to its run."}
+          </p>
+          <div className="mt-7 flex flex-wrap items-center gap-3">
+            <Link href="/leaderboard" className="benchmark-button-primary">
+              Explore benchmarks
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              href="/leaderboard#how-to-compare"
+              className="benchmark-button-secondary"
+            >
+              How to compare
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
+          <p className="mt-5 text-xs text-slate-400">
+            Dataset-level results · Task-specific metrics · Recorded experiment
+            settings
+          </p>
         </div>
-
-        <div className="premium-card">
+        <div className="benchmark-signal relative overflow-hidden rounded-[1.5rem] border border-slate-200/90 bg-white p-6 shadow-sm shadow-slate-200/30 sm:p-7">
           <div className="flex items-center justify-between">
-            <div>
-              <span className="text-xs text-[var(--muted)] font-semibold uppercase tracking-wider">Results</span>
-              <p className="text-3xl font-extrabold tracking-tight mt-1">{stats.resultsCount}</p>
-            </div>
-            <div className="p-2.5 rounded-md" style={{ backgroundColor: 'color-mix(in srgb, var(--color-task-cls) 15%, transparent)', color: 'var(--color-task-cls)' }}>
-              <TrendingUp className="h-5 w-5" />
-            </div>
+            <span className="benchmark-eyebrow">
+              One experiment, in context
+            </span>
+            <span className="rounded-md bg-slate-50 px-2 py-1 font-mono text-xs text-slate-400">
+              TIME →
+            </span>
           </div>
-        </div>
-      </div>
-
-      <div>
-        <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between mb-4">
-          <h2 className="text-base font-bold text-black">Benchmark Tasks</h2>
-          <div className="relative w-full sm:max-w-xs">
-            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-              <Search className="h-3.5 w-3.5 text-[var(--muted)]" />
-            </div>
-            <input
-              type="text"
-              className="block w-full rounded-md border border-slate-200 bg-white py-1.5 pl-9 pr-3 text-xs text-black placeholder-slate-400 focus:border-[var(--accent)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)] transition-all shadow-sm"
-              placeholder="Search benchmark tasks..."
-              value={taskSearchQuery}
-              onChange={(e) => setTaskSearchQuery(e.target.value)}
+          <svg
+            viewBox="0 0 400 160"
+            className="my-5 w-full"
+            role="img"
+            aria-label="Illustration of a time series with a lookback window and a future forecast horizon; not benchmark results"
+          >
+            <defs>
+              <pattern
+                id="signal-grid"
+                width="25"
+                height="30"
+                patternUnits="userSpaceOnUse"
+              >
+                <path
+                  d="M 25 0 L 0 0 0 30"
+                  fill="none"
+                  stroke="#edf1f5"
+                  strokeWidth="1"
+                />
+              </pattern>
+              <linearGradient id="forecast-fill" x1="0" x2="0" y1="0" y2="1">
+                <stop stopColor="#f59e0b" stopOpacity=".16" />
+                <stop offset="1" stopColor="#f59e0b" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <rect width="400" height="145" fill="url(#signal-grid)" />
+            <rect
+              x="275"
+              width="125"
+              height="145"
+              fill="#fffbeb"
+              opacity=".7"
             />
+            <path
+              d="M0 106 L14 111 L27 83 L40 91 L53 62 L65 75 L78 55 L91 85 L104 103 L117 90 L130 106 L143 74 L156 81 L169 47 L182 62 L195 40 L208 66 L221 85 L234 71 L247 89 L260 62 L275 70"
+              fill="none"
+              stroke="#64748b"
+              strokeWidth="2.5"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M275 70 L290 45 L305 59 L320 31 L335 52 L350 73 L365 58 L380 77 L400 49 L400 120 L380 130 L365 107 L350 124 L335 99 L320 82 L305 109 L290 96 L275 70Z"
+              fill="url(#forecast-fill)"
+            />
+            <path
+              d="M275 70 L290 59 L305 75 L320 55 L335 74 L350 98 L365 82 L380 102 L400 78"
+              fill="none"
+              stroke="#d97706"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeDasharray="5 5"
+            />
+            <line
+              x1="275"
+              y1="4"
+              x2="275"
+              y2="145"
+              stroke="#d4a258"
+              strokeDasharray="3 4"
+            />
+            <circle
+              cx="275"
+              cy="70"
+              r="4"
+              fill="#d97706"
+              stroke="white"
+              strokeWidth="2"
+            />
+            <text
+              x="100"
+              y="159"
+              fill="#94a3b8"
+              fontSize="9"
+              fontFamily="inherit"
+            >
+              LOOKBACK WINDOW
+            </text>
+            <text
+              x="292"
+              y="159"
+              fill="#a16207"
+              fontSize="9"
+              fontFamily="inherit"
+            >
+              FORECAST HORIZON
+            </text>
+          </svg>
+          <div className="grid grid-cols-3 divide-x divide-slate-100 rounded-xl border border-slate-100 bg-slate-50/60 py-3 text-center">
+            {[
+              ["Task", "Forecasting"],
+              ["Dataset", "ETTh1"],
+              ["Metrics", "MSE · MAE"],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <p className="text-xs uppercase tracking-wider text-slate-400">
+                  {label}
+                </p>
+                <p className="mt-1 text-xs font-medium text-slate-700">
+                  {value}
+                </p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-4 text-center text-xs text-slate-400">
+            Choose the question before comparing the answers.
+          </p>
+        </div>
+      </section>
+
+      <section aria-label="Planned protocol coverage">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <p className="benchmark-eyebrow">The benchmark at a glance</p>
+          <p className="text-xs text-slate-400">
+            Planned scope · {PROTOCOL_SCOPE.name}
+          </p>
+        </div>
+        <ScopeStrip />
+      </section>
+      {unavailable && <CatalogNotice onRetry={retry} />}
+      <section>
+        <div className="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <p className="benchmark-eyebrow">Explore by task</p>
+            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
+              What are you working on?
+            </h2>
+            <p className="mt-2 text-sm text-slate-500">
+              Five different questions. A clear place to compare each one.
+            </p>
           </div>
         </div>
-
-        {filteredTasks.length === 0 ? (
-          <div className="text-center py-12 text-sm text-[var(--muted)] bg-white border border-[var(--line)] rounded-2xl shadow-sm">
-            No benchmark tasks match your search query.
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredTasks.map((task) => {
-              // Label, colour and prose all derive from the task itself, so a
-              // task an admin creates renders like a built-in one. The
-              // task_desc_<name> setting is an optional override.
-              const label = taskLabel(task.task_name);
-              const colorVar = taskTheme(task.task_name).hex;
-              return (
-                <div
-                  key={task.task_name}
-                  className="premium-card flex flex-col justify-between"
-                  style={{
-                    backgroundColor: `color-mix(in srgb, ${colorVar} 10%, #ffffff)`,
-                    borderColor: `color-mix(in srgb, ${colorVar} 35%, #e2e8f0)`
-                  }}
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: colorVar }} />
-                        <h3 className="font-bold text-sm uppercase tracking-wider">{label}</h3>
-                      </div>
-                    </div>
-                    <p className="text-xs text-[var(--muted)] leading-relaxed min-h-[2.5rem]">
-                      {siteSettings[`task_desc_${task.task_name}`] || task.description || 'No description yet.'}
-                    </p>
-
-                    <div className="flex gap-4 border-t border-[var(--line)] mt-4 pt-4 text-xs">
-                      <div>
-                        <span className="text-[var(--muted)] block mb-0.5">Models</span>
-                        <span className="font-semibold text-black">{task.model_count}</span>
-                      </div>
-                      <div>
-                        <span className="text-[var(--muted)] block mb-0.5">Datasets</span>
-                        <span className="font-semibold text-black">{task.dataset_count}</span>
-                      </div>
-                      {task.metrics.length > 0 && (
-                        <div>
-                          <span className="text-[var(--muted)] block mb-0.5">
-                            {task.metrics.length === 1 ? 'Metric' : 'Metrics'}
-                          </span>
-                          <span className="font-semibold text-black">{task.metrics.join(', ')}</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="mt-4">
-                    <Link
-                      href={`/leaderboard/${task.task_name}`}
-                      className="flex items-center justify-center gap-1 w-full rounded-md py-2 text-xs font-bold text-white transition-all btn-interactive shadow-sm hover:shadow-md"
-                      style={{ backgroundColor: colorVar }}
-                    >
-                      <span>View Leaderboard</span>
-                      <ChevronRight className="h-3 w-3" />
-                    </Link>
-                  </div>
-                </div>
-              );
-            })}
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {filtered.map((task, index) => (
+            <BenchmarkTaskCard
+              key={task.name}
+              task={{
+                ...task,
+                description:
+                  settings[`task_desc_${task.name}`] || task.description,
+              }}
+              number={index + 1}
+            />
+          ))}
+          {!query && (
+            <div className="flex flex-col justify-between rounded-2xl bg-[#12213a] p-6 text-white">
+              <div>
+                <p className="text-xs font-medium uppercase tracking-[0.17em] text-amber-300">
+                  Look beyond a single score
+                </p>
+                <h3 className="mt-5 text-xl font-medium leading-snug tracking-tight">
+                  The details make
+                  <br />
+                  the comparison.
+                </h3>
+                <p className="mt-3 text-sm leading-6 text-slate-300">
+                  Explore datasets, match the evaluation settings, and read the
+                  metrics in context.
+                </p>
+              </div>
+              <Link
+                href="/leaderboard#how-to-compare"
+                className="mt-8 inline-flex items-center gap-2 text-xs font-medium text-amber-200"
+              >
+                A guide to reading results
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          )}
+        </div>
+        {filtered.length === 0 && (
+          <div className="rounded-2xl border border-dashed border-slate-300 py-12 text-center text-sm text-slate-500">
+            No task or dataset matches “{query}”.{" "}
+            <button
+              onClick={() => setQuery("")}
+              className="font-medium text-amber-700 underline"
+            >
+              Clear search
+            </button>
           </div>
         )}
-      </div>
-
-
+      </section>
+      <ComparisonSteps />
     </div>
   );
 }

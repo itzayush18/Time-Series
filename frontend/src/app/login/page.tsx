@@ -1,318 +1,447 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect, Suspense } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { Lock, User, AlertCircle, LogIn, UserPlus, Eye, EyeOff } from 'lucide-react';
-import { authApi, errorMessage, TokenResponse } from '@/services/api';
-import { setStored } from '@/lib/stored';
+import { Suspense, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
-  PasswordField, ProfileFields, ProfileDraft, emptyProfile, profilePayload, passwordIsStrong,
-} from '@/components/AccountFields';
-import Link from 'next/link';
+  Activity,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Loader2,
+  LogIn,
+  Shield,
+  User,
+  UserPlus,
+} from "lucide-react";
+import { authApi, errorMessage, type UserProfile } from "@/services/api";
+import { clearSession, saveSession } from "@/lib/session";
+import { isAdminRole, loginDestination } from "@/lib/auth-navigation";
+import {
+  PasswordField,
+  ProfileFields,
+  type ProfileDraft,
+  emptyProfile,
+  profilePayload,
+  passwordIsStrong,
+} from "@/components/AccountFields";
 
-function LoginPageInner() {
+function LoginForm({
+  admin,
+  next,
+  expired,
+}: {
+  admin: boolean;
+  next: string | null;
+  expired: boolean;
+}) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-
-  // Default to 'user' tab, check if user was redirected for admin
-  const defaultTab = searchParams.get('mode') === 'admin' ? 'admin' : 'user';
-
-  const [activeTab, setActiveTab] = useState<'user' | 'admin'>(defaultTab);
-  const [isRegister, setIsRegister] = useState(false);
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [register, setRegister] = useState(false);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
   const [profile, setProfile] = useState<ProfileDraft>(emptyProfile);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-
+  const [checking, setChecking] = useState(true);
+  const [existing, setExisting] = useState<UserProfile | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const pending = useRef(false);
+  const alert = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    // Check if already logged in
-    const token = localStorage.getItem('token');
-    const role = localStorage.getItem('role');
-    if (token) {
-      if (role === 'admin' || role === 'superadmin') {
-        router.replace('/admin');
-      } else {
-        router.replace('/account');
+    let active = true;
+    const restore = async () => {
+      const token =
+        localStorage.getItem("token") || localStorage.getItem("admin_token");
+      if (!token) {
+        if (active) setChecking(false);
+        return;
       }
-    }
-  }, [router]);
-
-  const resetForm = () => {
-    setError('');
-    setUsername('');
-    setPassword('');
-    setConfirmPassword('');
-    setProfile(emptyProfile);
+      try {
+        const account = await authApi.getMe();
+        if (!active) return;
+        saveSession({
+          access_token: token,
+          username: account.username,
+          role: account.role,
+        });
+        if (admin && !isAdminRole(account.role)) {
+          setExisting(account);
+          setChecking(false);
+        } else router.replace(loginDestination(next, account.role));
+      } catch {
+        if (active) {
+          setChecking(false);
+          setError("We could not restore your session. Please sign in again.");
+        }
+      }
+    };
+    void restore();
+    return () => {
+      active = false;
+    };
+  }, [admin, next, router]);
+  useEffect(() => {
+    if (error) alert.current?.focus();
+  }, [error]);
+  const modeHref = (mode: boolean) => {
+    const params = new URLSearchParams();
+    if (mode) params.set("mode", "admin");
+    if (next) params.set("next", next);
+    return "/login" + (params.size ? `?${params}` : "");
   };
-
-  const handleTabChange = (tab: 'user' | 'admin') => {
-    setActiveTab(tab);
-    setIsRegister(false);
-    resetForm();
-  };
-
-  // Registering issues a token, so a new account lands on its dashboard instead
-  // of being sent back to the sign-in form to retype what it just chose.
-  const startSession = (res: TokenResponse) => {
-    // setStored, not localStorage.setItem: the sidebars read these through
-    // useStored and a raw write is invisible to React.
-    setStored('token', res.access_token);
-    setStored('username', res.username);
-    setStored('role', res.role);
-
-    if (res.role === 'admin' || res.role === 'superadmin') {
-      setStored('admin_token', res.access_token);
-      setStored('admin_username', res.username);
-      setStored('admin_role', res.role);
-      router.replace('/admin');
-    } else {
-      router.replace('/account');
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (pending.current) return;
     if (!username.trim() || !password) {
-      setError('Username and password are required.');
+      setError("Enter your username and password.");
       return;
     }
-
-    if (isRegister) {
-      if (!passwordIsStrong(password)) {
-        setError('Please choose a password that meets every requirement listed below the field.');
-        return;
-      }
-      if (password !== confirmPassword) {
-        setError('Passwords do not match.');
-        return;
-      }
+    if (register && !passwordIsStrong(password)) {
+      setError(
+        "Choose a password that meets the requirements below the field.",
+      );
+      return;
     }
-
-    setLoading(true);
-    setError('');
-
+    if (register && password !== confirmation) {
+      setError("Your passwords do not match.");
+      return;
+    }
+    pending.current = true;
+    setBusy(true);
+    setError("");
     try {
-      const res = isRegister
-        ? await authApi.register({ username: username.trim(), password, ...profilePayload(profile) })
-        : await authApi.login(username.trim(), password, activeTab === 'admin');
-      startSession(res);
+      const session = register
+        ? await authApi.register({
+            username: username.trim(),
+            password,
+            ...profilePayload(profile),
+          })
+        : await authApi.login(username.trim(), password, admin);
+      saveSession(session);
+      router.replace(loginDestination(next, session.role));
     } catch (err) {
-      console.error(err);
-      setError(errorMessage(
-        err,
-        isRegister
-          ? 'Registration failed. Please try again.'
-          : 'Authentication failed. Please check your credentials and try again.',
-      ));
+      setError(
+        errorMessage(
+          err,
+          register
+            ? "We could not create your account. Please try again."
+            : "We could not sign you in. Check your details and try again.",
+        ),
+      );
     } finally {
-      setLoading(false);
+      pending.current = false;
+      setBusy(false);
     }
   };
-
-  return (
-    <div className={`relative w-full ${isRegister ? 'max-w-2xl' : 'max-w-md'} transition-all`}>
-      {/* Glow Effects */}
-      <div className="absolute -top-16 -left-16 w-32 h-32 bg-amber-500/20 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-16 -right-16 w-32 h-32 bg-blue-500/20 rounded-full blur-3xl pointer-events-none" />
-
-      {/* Logo Header */}
-      <div className="flex flex-col items-center mb-8">
-        <Link href="/" className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-amber-500 to-amber-300 text-[#0c1730] text-2xl font-black shadow-xl shadow-amber-500/10 mb-4 hover:scale-105 transition-transform">
-          T
-        </Link>
-        <h1 className="text-2xl font-black text-white tracking-tight">Time Series Hub</h1>
-        <p className="text-xs font-bold text-amber-400/80 tracking-wider uppercase mt-1">Model & Leaderboard Directory</p>
+  if (checking)
+    return (
+      <div
+        role="status"
+        className="flex min-h-80 flex-col items-center justify-center gap-3 text-sm text-slate-500"
+      >
+        <Loader2 className="h-6 w-6 animate-spin text-amber-600" />
+        Checking your session…
       </div>
-
-      {/* Card */}
-      <div className="bg-white/95 backdrop-blur-md border border-slate-200/50 rounded-3xl p-8 shadow-2xl">
-
-        {/* Tabs — sign-in only; registration always creates a standard account */}
-        {!isRegister && (
-          <div className="grid grid-cols-2 gap-2 bg-slate-100 p-1.5 rounded-2xl mb-6">
-            <button
-              type="button"
-              onClick={() => handleTabChange('user')}
-              className={`py-2 text-xs font-bold rounded-xl transition-all ${
-                activeTab === 'user'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-800'
-                }`}
-            >
-              User Account
-            </button>
-            <button
-              type="button"
-              onClick={() => handleTabChange('admin')}
-              className={`py-2 text-xs font-bold rounded-xl transition-all ${
-                activeTab === 'admin'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-800'
-                }`}
-            >
-              Admin Portal
-            </button>
-          </div>
-        )}
-
-        <div className="mb-6">
-          <h2 className="text-xl font-extrabold text-slate-950">
-            {isRegister ? 'Create Your Account' : activeTab === 'user' ? 'Sign In' : 'Admin Authorization'}
-          </h2>
-          <p className="text-xs text-slate-500 mt-1">
-            {isRegister
-              ? 'Tell us who you are. Your name and qualifications are shown to admins reviewing your dataset and model submissions.'
-              : activeTab === 'user'
-                ? 'Enter details to access your personal dashboard.'
-                : 'Access supervisor settings & manage leaderboard content.'}
-          </p>
+    );
+  if (existing)
+    return (
+      <div className="space-y-5">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+          <Shield className="h-5 w-5" />
         </div>
-
-        {error && (
-          <div className="flex items-start gap-2.5 mb-5 bg-red-50 border border-red-200/80 rounded-xl px-4 py-3">
-            <AlertCircle className="h-4.5 w-4.5 text-red-500 shrink-0 mt-0.5" />
-            <p className="text-xs font-medium text-red-700 leading-normal">{error}</p>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Username */}
-          <div>
-            <label className="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">
-              Username
-            </label>
-            <div className="relative">
-              <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
-              <input
-                type="text"
-                required
-                minLength={3}
-                value={username}
-                onChange={e => setUsername(e.target.value)}
-                autoComplete="username"
-                placeholder="Enter username"
-                className="w-full bg-slate-50/80 border border-slate-200 rounded-xl pl-10 pr-4 py-3 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/10 transition-all"
-              />
-            </div>
-          </div>
-
-          {isRegister ? (
-            <>
-              <PasswordField value={password} onChange={setPassword} showRules />
-              <PasswordField label="Confirm Password" value={confirmPassword} onChange={setConfirmPassword} />
-              {confirmPassword && password !== confirmPassword && (
-                <p className="text-[11px] font-medium text-red-600">Passwords do not match.</p>
+        <h1 className="text-2xl font-semibold text-slate-900">
+          Admin access required
+        </h1>
+        <p className="text-sm leading-6 text-slate-500">
+          You are signed in as{" "}
+          <strong className="text-slate-700">{existing.username}</strong>. This
+          account has member access. An existing superadmin can grant admin
+          access.
+        </p>
+        <Link
+          href="/account"
+          className="content-button content-button-primary w-full"
+        >
+          Go to my account
+          <ArrowRight className="h-4 w-4" />
+        </Link>
+        <button
+          type="button"
+          className="content-button w-full"
+          onClick={() => {
+            clearSession();
+            setExisting(null);
+          }}
+        >
+          Use another account
+        </button>
+      </div>
+    );
+  return (
+    <>
+      {!register && (
+        <div
+          className="mb-7 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1"
+          aria-label="Sign-in destination"
+        >
+          {[
+            [false, "Member"],
+            [true, "Admin"],
+          ].map(([mode, label]) => (
+            <Link
+              key={String(mode)}
+              href={modeHref(Boolean(mode))}
+              aria-current={admin === mode ? "page" : undefined}
+              aria-disabled={busy}
+              onClick={(event) => {
+                if (busy) event.preventDefault();
+              }}
+              className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-amber-600 ${admin === mode ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}
+            >
+              {mode ? (
+                <Shield className="h-3.5 w-3.5" />
+              ) : (
+                <User className="h-3.5 w-3.5" />
               )}
-
-              <div className="pt-2 border-t border-slate-200 space-y-4">
+              {label}
+            </Link>
+          ))}
+        </div>
+      )}
+      <p className="content-eyebrow">
+        {register
+          ? "Join the community"
+          : admin
+            ? "Administration"
+            : "Your workspace"}
+      </p>
+      <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-900">
+        {register
+          ? "Create an account"
+          : admin
+            ? "Admin sign in"
+            : "Welcome back"}
+      </h1>
+      <p className="mb-7 mt-3 text-sm leading-6 text-slate-500">
+        {register
+          ? "Share datasets and models, and follow your submissions from one place."
+          : admin
+            ? "Sign in with an admin or superadmin account to manage content and review submissions."
+            : "Sign in to manage your profile and your dataset and model submissions."}
+      </p>
+      {expired && !error && (
+        <div
+          role="status"
+          className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
+        >
+          Your session expired. Sign in to continue where you left off.
+        </div>
+      )}
+      {error && (
+        <div
+          ref={alert}
+          role="alert"
+          tabIndex={-1}
+          className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-700 outline-none"
+        >
+          {error}
+        </div>
+      )}
+      <form onSubmit={submit} aria-busy={busy}>
+        <fieldset disabled={busy} className="min-w-0 space-y-5">
+          <label className="block">
+            <span className="content-label">Username</span>
+            <input
+              name="username"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+              minLength={3}
+              maxLength={100}
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              placeholder="Your username"
+              className="content-input"
+            />
+          </label>
+          <PasswordField
+            value={password}
+            onChange={setPassword}
+            showRules={register}
+            autoComplete={register ? "new-password" : "current-password"}
+          />
+          {register && (
+            <>
+              <PasswordField
+                label="Confirm password"
+                value={confirmation}
+                onChange={setConfirmation}
+              />
+              {confirmation && confirmation !== password && (
+                <p className="text-xs text-red-600">
+                  Your passwords do not match.
+                </p>
+              )}
+              <div className="space-y-5 border-t border-slate-100 pt-5">
+                <h2 className="text-sm font-semibold text-slate-800">
+                  Your researcher profile
+                </h2>
+                <p className="text-xs leading-5 text-slate-500">
+                  Your profile helps reviewers understand the work you submit.
+                </p>
                 <ProfileFields value={profile} onChange={setProfile} />
               </div>
             </>
-          ) : (
-            <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">
-                Password
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
-                <input
-                  type={showLoginPassword ? 'text' : 'password'}
-                  required
-                  value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  autoComplete="current-password"
-                  placeholder="Enter password"
-                  className="w-full bg-slate-50/80 border border-slate-200 rounded-xl pl-10 pr-10 py-3 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/10 transition-all"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowLoginPassword(v => !v)}
-                  aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
-                >
-                  {showLoginPassword ? <EyeOff className="h-4.5 w-4.5" /> : <Eye className="h-4.5 w-4.5" />}
-                </button>
-              </div>
-            </div>
           )}
-
-          {/* Submit */}
           <button
             type="submit"
-            disabled={loading}
-            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm shadow-lg shadow-amber-600/10 active:scale-[0.99] transition-all disabled:opacity-60 disabled:cursor-not-allowed mt-4"
+            className="content-button content-button-primary min-h-11 w-full disabled:cursor-wait"
+            disabled={busy}
           >
-            {loading ? (
-              <span className="flex items-center gap-2">
-                <svg className="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                </svg>
-                Processing...
-              </span>
-            ) : isRegister ? (
-              <>
-                <UserPlus className="h-4.5 w-4.5" />
-                Create Account & Continue
-              </>
+            {busy ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : register ? (
+              <UserPlus className="h-4 w-4" />
             ) : (
-              <>
-                <LogIn className="h-4.5 w-4.5" />
-                Sign In
-              </>
+              <LogIn className="h-4 w-4" />
             )}
+            {busy
+              ? register
+                ? "Creating account…"
+                : "Signing in…"
+              : register
+                ? "Create account"
+                : "Sign in"}
           </button>
-        </form>
+        </fieldset>
+      </form>
+      {!admin && (
+        <p className="mt-6 text-center text-xs text-slate-500">
+          {register ? "Already have an account? " : "New here? "}
+          <button
+            type="button"
+            disabled={busy}
+            className="font-semibold text-amber-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-amber-600"
+            onClick={() => {
+              setRegister(!register);
+              setPassword("");
+              setConfirmation("");
+              setError("");
+            }}
+          >
+            {register ? "Sign in" : "Create an account"}
+          </button>
+        </p>
+      )}
+      {admin && (
+        <p className="mt-6 rounded-lg bg-slate-50 px-3 py-2.5 text-xs leading-5 text-slate-500">
+          Admins manage site content and reviews. Superadmins also manage
+          accounts and permissions. Admin access is granted by a superadmin.
+        </p>
+      )}
+    </>
+  );
+}
 
-        {/* Toggle between register & sign-in for standard users */}
-        {(activeTab === 'user' || isRegister) && (
-          <div className="text-center mt-6">
-            <button
-              type="button"
-              onClick={() => {
-                setIsRegister(!isRegister);
-                resetForm();
-              }}
-              className="text-xs font-semibold text-amber-600 hover:text-amber-500 hover:underline transition-colors"
-            >
-              {isRegister ? 'Already have an account? Sign in' : "Don't have an account? Sign up"}
-            </button>
-          </div>
-        )}
-      </div>
-
-      <p className="text-center text-xs text-white/50 mt-6 font-semibold tracking-wide flex items-center justify-center gap-1.5">
-        <span>Time Series Leaderboard Dashboard</span>
-        <span className="h-1 w-1 bg-white/30 rounded-full" />
-        <Link href="/" className="hover:text-white transition-colors">Go Home</Link>
-      </p>
-    </div>
+function LoginContent() {
+  const params = useSearchParams();
+  const admin = params.get("mode") === "admin";
+  return (
+    <LoginForm
+      key={admin ? "admin" : "member"}
+      admin={admin}
+      next={params.get("next")}
+      expired={params.get("expired") === "1"}
+    />
   );
 }
 
 export default function LoginPage() {
   return (
-    <div 
-      className="min-h-screen flex items-center justify-center p-4" 
-      style={{ 
-        fontFamily: 'var(--font-inter, system-ui, sans-serif)',
-        background: 'radial-gradient(circle at 10% 20%, rgb(12, 23, 48) 0%, rgb(17, 34, 71) 90%)'
-      }}
-    >
-      <Suspense fallback={
-        <div className="flex flex-col items-center gap-3 text-white">
-          <svg className="animate-spin h-8 w-8 text-amber-500" fill="none" viewBox="0 0 24 24">
-            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-          </svg>
-          <span className="text-xs font-semibold text-slate-400">Loading form...</span>
-        </div>
-      }>
-        <LoginPageInner />
-      </Suspense>
+    <div className="min-h-dvh bg-slate-50 text-slate-900">
+      <header className="flex h-20 items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 sm:px-10">
+        <Link
+          href="/"
+          className="flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-600"
+        >
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400 text-lg font-bold">
+            T
+          </span>
+          <span className="text-sm font-semibold">
+            Time Series
+            <span className="hidden pl-2 text-xs font-normal text-slate-400 sm:inline">
+              Research benchmarks
+            </span>
+          </span>
+        </Link>
+        <Link
+          href="/"
+          className="inline-flex items-center gap-2 text-xs font-medium text-slate-500 hover:text-slate-900"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to site
+        </Link>
+      </header>
+      <main className="mx-auto grid max-w-6xl items-start gap-8 px-4 py-8 sm:px-8 sm:py-14 lg:grid-cols-[1fr_1.05fr] lg:gap-20">
+        <section className="hidden rounded-3xl bg-[#111c2d] p-10 text-white lg:block">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-amber-300">
+            <Activity className="h-5 w-5" />
+          </div>
+          <p className="mt-12 text-[10px] font-medium uppercase tracking-[.18em] text-amber-300">
+            A shared place for time-series research
+          </p>
+          <h2 className="mt-5 text-4xl font-semibold leading-tight tracking-tight">
+            Research worth
+            <br />
+            comparing.
+          </h2>
+          <p className="mt-5 text-sm leading-7 text-slate-400">
+            Explore the benchmarks, contribute your work, and keep the evidence
+            behind every result in view.
+          </p>
+          <div className="mt-10 space-y-5 border-t border-white/10 pt-8">
+            {[
+              "Explore tasks, datasets and research papers",
+              "Submit datasets and models for review",
+              "Track feedback from your personal workspace",
+            ].map((text) => (
+              <p
+                key={text}
+                className="flex gap-3 text-xs leading-6 text-slate-300"
+              >
+                <Check className="mt-1 h-4 w-4 shrink-0 text-amber-300" />
+                {text}
+              </p>
+            ))}
+          </div>
+          <Link
+            href="/leaderboard"
+            className="mt-12 inline-flex items-center gap-2 text-xs font-semibold text-amber-300 hover:text-amber-200"
+          >
+            Explore the benchmarks
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </section>
+        <section
+          aria-label="Account access"
+          className="mx-auto w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-9"
+        >
+          <Suspense
+            fallback={
+              <div
+                role="status"
+                className="flex min-h-80 items-center justify-center gap-3 text-sm text-slate-500"
+              >
+                <Loader2 className="h-5 w-5 animate-spin text-amber-600" />
+                Loading sign in…
+              </div>
+            }
+          >
+            <LoginContent />
+          </Suspense>
+        </section>
+      </main>
     </div>
   );
 }
