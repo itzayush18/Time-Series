@@ -270,7 +270,7 @@ export default function BenchmarkExperiments({
                     <th
                       key={heading}
                       scope="col"
-                      className="whitespace-nowrap px-4 py-4 font-medium"
+                      className="whitespace-nowrap px-3.5 py-3 sm:px-4 font-medium"
                     >
                       {heading}
                     </th>
@@ -280,10 +280,10 @@ export default function BenchmarkExperiments({
               <tbody className="divide-y divide-slate-100">
                 {visible.map((run) => (
                   <tr key={run.key}>
-                    <td className="px-4 py-4 font-mono text-slate-500">
+                    <td className="px-3.5 py-2.5 sm:px-4 sm:py-3 font-mono text-slate-500">
                       {run.rank ?? "—"}
                     </td>
-                    <th scope="row" className="px-4 py-4 font-semibold">
+                    <th scope="row" className="px-3.5 py-2.5 sm:px-4 sm:py-3 font-semibold">
                       <Link
                         href={`/models/${encodeURIComponent(run.model)}`}
                         className="text-slate-900 hover:text-amber-700 hover:underline"
@@ -291,25 +291,25 @@ export default function BenchmarkExperiments({
                         {run.model}
                       </Link>
                     </th>
-                    <td className="px-4 py-4 text-slate-600">{run.dataset}</td>
-                    <td className="px-4 py-4 font-mono text-slate-600">
+                    <td className="px-3.5 py-2.5 sm:px-4 sm:py-3 text-slate-600">{run.dataset}</td>
+                    <td className="px-3.5 py-2.5 sm:px-4 sm:py-3 font-mono text-slate-600">
                       {run.lookback ?? "—"}
                     </td>
-                    <td className="px-4 py-4 font-mono text-slate-600">
+                    <td className="px-3.5 py-2.5 sm:px-4 sm:py-3 font-mono text-slate-600">
                       {run.horizon ?? "—"}
                     </td>
-                    <td className="px-4 py-4 font-mono text-slate-600">
+                    <td className="px-3.5 py-2.5 sm:px-4 sm:py-3 font-mono text-slate-600">
                       {run.maskRate === null ? "—" : `${run.maskRate * 100}%`}
                     </td>
                     {metrics.map((item) => (
                       <td
                         key={item.name}
-                        className="px-4 py-4 font-mono text-slate-800"
+                        className="px-3.5 py-2.5 sm:px-4 sm:py-3 font-mono text-slate-800"
                       >
                         {formatMetric(run.metrics[item.name], item.name)}
                       </td>
                     ))}
-                    <td className="min-w-64 px-4 py-4 text-xs text-slate-500">
+                    <td className="min-w-64 px-3.5 py-2.5 sm:px-4 sm:py-3 text-xs text-slate-500">
                       <details>
                         <summary className="cursor-pointer text-amber-800">
                           {run.legacy

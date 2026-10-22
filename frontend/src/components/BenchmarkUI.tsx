@@ -108,8 +108,8 @@ export function ScopeStrip() {
         [PROTOCOL_SCOPE.datasets, "dataset groups"],
         [PROTOCOL_SCOPE.experiments.toLocaleString(), "planned experiments"],
       ].map(([value, label]) => (
-        <div key={label} className="px-5 py-5 sm:px-7">
-          <div className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+        <div key={label} className="px-4 py-4 sm:px-6">
+          <div className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
             {value}
           </div>
           <div className="mt-1 text-xs text-slate-500">{label}</div>

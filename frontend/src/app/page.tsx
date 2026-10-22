@@ -43,7 +43,7 @@ export default function HomePage() {
             <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
             Time series research, in perspective
           </div>
-          <h1 className="text-[2.5rem] font-semibold leading-[1.08] tracking-[-0.055em] text-slate-900 sm:text-5xl xl:text-[3.35rem]">
+          <h1 className="text-[2rem] font-semibold leading-[1.08] tracking-[-0.045em] text-slate-900 sm:text-4xl xl:text-[2.75rem]">
             {settings.hero_title_line1 || "Time series."}
             <br />
             <span className="text-amber-600">
@@ -60,10 +60,10 @@ export default function HomePage() {
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
-              href="/leaderboard#how-to-compare"
+              href="/guide/introduction"
               className="benchmark-button-secondary"
             >
-              How to compare
+              Read the Guide
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
           </div>

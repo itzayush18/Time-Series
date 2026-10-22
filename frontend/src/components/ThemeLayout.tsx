@@ -7,14 +7,13 @@ import {
   LayoutDashboard,
   TrendingUp,
   Menu,
-  ChevronRight,
-  ChevronLeft,
+  PanelLeftClose,
+  PanelLeftOpen,
   Compass,
   FileText,
   Database,
   Search,
   User,
-  LogIn,
 } from "lucide-react";
 import AccountMenu from "@/components/AccountMenu";
 import { useSiteSearch } from "@/components/SiteSearch";
@@ -234,13 +233,12 @@ export default function ThemeLayout({
 }) {
   const pathname = usePathname();
 
-  // Admin, login and account routes bring their own chrome. This is a separate
+  // Admin and login routes bring their own chrome. This is a separate
   // component so SiteChrome's hooks stay unconditional — the check used to be an
   // early return sitting above every useState in the same function.
   if (
     pathname.startsWith("/admin") ||
-    pathname === "/login" ||
-    pathname === "/account"
+    pathname === "/login"
   ) {
     return <>{children}</>;
   }
@@ -673,29 +671,26 @@ function SiteChrome({
       <SidebarFrame
         activeKey={`${pathname}:${datasetCatalog?.length ?? "loading"}:${configs.length}`}
         compact={compact}
-        onToggle={mobile ? undefined : toggleSidebar}
         onClose={mobile ? closeMobile : undefined}
         footer={
           <>
-            <SidebarLink
-              href={
-                userRole === "admin" || userRole === "superadmin"
-                  ? "/admin"
-                  : userRole
-                    ? "/account"
-                    : "/login"
-              }
-              label={
-                userRole === "admin" || userRole === "superadmin"
-                  ? "Admin panel"
-                  : userRole
-                    ? "My account"
-                    : "Sign in"
-              }
-              icon={userRole ? User : LogIn}
-              compact={compact}
-              onSelect={closeMobile}
-            />
+            {userRole && (
+              <SidebarLink
+                href={
+                  userRole === "admin" || userRole === "superadmin"
+                    ? "/admin"
+                    : "/account"
+                }
+                label={
+                  userRole === "admin" || userRole === "superadmin"
+                    ? "Admin panel"
+                    : "My account"
+                }
+                icon={User}
+                compact={compact}
+                onSelect={closeMobile}
+              />
+            )}
             {!compact && (
               <div className="px-3 text-xs leading-5 text-slate-500">
                 <span className="block text-slate-400">AI Research Lab</span>IIT
@@ -942,36 +937,37 @@ function SiteChrome({
         Skip to content
       </a>
       <div
-        className={`hidden md:flex ${isCollapsed ? "md:w-[76px]" : "md:w-[264px]"} md:flex-col md:flex-shrink-0 transition-all duration-300`}
+        className={`hidden md:flex ${isCollapsed ? "md:w-[64px]" : "md:w-[240px]"} md:flex-col md:flex-shrink-0 transition-all duration-300`}
       >
         {renderSidebar()}
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="relative z-30 flex h-16 shrink-0 items-center gap-3 border-b border-[var(--line)] bg-white/90 px-4 backdrop-blur-md md:px-6">
+        <header className="relative z-30 flex h-14 shrink-0 items-center gap-3 border-b border-[var(--line)] bg-white/90 px-4 backdrop-blur-md md:px-5">
           <div className="flex items-center gap-2 flex-shrink-0">
             <button
               type="button"
-              className="md:hidden rounded-md p-1.5 text-[var(--muted)] hover:bg-[var(--line)]/50 btn-interactive"
+              className="md:hidden inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-amber-600 transition-all btn-interactive"
               aria-label="Open navigation"
               aria-haspopup="dialog"
               aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen(true)}
             >
-              <Menu className="h-5 w-5" />
+              <Menu className="h-4.5 w-4.5" />
             </button>
 
             <button
               type="button"
               onClick={toggleSidebar}
-              className="hidden md:flex rounded-md p-1.5 text-[var(--muted)] hover:bg-[var(--line)]/50 transition-all border border-[var(--line)] btn-interactive"
-              title={isCollapsed ? "Expand Sidebar" : "Minimize Sidebar"}
-              aria-label="Toggle Sidebar"
+              className="hidden md:inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-amber-600 transition-all btn-interactive shadow-xs"
+              title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-expanded={!isCollapsed}
             >
               {isCollapsed ? (
-                <ChevronRight className="h-4 w-4" />
+                <PanelLeftOpen className="h-4 w-4 text-amber-600" />
               ) : (
-                <ChevronLeft className="h-4 w-4" />
+                <PanelLeftClose className="h-4 w-4" />
               )}
             </button>
           </div>
@@ -1034,7 +1030,7 @@ function SiteChrome({
                 aria-describedby="site-search-hint"
                 placeholder="Search models, tasks, papers…"
                 autoComplete="off"
-                className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 sm:pr-16 text-sm font-medium text-slate-800 placeholder-slate-400 focus:border-amber-500/80 focus:bg-white focus:outline-none focus:ring-4 focus:ring-amber-500/10 transition-all duration-300"
+                className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 sm:pr-16 text-sm font-medium text-slate-800 placeholder-slate-400 focus:border-amber-500/80 focus:bg-white focus:outline-none focus:ring-4 focus:ring-amber-500/10 transition-all duration-300"
               />
               <span id="site-search-hint" className="sr-only">
                 Filters the current listing and finds pages across the site. Use
@@ -1048,7 +1044,7 @@ function SiteChrome({
 
               {/* Floating Dropdown Results */}
               {isSearchFocused && searchResults.length > 0 && (
-                <div className="fixed left-4 right-4 top-16 z-50 mt-2 sm:absolute sm:left-0 sm:right-auto sm:top-full sm:w-[min(360px,calc(100vw-6rem))] rounded-xl border border-slate-200 bg-white p-2 shadow-2xl backdrop-blur-md animate-fade-in">
+                <div className="fixed left-4 right-4 top-14 z-50 mt-2 sm:absolute sm:left-0 sm:right-auto sm:top-full sm:w-[min(360px,calc(100vw-6rem))] rounded-xl border border-slate-200 bg-white p-2 shadow-2xl backdrop-blur-md animate-fade-in">
                   <div className="px-2 py-1 text-xs font-black text-slate-400 uppercase tracking-wider border-b border-slate-100 mb-1">
                     Search Results ({searchResults.length})
                   </div>
@@ -1093,7 +1089,7 @@ function SiteChrome({
               {isSearchFocused &&
                 searchQuery.trim() !== "" &&
                 searchResults.length === 0 && (
-                  <div className="fixed left-4 right-4 top-16 z-50 mt-2 sm:absolute sm:left-0 sm:right-auto sm:top-full sm:w-[min(360px,calc(100vw-6rem))] rounded-xl border border-slate-200 bg-white p-4 shadow-xl text-center">
+                  <div className="fixed left-4 right-4 top-14 z-50 mt-2 sm:absolute sm:left-0 sm:right-auto sm:top-full sm:w-[min(360px,calc(100vw-6rem))] rounded-xl border border-slate-200 bg-white p-4 shadow-xl text-center">
                     <span className="text-xs font-medium text-slate-400">
                       No results found for &ldquo;{searchQuery}&rdquo;
                     </span>
@@ -1108,10 +1104,10 @@ function SiteChrome({
 
         <main
           id="main-content"
-          className="main-scrollbar flex-1 overflow-y-auto bg-[#f8f9fb] px-4 py-6 md:px-8"
+          className="main-scrollbar flex-1 overflow-y-auto bg-[#f8f9fb] px-4 py-5 md:px-6 lg:px-8"
         >
           <div
-            className={`mx-auto animate-fade-in ${pathname === "/" || pathname.startsWith("/leaderboard") ? "max-w-7xl" : "max-w-5xl"}`}
+            className={`mx-auto animate-fade-in ${pathname === "/" || pathname.startsWith("/leaderboard") || pathname.startsWith("/account") ? "max-w-[1400px]" : "max-w-4xl"}`}
           >
             {children}
 

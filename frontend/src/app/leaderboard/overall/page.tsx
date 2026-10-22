@@ -49,7 +49,7 @@ export default function OverallLeaderboardPage() {
           <ArrowLeft className="h-4 w-4" />
           Leaderboards
         </Link>
-        <h1 className="mt-5 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
+        <h1 className="mt-4 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
           Overall model comparison
         </h1>
         <p className="mt-4 max-w-3xl text-base leading-7 text-slate-500">
@@ -103,7 +103,7 @@ export default function OverallLeaderboardPage() {
                 <tr>
                   <th
                     scope="col"
-                    className="sticky left-0 z-20 min-w-36 bg-slate-50 px-4 py-5 font-medium"
+                    className="sticky left-0 z-20 min-w-36 bg-slate-50 px-4 py-3 font-medium"
                   >
                     Model
                   </th>
@@ -111,7 +111,7 @@ export default function OverallLeaderboardPage() {
                     <th
                       scope="col"
                       key={summary.task.name}
-                      className="min-w-36 px-4 py-5 text-right font-medium"
+                      className="min-w-36 px-4 py-3 text-right font-medium"
                     >
                       <Link
                         className="hover:text-amber-700"
@@ -133,7 +133,7 @@ export default function OverallLeaderboardPage() {
                   <tr key={model}>
                     <th
                       scope="row"
-                      className="sticky left-0 z-10 bg-white px-4 py-5 font-semibold"
+                      className="sticky left-0 z-10 bg-white px-4 py-3 font-semibold"
                     >
                       <Link
                         className="text-slate-900 hover:text-amber-700 hover:underline"
@@ -149,7 +149,7 @@ export default function OverallLeaderboardPage() {
                       return (
                         <td
                           key={summary.task.name}
-                          className="whitespace-nowrap px-4 py-5 text-right font-mono text-slate-800"
+                          className="whitespace-nowrap px-4 py-3 text-right font-mono text-slate-800"
                         >
                           {row?.score != null && summary.metric ? (
                             <>

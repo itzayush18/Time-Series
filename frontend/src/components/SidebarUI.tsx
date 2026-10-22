@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import Link from "next/link";
-import { ChevronDown, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 
 export type SidebarIcon = ComponentType<{ className?: string }>;
 
@@ -154,7 +154,6 @@ export function SidebarFrame({
   compact = false,
   admin = false,
   activeKey = "",
-  onToggle,
   onClose,
   children,
   footer,
@@ -162,7 +161,6 @@ export function SidebarFrame({
   compact?: boolean;
   admin?: boolean;
   activeKey?: string;
-  onToggle?: () => void;
   onClose?: () => void;
   children: ReactNode;
   footer: ReactNode;
@@ -186,15 +184,15 @@ export function SidebarFrame({
   return (
     <div className="app-sidebar flex h-full min-h-0 flex-col">
       <div
-        className={`flex h-[76px] shrink-0 items-center gap-2 border-b border-white/[.07] ${compact ? "justify-center px-2" : "px-5"}`}
+        className={`flex h-14 shrink-0 items-center gap-2 border-b border-white/[.07] ${compact ? "justify-center px-2" : "px-4"}`}
       >
         <Link
           href={admin ? "/admin" : "/"}
           onClick={onClose}
           aria-label={admin ? "Admin dashboard" : "Time Series home"}
-          className={`sidebar-brand flex min-w-0 flex-1 items-center gap-3 rounded-lg ${compact ? "justify-center" : ""}`}
+          className={`sidebar-brand flex min-w-0 flex-1 items-center gap-2.5 rounded-lg ${compact ? "justify-center" : ""}`}
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-400 text-base font-bold text-slate-950">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-400 text-sm font-bold text-slate-950">
             T
           </span>
           {!compact && (
@@ -202,7 +200,7 @@ export function SidebarFrame({
               <span className="block text-sm font-semibold tracking-tight text-slate-100">
                 Time Series
               </span>
-              <span className="mt-1 block text-[12px] tracking-[.12em] text-slate-400">
+              <span className="block text-[10px] tracking-[.1em] text-slate-400">
                 {admin ? "CONTENT & ADMIN" : "RESEARCH BENCHMARKS"}
               </span>
             </span>
@@ -226,27 +224,9 @@ export function SidebarFrame({
         {children}
       </div>
       <div
-        className={`shrink-0 space-y-3 border-t border-white/[.07] py-4 ${compact ? "px-2" : "px-4"}`}
+        className={`shrink-0 border-t border-white/[.07] py-3 ${compact ? "px-2" : "px-4"}`}
       >
         {footer}
-        {onToggle && (
-          <button
-            type="button"
-            onClick={onToggle}
-            aria-label={compact ? "Expand sidebar" : "Collapse sidebar"}
-            title={compact ? "Expand sidebar" : undefined}
-            className={`sidebar-link w-full text-left ${compact ? "sidebar-link-compact" : ""}`}
-          >
-            {compact ? (
-              <PanelLeftOpen className="h-[18px] w-[18px]" />
-            ) : (
-              <>
-                <PanelLeftClose className="h-[18px] w-[18px]" />
-                <span>Collapse sidebar</span>
-              </>
-            )}
-          </button>
-        )}
       </div>
     </div>
   );

@@ -73,16 +73,16 @@ export default function TaskLeaderboardTable({
         <table className="benchmark-table w-full text-left text-sm">
           <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
             <tr>
-              <th scope="col" className="px-5 py-4 font-medium">
+              <th scope="col" className="px-4 py-3 sm:px-5 sm:py-3.5 font-medium">
                 Rank
               </th>
-              <th scope="col" className="px-5 py-4 font-medium">
+              <th scope="col" className="px-4 py-3 sm:px-5 sm:py-3.5 font-medium">
                 Model
               </th>
-              <th scope="col" className="px-5 py-4 text-right font-medium">
+              <th scope="col" className="px-4 py-3 sm:px-5 sm:py-3.5 text-right font-medium">
                 Average {metric.name} {metric.higher_is_better ? "↑" : "↓"}
               </th>
-              <th scope="col" className="px-5 py-4 text-right font-medium">
+              <th scope="col" className="px-4 py-3 sm:px-5 sm:py-3.5 text-right font-medium">
                 Coverage
               </th>
             </tr>
@@ -90,10 +90,10 @@ export default function TaskLeaderboardTable({
           <tbody className="divide-y divide-slate-100">
             {rows.map((row) => (
               <tr key={row.model}>
-                <td className="px-5 py-4 font-mono text-slate-500">
+                <td className="px-4 py-3 sm:px-5 sm:py-3 font-mono text-slate-500">
                   {row.rank ?? "—"}
                 </td>
-                <th scope="row" className="px-5 py-4 font-semibold">
+                <th scope="row" className="px-4 py-3 sm:px-5 sm:py-3 font-semibold">
                   <Link
                     className="text-slate-900 hover:text-amber-700 hover:underline"
                     href={`/models/${encodeURIComponent(row.model)}`}
@@ -101,12 +101,12 @@ export default function TaskLeaderboardTable({
                     {row.model}
                   </Link>
                 </th>
-                <td className="px-5 py-4 text-right font-mono text-slate-800">
+                <td className="px-4 py-3 sm:px-5 sm:py-3 text-right font-mono text-slate-800">
                   {row.score === null
                     ? "Not comparable"
                     : formatMetric(row.score, metric.name)}
                 </td>
-                <td className="whitespace-nowrap px-5 py-4 text-right text-slate-500">
+                <td className="whitespace-nowrap px-4 py-3 sm:px-5 sm:py-3 text-right text-slate-500">
                   {row.coverage} / {row.total}
                 </td>
               </tr>
