@@ -206,6 +206,12 @@ class ModelSubmissionRead(ModelSubmissionBase):
     model_config = ConfigDict(from_attributes=True)
 
 # ----------------- Stored File Schemas -----------------
+class UploadChecks(BaseModel):
+    checked: list[str]
+    warnings: list[str]
+    scope: str
+
+
 class StoredFileRead(BaseModel):
     uuid: str
     original_filename: str
@@ -215,6 +221,7 @@ class StoredFileRead(BaseModel):
     checksum_sha256: str
     status: str
     created_at: datetime
+    upload_checks: Optional[UploadChecks] = None
 
     @field_validator("uuid", mode="before")
     @classmethod

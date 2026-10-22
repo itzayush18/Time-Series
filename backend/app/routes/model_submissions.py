@@ -15,7 +15,8 @@ from app.schemas.schemas import (
     ModelSubmissionReviewPayload,
     ModelAuditLogRead,
 )
-from app.services.file_service import save_uploaded_file, promote_file_to_published, mark_file_for_cleanup
+from app.services.file_service import save_uploaded_file, promote_file_to_published, mark_file_for_cleanup, check_submission_file
+from app.services.upload_checks import check_submission_metadata
 
 router = APIRouter(tags=["Model Submissions"])
 
@@ -67,10 +68,11 @@ async def build_model_submission_read(submission: ModelSubmission) -> ModelSubmi
 @router.post("/models/upload-file", response_model=StoredFileRead, status_code=status.HTTP_201_CREATED)
 async def upload_model_file(
     file: UploadFile = File(...),
+    supported_tasks: Optional[List[str]] = Query(None),
     current_user: User = Depends(get_current_user)
 ):
     """Streams model file upload, generates SHA-256 checksum, and stores temporary file entry under uploads/models/."""
-    stored_file = await save_uploaded_file(file, file_type="model")
+    stored_file = await save_uploaded_file(file, file_type="model", tasks=supported_tasks or [])
     return StoredFileRead(
         uuid=str(stored_file.uuid),
         original_filename=stored_file.original_filename,
@@ -80,6 +82,7 @@ async def upload_model_file(
         checksum_sha256=stored_file.checksum_sha256,
         status=stored_file.status,
         created_at=stored_file.created_at,
+        upload_checks=stored_file.upload_checks,
     )
 
 
@@ -89,6 +92,7 @@ async def submit_model_proposal(
     current_user: User = Depends(get_current_user)
 ):
     """User submits a model proposal. Created with pending approval status."""
+    await check_submission_metadata(payload, "model")
     file_obj = None
     if payload.file_uuid:
         file_obj = await StoredFile.get_or_none(uuid=payload.file_uuid)
@@ -99,6 +103,9 @@ async def submit_model_proposal(
         # rejection or deletion move or bin someone else's file.
         if file_obj.status != "temp":
             raise HTTPException(status_code=400, detail="That file is already attached to a submission")
+
+    if file_obj:
+        await check_submission_file(file_obj, "model", payload.supported_tasks or [])
 
     async with in_transaction():
         submission = await ModelSubmission.create(
@@ -136,6 +143,7 @@ async def update_model_proposal(
     current_user: User = Depends(get_current_user)
 ):
     """User edits their model proposal (even if approved or rejected). Resets status to pending for admin re-review."""
+    await check_submission_metadata(payload, "model")
     submission = await ModelSubmission.get_or_none(uuid=uuid_str).prefetch_related("submitted_by", "file")
     if not submission:
         raise HTTPException(status_code=404, detail="Model proposal not found")
@@ -153,11 +161,14 @@ async def update_model_proposal(
                 raise HTTPException(status_code=404, detail="Uploaded file not found")
             if new_file.status != "temp":
                 raise HTTPException(status_code=400, detail="That file is already attached to a submission")
-            if submission.file and submission.file.status == "temp":
-                await mark_file_for_cleanup(submission.file)
             file_obj = new_file
 
+    if file_obj:
+        await check_submission_file(file_obj, "model", payload.supported_tasks or [])
+
     async with in_transaction():
+        if submission.file and file_obj and submission.file_id != file_obj.uuid and submission.file.status == "temp":
+            await mark_file_for_cleanup(submission.file)
         submission.name = payload.name.strip()
         submission.description = payload.description
         submission.paper_url = payload.paper_url

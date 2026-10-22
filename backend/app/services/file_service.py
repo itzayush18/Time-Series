@@ -5,6 +5,8 @@ import uuid
 from pathlib import Path
 from fastapi import UploadFile, HTTPException, status
 from app.models.models import StoredFile
+from starlette.concurrency import run_in_threadpool
+from app.services.upload_checks import MODEL_LIMIT, inspect_upload
 
 # Configuration
 UPLOAD_BASE_DIR = Path(os.getenv("UPLOAD_STORAGE_DIR", "uploads")).resolve()
@@ -27,7 +29,7 @@ ALLOWED_MODEL_EXTENSIONS = {
 }
 
 
-async def save_uploaded_file(file: UploadFile, file_type: str = "dataset") -> StoredFile:
+async def save_uploaded_file(file: UploadFile, file_type: str = "dataset", tasks=()) -> StoredFile:
     """Streams uploaded file to typed temp storage, calculates SHA-256, validates extension and size.
 
     Args:
@@ -46,9 +48,9 @@ async def save_uploaded_file(file: UploadFile, file_type: str = "dataset") -> St
     # Starlette does not strip path components from the client-supplied filename,
     # so take the basename only. Without this, "../../../../app/main.py" passes the
     # .py extension check for model uploads and overwrites application source.
-    filename = Path(file.filename or default_name).name or default_name
+    filename = Path((file.filename or default_name).replace("\\", "/")).name or default_name
     ext = Path(filename).suffix.lower()
-    if filename.endswith(".tar.gz"):
+    if filename.lower().endswith(".tar.gz"):
         ext = ".tar.gz"
 
     if ext not in allowed_exts:
@@ -69,18 +71,20 @@ async def save_uploaded_file(file: UploadFile, file_type: str = "dataset") -> St
 
     sha256_hash = hashlib.sha256()
     file_size = 0
+    size_limit = MODEL_LIMIT if file_type == "model" else MAX_FILE_SIZE_BYTES
 
     try:
         with open(file_path, "wb") as buffer:
             while chunk := await file.read(1024 * 1024):  # 1MB chunks
                 file_size += len(chunk)
-                if file_size > MAX_FILE_SIZE_BYTES:
+                if file_size > size_limit:
                     raise HTTPException(
                         status_code=status.HTTP_400_BAD_REQUEST,
-                        detail=f"File exceeds maximum allowed size of 500 MB."
+                        detail="Model source must be at most 2 MiB." if file_type == "model" else "Dataset exceeds the 500 MiB upload limit."
                     )
                 sha256_hash.update(chunk)
                 buffer.write(chunk)
+        upload_checks = await run_in_threadpool(inspect_upload, file_path, file_type, tasks)
     except Exception as e:
         if file_path.exists():
             file_path.unlink(missing_ok=True)
@@ -106,7 +110,28 @@ async def save_uploaded_file(file: UploadFile, file_type: str = "dataset") -> St
         status="temp"
     )
 
+    # Returned with this upload response; no schema change or claim of permanent
+    # validation. Submission rechecks the actual attached bytes and chosen tasks.
+    stored_file.upload_checks = upload_checks
+
     return stored_file
+
+
+async def check_submission_file(stored_file: StoredFile, kind: str, tasks=()):
+    path = resolve_stored_path(stored_file)
+    if not path.is_file():
+        raise HTTPException(409, "Attached file is missing. Please upload it again.")
+
+    def verify():
+        checksum = hashlib.sha256()
+        with path.open("rb") as handle:
+            while chunk := handle.read(1024 * 1024):
+                checksum.update(chunk)
+        if path.stat().st_size != stored_file.file_size_bytes or checksum.hexdigest() != stored_file.checksum_sha256:
+            raise HTTPException(409, "Attached file changed after upload. Please upload it again.")
+        return inspect_upload(path, kind, tasks)
+
+    return await run_in_threadpool(verify)
 
 
 R2_PATH_PREFIX = "r2://"

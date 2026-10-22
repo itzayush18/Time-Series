@@ -12,6 +12,7 @@ import {
 import Link from "next/link";
 import { Check, FileText, Loader2, Upload, X } from "lucide-react";
 import TiptapEditor from "@/components/admin/TiptapEditor";
+import UploadStandards from "@/components/account/UploadStandards";
 import {
   api,
   datasetSubmissionApi,
@@ -192,8 +193,8 @@ export default function SubmissionForm({
         value={draft[key]}
         onChange={(event) => update(key, event.target.value)}
         placeholder={placeholder}
-        maxLength={key === "name" || key === "domain" ? 255 : undefined}
-        min={type === "number" ? (key === "year" ? 1800 : 0) : undefined}
+        maxLength={key === "name" ? (isModel ? 128 : 255) : key === "domain" ? 255 : undefined}
+        min={type === "number" ? (key === "year" ? 1800 : 1) : undefined}
         max={
           type === "number" ? (key === "year" ? 2200 : 2000000000) : undefined
         }
@@ -204,15 +205,21 @@ export default function SubmissionForm({
   const upload = async (chosen: File | undefined) => {
     if (!chosen || uploading) return;
     setUploadError("");
-    if (chosen.size > 500 * 1024 * 1024) {
-      setUploadError("Choose a file smaller than 500 MB.");
+    const limit = (isModel ? 2 : 500) * 1024 * 1024;
+    const supported = isModel ? /\.py$/i : /\.(csv|tsv|parquet|json|zip|tar\.gz|tgz|h5|npz|nc|txt)$/i;
+    if (!supported.test(chosen.name)) {
+      setUploadError("Choose one of the file formats listed below.");
+      return;
+    }
+    if (chosen.size === 0 || chosen.size > limit) {
+      setUploadError(`Choose a nonempty file at most ${isModel ? "2" : "500"} MiB.`);
       return;
     }
     setUploading(true);
     setUploadName(chosen.name);
     try {
       const uploaded = await (isModel
-        ? modelSubmissionApi.uploadFile(chosen)
+        ? modelSubmissionApi.uploadFile(chosen, draft.tasks)
         : datasetSubmissionApi.uploadFile(chosen));
       setFile(uploaded);
     } catch (err) {
@@ -228,10 +235,14 @@ export default function SubmissionForm({
       setError("Enter a name" + (isModel ? "." : " and a domain."));
       return;
     }
-    if (isModel && (tasks.loading || tasks.error || draft.tasks.length === 0)) {
+    if (tasks.loading || tasks.error || draft.tasks.length === 0) {
       setError(
         "Select at least one supported task. If the task list is unavailable, retry loading it first.",
       );
+      return;
+    }
+    if (isModel && !/^[A-Za-z0-9][A-Za-z0-9 _.\-]{0,127}$/.test(draft.name.trim())) {
+      setError("Model names must be 1–128 letters, digits, spaces, dots, underscores or hyphens, starting with a letter or digit.");
       return;
     }
     if (
@@ -240,13 +251,13 @@ export default function SubmissionForm({
         (value) =>
           value.trim() &&
           Number.isSafeInteger(Number(value)) &&
-          Number(value) >= 0 &&
+          Number(value) >= 1 &&
           Number(value) <= 2000000000,
       ) ||
         !draft.frequency.trim())
     ) {
       setError(
-        "Enter a frequency and valid whole-number series and variable counts.",
+        "Enter a frequency and positive whole-number series and variable counts.",
       );
       return;
     }
@@ -314,7 +325,7 @@ export default function SubmissionForm({
   const taskPicker = (
     <div>
       <h3 className="content-label">
-        Supported tasks{!isModel && " (optional)"}
+        Supported tasks
       </h3>
       {tasks.loading ? (
         <p role="status" className="text-xs text-slate-500">
@@ -373,7 +384,7 @@ export default function SubmissionForm({
       <p className="mt-2 text-xs leading-5 text-slate-500">
         {isModel
           ? "Choose the tasks supported by this model. Reviewers can verify this selection."
-          : "Choose the tasks this dataset is intended to support, if known."}
+          : "Choose at least one task this dataset is intended to support."}
       </p>
     </div>
   );
@@ -436,7 +447,7 @@ export default function SubmissionForm({
                 {input("variables", "Number of variables", "number", true)}
               </div>
             )}
-            {isModel && taskPicker}
+            {taskPicker}
           </div>
         </section>
         <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
@@ -448,9 +459,10 @@ export default function SubmissionForm({
           </h2>
           <p className="mb-4 mt-2 text-xs leading-6 text-slate-500">
             {isModel
-              ? "Attach a Python (.py) model file, up to 500 MB, exporting TSL’s Model(configs) class and the forward interface for your selected tasks. Evaluation uses fixed recipes after admin approval; extra files, downloads and dependency installation are not supported."
-              : "Attach a data file or archive, up to 500 MB. CSV, TSV, Parquet, JSON, ZIP, TAR.GZ, TGZ, H5, NPZ, NC and TXT are supported."}
+              ? "Attach Python source, up to 2 MiB. We check syntax and the model interface without executing your code."
+              : "Attach a dataset, up to 500 MiB. We check format-specific structure and report the exact inspection scope."}
           </p>
+          <UploadStandards kind={kind} tasks={draft.tasks} report={file?.upload_checks} />
           <label className="content-label" htmlFor={`submission-file-${kind}`}>
             {model?.file ? "Replace the current file" : "Choose a file"}
           </label>
@@ -477,12 +489,12 @@ export default function SubmissionForm({
               className="mt-3 flex items-center gap-2 break-all text-xs text-slate-500"
             >
               <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
-              Uploading {uploadName}…
+              Uploading and checking {uploadName}…
             </p>
           )}
           {uploadError && (
             <p role="alert" className="mt-3 text-xs leading-5 text-red-700">
-              {uploadError}
+              {uploadError}{(file || model?.file) && " Your previous attachment is still selected."}
             </p>
           )}
           {(file || model?.file) && (
@@ -493,7 +505,7 @@ export default function SubmissionForm({
                   {(file || model?.file)?.original_filename}
                 </p>
                 <p className="mt-1 text-[10px] text-slate-500">
-                  {file ? "Ready to attach" : "Current attachment"}
+                  {file ? "Checked and ready to attach" : "Current attachment · rechecked when you submit"}
                 </p>
               </div>
               {file && (
@@ -561,7 +573,6 @@ export default function SubmissionForm({
                     onChange={(event) => update("citation", event.target.value)}
                   />
                 </Field>
-                {taskPicker}
               </>
             )}
           </div>
@@ -621,8 +632,7 @@ export default function SubmissionForm({
                 busy ||
                 uploading ||
                 (Boolean(model) && !dirty) ||
-                (isModel &&
-                  (tasks.loading || tasks.error || taskNames.length === 0))
+                tasks.loading || tasks.error || taskNames.length === 0
               }
               className="content-button content-button-primary"
             >

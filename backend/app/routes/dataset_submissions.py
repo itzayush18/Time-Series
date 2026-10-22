@@ -20,7 +20,9 @@ from app.services.file_service import (
     promote_file_to_published,
     mark_file_for_cleanup,
     resolve_stored_path,
+    check_submission_file,
 )
+from app.services.upload_checks import check_submission_metadata
 from app.services.duplicate_detector import detect_duplicates_for_dataset
 
 router = APIRouter(tags=["Dataset Submissions"])
@@ -91,6 +93,7 @@ async def upload_dataset_file(
         checksum_sha256=stored_file.checksum_sha256,
         status=stored_file.status,
         created_at=stored_file.created_at,
+        upload_checks=stored_file.upload_checks,
     )
 
 @router.post("/datasets/submit", response_model=DatasetRead, status_code=status.HTTP_201_CREATED)
@@ -99,6 +102,7 @@ async def submit_dataset_proposal(
     current_user: User = Depends(get_current_user)
 ):
     """Standard user submits dataset proposal. Created with pending approval status."""
+    await check_submission_metadata(payload, "dataset")
     file_obj = None
     if payload.file_uuid:
         file_obj = await StoredFile.get_or_none(uuid=payload.file_uuid)
@@ -109,6 +113,9 @@ async def submit_dataset_proposal(
         # when their own submission is rejected or deleted.
         if file_obj.status != "temp":
             raise HTTPException(status_code=400, detail="That file is already attached to a submission")
+
+    if file_obj:
+        await check_submission_file(file_obj, "dataset", payload.supported_tasks or [])
 
     async with in_transaction():
         dataset = await Dataset.create(

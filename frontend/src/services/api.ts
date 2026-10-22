@@ -614,6 +614,12 @@ export const authApi = {
     fetchAPI<UserProfile>('/auth/me', { headers: getAuthHeader() }),
 };
 
+export interface UploadChecks {
+  checked: string[];
+  warnings: string[];
+  scope: string;
+}
+
 export interface StoredFileRead {
   uuid: string;
   original_filename: string;
@@ -621,6 +627,7 @@ export interface StoredFileRead {
   mime_type: string;
   file_size_bytes: number;
   checksum_sha256: string;
+  upload_checks?: UploadChecks | null;
   status: string;
   created_at: string;
 }
@@ -769,10 +776,12 @@ export interface ModelAuditLogEntry {
 // ─── Model Submission API ─────────────────────────────────────────────────────
 
 export const modelSubmissionApi = {
-  uploadFile: async (file: File): Promise<StoredFileRead> => {
+  uploadFile: async (file: File, tasks: string[] = []): Promise<StoredFileRead> => {
     const formData = new FormData();
     formData.append('file', file);
-    return fetchAPI<StoredFileRead>('/models/upload-file', {
+    const query = new URLSearchParams();
+    tasks.forEach(task => query.append('supported_tasks', task));
+    return fetchAPI<StoredFileRead>(`/models/upload-file?${query.toString()}`, {
       method: 'POST', headers: getAuthHeader(), body: formData,
     });
   },
