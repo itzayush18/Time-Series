@@ -8,13 +8,13 @@ A platform for comparing time series models across **forecasting, imputation, cl
 
 ```mermaid
 flowchart LR
-    Browser([Browser])
+    Browser(["Browser<br/>(Public · Member · Admin)"])
 
     subgraph Web["Website · CPU server"]
-        UI["Next.js frontend"]
-        API["FastAPI backend"]
-        DB[("PostgreSQL<br/>catalogue · results · accounts · content")]
-        Files[("Persistent uploads<br/>user datasets and models")]
+        UI["Next.js frontend<br/>leaderboards · account · admin queue"]
+        API["FastAPI backend<br/>auth · catalogue · durable evaluation jobs"]
+        DB[("PostgreSQL<br/>catalogue · results · accounts · evaluation_jobs")]
+        Files[("Persistent uploads<br/>user models & datasets")]
         UI <-->|HTTP / JSON| API
         API <--> DB
         API <--> Files
@@ -23,24 +23,38 @@ flowchart LR
     R2[("Private Cloudflare R2<br/>benchmark dataset corpus")]
 
     subgraph Compute["Evaluation · GPU server"]
+        Worker["Supervisor (evaluation_worker.py)<br/>polling · lease heartbeats · cache manager"]
         Cache[("SSD / NVMe dataset cache")]
-        Worker["Pinned TSL runner<br/>logs · metrics · provenance"]
-        Cache --> Worker
+
+        subgraph Sandbox["Sandboxed Docker container<br/>(--network none · read-only root · unprivileged)"]
+            TSL["TSL runtime & adapters<br/>(submission_entrypoint.py)"]
+            ModelCode["Mounted model<br/>(/input/submission.py)"]
+            DataMount["Mounted data<br/>(/data)"]
+            ModelCode --> TSL
+            DataMount --> TSL
+        end
+
+        Cache --> DataMount
+        Worker -->|spawns & monitors| Sandbox
+        Sandbox -->|EVALUATION_RESULT| Worker
     end
 
-    Browser --> UI
+    Browser <--> UI
     R2 -->|verified downloads| Cache
-    Worker -->|authenticated result upload| API
+    API -->|stream model .py| Worker
+    Worker -->|claim lease · heartbeat · upload report| API
 
     classDef app fill:#eff6ff,stroke:#2563eb,color:#172554
     classDef storage fill:#ecfdf5,stroke:#059669,color:#064e3b
     classDef compute fill:#f5f3ff,stroke:#7c3aed,color:#4c1d95
+    classDef sandbox fill:#fef2f2,stroke:#dc2626,color:#991b1b
     class UI,API app
     class DB,Files,R2,Cache storage
     class Worker compute
+    class Sandbox,TSL,ModelCode,DataMount sandbox
 ```
 
-The website reads stored results; evaluation runs separately. User proposals already support uploads and admin review. Automatic evaluation of submitted code is future work.
+The website reads stored results and manages durable evaluation jobs; evaluation runs separately on a dedicated GPU host. User proposals support uploads, audit trails and admin review. Approved Python models can be sent directly to the GPU worker queue to run against pinned evaluation recipes inside network-isolated, read-only Docker containers, with validated metrics automatically published to the leaderboard.
 
 | Directory | Responsibility |
 | --- | --- |
