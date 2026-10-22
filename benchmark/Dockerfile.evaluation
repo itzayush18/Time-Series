@@ -9,5 +9,7 @@ RUN pip install --no-cache-dir -r /opt/benchmark/requirements.txt
 COPY benchmark/*.py benchmark/protocol.json /opt/benchmark/
 COPY benchmark/tsl /opt/benchmark/tsl
 COPY backend/app/evaluation_recipes.json /opt/benchmark/evaluation_recipes.json
+COPY backend/app/evaluation_sources.json /opt/benchmark/evaluation_sources.json
+RUN python /opt/benchmark/worker_preflight.py --source-only && pip check
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1
 CMD ["python", "/opt/benchmark/submission_entrypoint.py"]

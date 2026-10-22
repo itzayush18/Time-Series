@@ -9,9 +9,10 @@ from tortoise.transactions import in_transaction
 
 from app.auth import get_current_admin
 from app.models.models import EvaluationJob, ModelSubmissionAuditLog
-from app.schemas.evaluations import EvaluationCreate, EvaluationLease, EvaluationReport
+from app.schemas.evaluations import EvaluationCreate, EvaluationLease, EvaluationReport, EvaluationReview
 from app.services import evaluations as service
 from app.services.file_service import resolve_stored_path
+from tortoise.exceptions import OperationalError
 
 router = APIRouter(tags=["Evaluations"])
 
@@ -41,6 +42,19 @@ async def list_jobs(submission_uuid: UUID):
     return [service.view(j) for j in jobs]
 
 
+@router.get("/admin/evaluations/{job_id}", dependencies=[Depends(get_current_admin)])
+async def job_details(job_id: UUID):
+    job = await EvaluationJob.get_or_none(uuid=job_id)
+    if not job:
+        raise HTTPException(404, "Evaluation not found")
+    return {**service.view(job), "specification": job.specification, "result": job.result_payload}
+
+
+@router.post("/admin/evaluations/{job_id}/review")
+async def review_job(job_id: UUID, payload: EvaluationReview, admin=Depends(get_current_admin)):
+    return await service.review(job_id, payload, admin)
+
+
 @router.post("/admin/evaluations/{job_id}/cancel")
 async def cancel_job(job_id: UUID, admin=Depends(get_current_admin)):
     async with in_transaction():
@@ -60,6 +74,16 @@ async def cancel_job(job_id: UUID, admin=Depends(get_current_admin)):
 @router.post("/worker/evaluations/claim", dependencies=[Depends(worker_auth)])
 async def claim_job():
     return await service.claim()
+
+
+@router.get("/worker/evaluations/preflight", dependencies=[Depends(worker_auth)])
+async def worker_preflight():
+    try:
+        await EvaluationJob.all().limit(1).values("uuid", "result_payload", "reviewed_by_id", "reviewed_at", "review_notes")
+    except OperationalError:
+        raise HTTPException(503, "Deploy the evaluation queue and result-review schema before starting workers")
+    return {"recipe_digest": service.digest(service.recipes()), "lease_seconds": 300,
+            "publication": "admin_review_required"}
 
 
 @router.post("/worker/evaluations/{job_id}/heartbeat", dependencies=[Depends(worker_auth)])

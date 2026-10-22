@@ -1,4 +1,4 @@
-"""Durable, leased evaluation jobs; only the trusted worker may publish results."""
+"""Leased evaluation jobs; worker reports remain private until admin review."""
 import hashlib
 import json
 import re
@@ -14,6 +14,7 @@ from app.models.models import (Dataset, EvaluationJob, Metric, Model, ModelSubmi
                                ModelSubmissionAuditLog, Task)
 from app.services.task_metrics import allowed_metric_names
 from app.repositories.repos import ResultRepository
+from app.services.file_service import check_submission_file
 
 TASKS = {"long_term_forecast": "long_term_forecasting", "short_term_forecast": "short_term_forecasting",
          "imputation": "imputation", "classification": "classification", "anomaly_detection": "anomaly_detection"}
@@ -35,19 +36,24 @@ def view(job):
     return {"uuid": str(job.uuid), "submission_uuid": str(spec["submission_uuid"]), "status": job.status,
             "task": spec["task"], "dataset": spec["dataset"], "recipe_id": spec["recipe"]["id"],
             "attempts": job.attempts, "error": job.error, "created_at": job.created_at,
-            "updated_at": job.updated_at, "lease_expires_at": job.lease_expires_at}
+            "updated_at": job.updated_at, "lease_expires_at": job.lease_expires_at,
+            "metrics": (job.result_payload or {}).get("metrics"),
+            "run_id": (job.result_payload or {}).get("run_id"),
+            "reviewed_at": job.reviewed_at, "review_notes": job.review_notes}
 
 
 async def current_submission(spec):
     submission = await ModelSubmission.get_or_none(uuid=spec["submission_uuid"]).prefetch_related("file")
     dataset = await Dataset.get_or_none(id=spec["dataset_id"])
     model = await Model.get_or_none(id=spec["model_id"])
+    task = await Task.get_or_none(id=spec["task_id"])
     if (not submission or submission.approval_status != "approved" or not submission.is_published
             or not submission.file or submission.file.status != "published" or str(submission.file_id) != spec["file_uuid"]
             or submission.file.checksum_sha256 != spec["model_sha256"]
             or submission.updated_at.isoformat() != spec["submission_revision"]
             or not model or model.name != spec["model"]
-            or not dataset or not dataset.is_published or dataset.approval_status != "approved"):
+            or not task or task.name != spec["task"]
+            or not dataset or dataset.name != spec["dataset"] or not dataset.is_published or dataset.approval_status != "approved"):
         raise HTTPException(409, "Approval, model or dataset changed; create a new evaluation after review")
     return submission
 
@@ -69,6 +75,7 @@ async def enqueue(payload, admin):
             raise HTTPException(422, "Task is not approved for this model")
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 _.\-]{0,127}", submission.name):
             raise HTTPException(422, "Evaluation model names must be 1–128 letters, digits, spaces, dots, underscores or hyphens, starting with a letter or digit")
+        await check_submission_file(submission.file, "model", [task_name])
         dataset = await Dataset.filter(name=exp["dataset"], approval_status="approved", is_published=True).first()
         model = await Model.filter(name=submission.name).first()
         task = await Task.get_or_none(name=task_name)
@@ -86,6 +93,8 @@ async def enqueue(payload, admin):
             if len(matches) != 1:
                 raise HTTPException(409, f"Sync dataset file to R2 before queueing: {path}")
             f = matches[0]
+            if f.file_size_bytes <= 0 or not re.fullmatch(r"[a-f0-9]{64}", f.checksum_sha256):
+                raise HTTPException(409, f"Dataset file has invalid size/checksum metadata: {path}")
             manifest.append({"path": path, "size": f.file_size_bytes, "sha256": f.checksum_sha256,
                              "storage_path": f.storage_path})
         spec = {"submission_uuid": str(submission.uuid), "submission_revision": submission.updated_at.isoformat(),
@@ -93,7 +102,7 @@ async def enqueue(payload, admin):
                 "model_size": submission.file.file_size_bytes, "model": model.name, "model_id": model.id,
                 "task": task_name, "task_id": task.id, "dataset": dataset.name, "dataset_id": dataset.id,
                 "recipe": recipe, "dataset_files": manifest}
-        existing = await EvaluationJob.filter(submission=submission, status__in=["queued", "running", "succeeded"])
+        existing = await EvaluationJob.filter(submission=submission, status__in=["queued", "running", "awaiting_review", "succeeded"])
         for job in existing:
             if job.specification == spec:
                 return view(job)
@@ -133,7 +142,7 @@ async def leased_job(job_id, token, completed=False):
         raise HTTPException(404, "Evaluation not found")
     if not job.lease_hash or not secrets.compare_digest(job.lease_hash, digest(token)):
         raise HTTPException(409, "Evaluation lease no longer belongs to this worker")
-    if completed and job.status in {"succeeded", "failed"}:
+    if completed and job.status in {"awaiting_review", "succeeded", "rejected", "failed"}:
         return job
     if job.status != "running" or job.lease_expires_at <= datetime.now(timezone.utc):
         raise HTTPException(409, "Evaluation lease expired or was cancelled")
@@ -155,7 +164,7 @@ def validate_result(spec, result):
             or provenance.get("dataset_files") != expected_files):
         raise ValueError("Result does not match the approved experiment")
     environment = provenance.get("environment", {})
-    if environment.get("submission_sha256") != spec["model_sha256"] or not environment.get("image_digest"):
+    if environment.get("submission_sha256") != spec["model_sha256"] or not re.fullmatch(r"sha256:[a-f0-9]{64}", str(environment.get("image_digest", ""))):
         raise ValueError("Missing uploaded model or container identity")
     identity = {k: provenance[k] for k in ("protocol", "config", "script_sha256", "dataset_files", "environment")}
     if result.get("run_id") != digest(identity):
@@ -182,17 +191,46 @@ async def finish(job_id, payload):
         raise HTTPException(422, "Non-finite result values")
     async with in_transaction():
         job = await leased_job(job_id, payload.lease_token, completed=True)
-        if job.status in {"succeeded", "failed"}:
+        if job.status in {"awaiting_review", "succeeded", "rejected", "failed"}:
             if job.report_hash != report_hash:
                 raise HTTPException(409, "A different report already completed this evaluation")
             return view(job)
         spec = job.specification
-        # Serialize publication against review/update transactions for this submission.
+        # Serialize report acceptance against changes to the approved submission.
         await ModelSubmission.filter(id=job.submission_id).select_for_update().first()
         await current_submission(spec)
         if payload.status == "succeeded":
             try:
-                config, provenance, metrics = validate_result(spec, payload.result or {})
+                validate_result(spec, payload.result or {})
+            except (ValueError, KeyError, TypeError, AttributeError) as exc:
+                raise HTTPException(422, str(exc))
+            job.result_payload = payload.result
+        job.status = "awaiting_review" if payload.status == "succeeded" else "failed"
+        job.error = payload.error if payload.status == "failed" else None
+        job.report_hash = report_hash
+        await job.save()
+        await ModelSubmissionAuditLog.create(model_submission_id=job.submission_id, action="evaluation_" + job.status,
+                                             notes=f"Evaluation {job.uuid}: {spec['task']}/{spec['dataset']}")
+        return view(job)
+
+
+async def review(job_id, payload, admin):
+    """The only queue path that writes public Result rows; all metrics commit together."""
+    desired = "succeeded" if payload.decision == "approved" else "rejected"
+    async with in_transaction():
+        job = await EvaluationJob.filter(uuid=job_id).select_for_update().first()
+        if not job:
+            raise HTTPException(404, "Evaluation not found")
+        if job.status == desired:
+            return view(job)
+        if job.status != "awaiting_review":
+            raise HTTPException(409, "Only completed evaluations awaiting review can be approved or rejected")
+        spec = job.specification
+        if payload.decision == "approved":
+            await ModelSubmission.filter(id=job.submission_id).select_for_update().first()
+            await current_submission(spec)
+            try:
+                config, provenance, metrics = validate_result(spec, job.result_payload or {})
             except (ValueError, KeyError, TypeError, AttributeError) as exc:
                 raise HTTPException(422, str(exc))
             task = spec["recipe"]["experiment"]["task_tsl"]
@@ -208,12 +246,16 @@ async def finish(job_id, payload):
                 # preserve the repository's update semantics for that experiment.
                 await Model.filter(id=spec["model_id"]).select_for_update().first()
                 await ResultRepository.create(model_id=spec["model_id"], dataset_id=spec["dataset_id"], task_id=spec["task_id"],
-                                    metric_id=metric.id, value=value, run_id=payload.result["run_id"], provenance=provenance,
+                                    metric_id=metric.id, value=value, run_id=job.result_payload["run_id"], provenance=provenance,
                                     lookback_window=config["seq_len"] if task in {"long_term_forecast", "short_term_forecast", "imputation"} else None,
                                     prediction_horizon=config["pred_len"] if task in {"long_term_forecast", "short_term_forecast"} else None,
                                     mask_rate=config["mask_rate"] if task == "imputation" else None)
-        job.status, job.error, job.report_hash = payload.status, payload.error, report_hash
+        job.status = desired
+        job.reviewed_by = admin
+        job.reviewed_at = datetime.now(timezone.utc)
+        job.review_notes = payload.notes
         await job.save()
-        await ModelSubmissionAuditLog.create(model_submission_id=job.submission_id, action="evaluation_" + job.status,
-                                             notes=f"Evaluation {job.uuid}: {spec['task']}/{spec['dataset']}")
+        await ModelSubmissionAuditLog.create(model_submission_id=job.submission_id, performed_by=admin,
+                                             action="evaluation_" + payload.decision,
+                                             notes=f"Evaluation {job.uuid}: {payload.notes or payload.decision}")
         return view(job)

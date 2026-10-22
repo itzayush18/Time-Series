@@ -18,3 +18,8 @@ class EvaluationReport(BaseModel):
 
 class EvaluationLease(BaseModel):
     lease_token: str
+
+
+class EvaluationReview(BaseModel):
+    decision: Literal["approved", "rejected"]
+    notes: str | None = Field(default=None, max_length=2000)

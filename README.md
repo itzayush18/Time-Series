@@ -54,7 +54,7 @@ flowchart LR
     class Sandbox,TSL,ModelCode,DataMount sandbox
 ```
 
-The website reads stored results and manages durable evaluation jobs; evaluation runs separately on a dedicated GPU host. User proposals support uploads, audit trails and admin review. Approved Python models can be sent directly to the GPU worker queue to run against pinned evaluation recipes inside network-isolated, read-only Docker containers, with validated metrics automatically published to the leaderboard.
+The website reads stored results and manages durable evaluation jobs; evaluation runs separately on a dedicated GPU host. User proposals support uploads, audit trails and admin review. Approved Python models can be sent directly to the GPU worker queue to run against pinned evaluation recipes inside network-isolated, read-only Docker containers. Validated metrics remain private until an admin separately approves the evaluation results for leaderboard publication.
 
 | Directory | Responsibility |
 | --- | --- |
@@ -313,7 +313,7 @@ Model preflight parses Python 3.12 syntax and checks a top-level `Model` class, 
 
 Users upload a single Python file exporting the upstream TSL `Model(configs)` class and the task's expected `forward` interface. The file must work with the pinned worker dependencies; accompanying files, package installation and network downloads are unsupported. Approval publishes the catalogue entry. In **Admin → Model Requests**, open an approved submission, choose a task, dataset and recipe under **GPU evaluation**, and click **Send to GPU worker**. Approval alone does not start training.
 
-The 88 selectable recipes cover all five tasks and retain the settings parsed from the pinned TimesNet scripts. These are reference training settings for the submitted model, not a claim that its authors supplied that recipe. Review the complete configuration in the form. Incompatible models fail visibly. Additional datasets need a reviewed loader/recipe and an R2 catalogue mapping before they can be evaluated. Regenerate the metadata after a reviewed protocol change with `python benchmark/export_recipes.py`; this only parses scripts, reports unsupported upstream coverage, and writes `backend/app/evaluation_recipes.json`. Rebuild the API and worker image together after changing it.
+The 88 selectable recipes cover all five tasks and retain the settings parsed from the pinned TimesNet scripts. These are reference training settings for the submitted model, not a claim that its authors supplied that recipe. Review the complete configuration in the form. Incompatible models fail visibly. Additional datasets need a reviewed loader/recipe and an R2 catalogue mapping before they can be evaluated. Regenerate metadata after a reviewed protocol change with `python benchmark/export_recipes.py`; this parses scripts, reports unsupported upstream coverage, and writes `backend/app/evaluation_recipes.json` plus `evaluation_sources.json`. Submission source hashes normalize CRLF to LF so Windows and Linux checkouts agree; model upload and dataset hashes always cover the exact bytes. Rebuild the API and worker image together after changing these files. Old queued recipes must be cancelled and requeued if their recipe identity changed.
 
 The queue requires the following additive table in the SQL-provisioned database. New development restores use the updated private `prod.sql`. For an existing database, back it up first, apply this DDL once during deployment (do not reset it), then export and run `app.db verify --compare` with writes paused. API startup does not create the table. Persistent server deployments should introduce the migration baseline described above before deploying schema changes.
 
@@ -327,32 +327,55 @@ CREATE TABLE "evaluation_jobs" (
     "attempts" INT NOT NULL DEFAULT 0,
     "error" TEXT,
     "report_hash" VARCHAR(64),
+    "result_payload" JSONB,
+    "reviewed_at" TIMESTAMPTZ,
+    "review_notes" TEXT,
     "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "requested_by_id" INT REFERENCES "users" ("id") ON DELETE SET NULL,
+    "reviewed_by_id" INT REFERENCES "users" ("id") ON DELETE SET NULL,
     "submission_id" INT NOT NULL REFERENCES "model_submissions" ("id") ON DELETE CASCADE
 );
 CREATE INDEX "idx_evaluation__status_e676ec" ON "evaluation_jobs" ("status");
 ```
 
+If the queue table from the earlier implementation already exists, apply only these additive result-review columns after backup, instead of the `CREATE TABLE` block:
+
+```sql
+ALTER TABLE "evaluation_jobs" ADD COLUMN "result_payload" JSONB;
+ALTER TABLE "evaluation_jobs" ADD COLUMN "reviewed_at" TIMESTAMPTZ;
+ALTER TABLE "evaluation_jobs" ADD COLUMN "review_notes" TEXT;
+ALTER TABLE "evaluation_jobs" ADD COLUMN "reviewed_by_id" INT REFERENCES "users" ("id") ON DELETE SET NULL;
+```
+
 Set a dedicated random `EVALUATION_WORKER_TOKEN` of at least 32 characters in both the API's `backend.env` and the GPU supervisor's `benchmark.env`. It grants only the worker queue endpoints; it is neither an admin login nor the signing key. Use HTTPS for a remote `API_URL`. Keep database credentials, signing keys and admin passwords off the GPU machine. Give its R2 credentials read access only to the dataset bucket.
 
-On a **dedicated Linux GPU worker** with NVIDIA Container Toolkit and the existing pinned worker environment, build and run:
+On a **dedicated Linux GPU worker** with NVIDIA Container Toolkit and Python 3.12, install the lightweight supervisor dependencies, build the training image, and run:
 
 ```sh
+python -m pip install -r benchmark/requirements-supervisor.txt
 docker build -f benchmark/Dockerfile.evaluation -t time-series-evaluation:local .
 # benchmark.env: API_URL=https://your-api.example, EVALUATION_WORKER_TOKEN=...,
 # EVALUATION_IMAGE=time-series-evaluation:local and the R2 configuration above.
+python benchmark/evaluation_worker.py --preflight
 python benchmark/evaluation_worker.py
 # Process at most one queued job (useful for deployment verification):
 python benchmark/evaluation_worker.py --once
 ```
 
-Run the supervisor under your process manager so it restarts after machine restarts. It polls every ten seconds; the API needs no inbound access to the GPU machine. Each job runs in a new container with a read-only root, no network, no credentials, an unprivileged user, dropped capabilities, a read-only model/dataset mount and disposable scratch space. Defaults are GPU 0, eight CPU cores, 32 GiB RAM, 24 GiB scratch, a six-hour deadline and a 64 MiB log limit; adjust the worker flags for your hardware. Use separate worker checkouts and GPU assignments for concurrency. Uploaded Python is executable code: use a dedicated disposable host/VM without unrelated workloads; a Docker container is not a complete hostile multi-tenant security boundary.
+Preflight checks API worker authentication and the result-review schema, R2 bucket access, matching API/image recipe identities, pinned runtime source hashes, a CUDA allocation and task imports. It runs automatically at supervisor startup and can be run alone with `--preflight`; it does not train a model or verify every dataset byte. The image build also checks runtime source hashes and installed dependency consistency. Passing preflight does not prove that every submitted model or full recipe will train successfully. Before enabling real submissions, queue a known compatible model on the actual GPU host, inspect its completed metrics, and approve that result through the normal review flow.
 
-Job claims are transactional. Heartbeats renew five-minute leases; an expired lease can be reclaimed up to three times before the job fails. Cancellation prevents publication and stops the container at the next heartbeat. Editing, rejecting, deleting or re-reviewing the approved submission invalidates its outstanding job snapshot. The same active/completed request is deduplicated; a failed or cancelled request can be queued again. Completion retries are idempotent. Publication checks successful execution, the complete finite metric set, model/dataset hashes, configuration and run identity, then commits all metrics and the job status in one transaction. Only the trusted supervisor holds the worker credential; uploaded code never receives it. These checks establish traceability, not independent proof that arbitrary model code behaved honestly during scoring.
+Run the supervisor under your process manager so it restarts after machine restarts. It polls every ten seconds; the API needs no inbound access to the GPU machine. Each job runs in a new container with a read-only root, no network, no credentials, an unprivileged user, dropped capabilities, a read-only model/dataset mount and disposable scratch space. Defaults are GPU 0, eight CPU cores, 32 GiB RAM, 24 GiB scratch, a six-hour training deadline and a 64 MiB log limit; adjust the worker flags for your hardware. Dataset preparation occurs before the training deadline. Use separate worker checkouts, state/cache directories and GPU assignments for concurrency. Uploaded Python is executable code: use a dedicated disposable host/VM without unrelated workloads; a Docker container is not a complete hostile multi-tenant security boundary.
 
-Successful results use the existing `/results` data source, so opening/reloading the task, model and overall leaderboard pages shows them automatically. Submitted runs have a distinct `submission-v1` protocol identity and are never presented as untouched upstream-model runs. Model hashes stay in provenance but do not split otherwise compatible submitted models into separate comparison groups. Ranking still requires the same dataset/conditions and compatible protocol/environment; incomplete coverage can appear as an unranked model with individual experiment results. Queue the remaining required recipes to build comparable coverage. No live GPU execution or production database update is performed by the implementation checks on a development laptop.
+Job claims use row locks with `SKIP LOCKED`. Heartbeats renew five-minute leases; there are at most three claimed attempts before an expired job fails. Cancellation prevents completion and stops the container at the next heartbeat (normally 30 seconds; transport failures can delay detection). Editing, rejecting, deleting or re-reviewing the model invalidates its outstanding job snapshot. Identical queued, running, awaiting-review and published requests are deduplicated; failed, cancelled or rejected evaluations can be queued again. Claim requests are not blindly retried after a lost response: their leases expire safely. Attempt-specific container names prevent an old worker from stopping a newer attempt.
+
+The supervisor stores bounded logs and an atomic completion outbox under `benchmark/results/evaluation-worker/` (override with `--state`). Files containing the job lease token are owner-only. It retries pending reports before claiming more jobs and keeps `.delivered`/`.rejected` records for operator inspection; monitor and archive these files and the checksum-addressed dataset cache as part of worker storage maintenance. Cached dataset bytes are rehashed before reuse, then hard-linked into the job directory when possible (copied across filesystems); only the selected files are mounted read-only. A transient upload failure never replaces a successful report with a failed report. Expired/cancelled attempts cannot publish late results. A process lock prevents two supervisors from sharing one state directory. `--once` exits nonzero if the attempted evaluation fails. Logs are local to the worker, not a public API download.
+
+Completion validates successful execution, the exact finite metric set, model/dataset hashes, dimensions, configuration and run identity, then stores the full report privately on `EvaluationJob` with status `awaiting_review`. It creates **no public `Result` rows**. In **Admin → Model Requests → GPU evaluation**, inspect the metrics, run ID and expandable configuration/provenance. Choose **Approve results and publish** or **Reject results**, optionally recording review notes. Approval revalidates the current model approval and result identity, then commits all metrics, reviewer/time/notes and the published job status in one transaction. Repeating the same completion or review is idempotent; conflicting decisions are refused. A rejected report remains private. Initial model approval and result approval are separate actions. Previously published results from older code are not retroactively hidden.
+
+Only the trusted supervisor holds the worker credential; uploaded code never receives it. These checks establish traceability, not independent proof that arbitrary model code behaved honestly during scoring. Admins still need to review model behavior and scientific comparability.
+
+Admin-approved results use the existing `/results` data source, so opening/reloading the task, model and overall leaderboard pages shows them. Submitted runs have a distinct `submission-v1` protocol identity and are included in aggregate cohort selection without being mixed with untouched upstream-model runs. Model hashes stay in provenance but do not split otherwise compatible submitted models into separate comparison groups. Ranking still requires the same dataset/conditions and compatible protocol/environment; incomplete or different-cohort coverage can appear as an unranked model with individual experiment results. Queue the remaining required recipes to build comparable coverage. The current overall page compares each task's primary-metric average; it does not blend different task metrics into a single public cross-task number. No live GPU execution or production database update is performed by the implementation checks on a development laptop.
 
 ## Development checks
 

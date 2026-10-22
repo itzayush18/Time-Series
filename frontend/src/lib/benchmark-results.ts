@@ -46,18 +46,21 @@ function setupId(value: unknown): string {
   );
 }
 
-function setupIdentity(p: BenchmarkProvenance): unknown {
-  const config = p.config ?? {};
+function comparisonEnvironment(p: BenchmarkProvenance): unknown {
   // Uploaded model bytes identify the run, not the shared evaluation setup.
-  const environment = p.environment ? Object.fromEntries(
+  return p.environment ? Object.fromEntries(
     Object.entries(p.environment).filter(([key]) => key !== "submission_sha256"),
   ) : undefined;
+}
+
+function setupIdentity(p: BenchmarkProvenance): unknown {
+  const config = p.config ?? {};
   return {
     protocol: p.protocol,
     dataset_files: [...(p.dataset_files ?? [])].sort((a, b) =>
       a.path < b.path ? -1 : a.path > b.path ? 1 : 0,
     ),
-    environment,
+    environment: comparisonEnvironment(p),
     seed: p.training_seed ?? p.protocol?.training_seed,
     features: config.features,
     target: config.target,
@@ -297,14 +300,14 @@ export function overallTaskLeaderboard(
     if (
       run.legacy ||
       run.conflicts ||
-      run.provenance?.protocol?.name !== protocol
+      ![protocol, `${protocol}/submission-v1`].includes(run.provenance?.protocol?.name ?? "")
     )
       continue;
     const family = stable([
       run.task,
-      run.provenance.protocol,
-      run.provenance.environment,
-      run.provenance.training_seed ?? run.provenance.protocol.training_seed,
+      run.provenance?.protocol,
+      run.provenance ? comparisonEnvironment(run.provenance) : undefined,
+      run.provenance?.training_seed ?? run.provenance?.protocol?.training_seed,
     ]);
     const familyRuns = cohorts.get(family) ?? [];
     familyRuns.push(run);

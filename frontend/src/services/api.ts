@@ -12,7 +12,7 @@ export interface EvaluationRecipe {
 
 export interface EvaluationJob {
   uuid: string;
-  status: 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
+  status: 'queued' | 'running' | 'awaiting_review' | 'succeeded' | 'rejected' | 'failed' | 'cancelled';
   task: string;
   dataset: string;
   recipe_id: string;
@@ -20,9 +20,15 @@ export interface EvaluationJob {
   error: string | null;
   created_at: string;
   lease_expires_at: string | null;
+  metrics: Record<string, number> | null;
+  run_id: string | null;
+  reviewed_at: string | null;
+  review_notes: string | null;
 }
 
 export const evaluationApi = {
+  details: (uuid: string) => fetchAPI<EvaluationJob & { specification: unknown; result: unknown }>(`/admin/evaluations/${uuid}`, { headers: getAuthHeader(), cache: 'no-store' }),
+  review: (uuid: string, decision: 'approved' | 'rejected', notes?: string) => fetchAPI<EvaluationJob>(`/admin/evaluations/${uuid}/review`, { method: 'POST', headers: getAuthHeader(), body: JSON.stringify({ decision, notes }) }),
   recipes: () => fetchAPI<EvaluationRecipe[]>('/admin/evaluations/recipes', { headers: getAuthHeader() }),
   jobs: (uuid: string) => fetchAPI<EvaluationJob[]>(`/admin/evaluations?submission_uuid=${encodeURIComponent(uuid)}`, { headers: getAuthHeader(), cache: 'no-store' }),
   enqueue: (uuid: string, recipe: string) => fetchAPI<EvaluationJob>('/admin/evaluations', {

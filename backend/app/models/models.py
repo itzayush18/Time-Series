@@ -14,6 +14,10 @@ class EvaluationJob(TortoiseModel):
     attempts = fields.IntField(default=0)
     error = fields.TextField(null=True)
     report_hash = fields.CharField(max_length=64, null=True)
+    result_payload = fields.JSONField(null=True)
+    reviewed_by = fields.ForeignKeyField("models.User", related_name="reviewed_evaluations", null=True, on_delete=fields.SET_NULL)
+    reviewed_at = fields.DatetimeField(null=True)
+    review_notes = fields.TextField(null=True)
     created_at = fields.DatetimeField(auto_now_add=True)
     updated_at = fields.DatetimeField(auto_now=True)
 

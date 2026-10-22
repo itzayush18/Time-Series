@@ -11,7 +11,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "ECL",
       "script": "scripts/long_term_forecast/ECL_script/TimesNet.sh",
-      "script_sha256": "677f6f32659f74fd39b00d2139e770308739a15f0153613e29c738bf6a92f768",
+      "script_sha256": "a99fbbb74cdfd035e636722b93c1197be8dacb967453ae488e16a9ce9f0db897",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -159,10 +159,11 @@
       },
       "data_subdir": "electricity"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "electricity/electricity.csv"
     ],
-    "id": "0a92d4899c9949c7099d74f441fe1be3e57baa3818f9b886557ac95c30612c01"
+    "id": "3d6aaa81571b1cecdc76aa376b031209fd14e5e83cfe3c4f850f5072c317eb80"
   },
   {
     "protocol": {
@@ -176,7 +177,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "ECL",
       "script": "scripts/long_term_forecast/ECL_script/TimesNet.sh",
-      "script_sha256": "677f6f32659f74fd39b00d2139e770308739a15f0153613e29c738bf6a92f768",
+      "script_sha256": "a99fbbb74cdfd035e636722b93c1197be8dacb967453ae488e16a9ce9f0db897",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -324,10 +325,11 @@
       },
       "data_subdir": "electricity"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "electricity/electricity.csv"
     ],
-    "id": "1dff4c161d94c6d9bea746d0182e78c7fc0dba0d7134fe8b3457aa4748bf7bb9"
+    "id": "53ee14857fbaa7cbf6c9afb64138b50e298ac0ed6ce3a6c89093fef5727ee21b"
   },
   {
     "protocol": {
@@ -341,7 +343,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "ECL",
       "script": "scripts/long_term_forecast/ECL_script/TimesNet.sh",
-      "script_sha256": "677f6f32659f74fd39b00d2139e770308739a15f0153613e29c738bf6a92f768",
+      "script_sha256": "a99fbbb74cdfd035e636722b93c1197be8dacb967453ae488e16a9ce9f0db897",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -489,10 +491,11 @@
       },
       "data_subdir": "electricity"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "electricity/electricity.csv"
     ],
-    "id": "8b802b05ecd90070ccc1befc23c7bae617c30f5a414b8f31d3c11701bb57e025"
+    "id": "1d701f78ecf1571233046dca27b89f955c098dcb1561ade4235f341ca37e09f4"
   },
   {
     "protocol": {
@@ -506,7 +509,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "ECL",
       "script": "scripts/long_term_forecast/ECL_script/TimesNet.sh",
-      "script_sha256": "677f6f32659f74fd39b00d2139e770308739a15f0153613e29c738bf6a92f768",
+      "script_sha256": "a99fbbb74cdfd035e636722b93c1197be8dacb967453ae488e16a9ce9f0db897",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -654,10 +657,11 @@
       },
       "data_subdir": "electricity"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "electricity/electricity.csv"
     ],
-    "id": "3ced2b4681188edc0d028c9f0182c62ab06a5254a808c888c3f9d718ada64cd8"
+    "id": "4c4c66da2da5c6d8438b1c1d414704b7b7a6d8409cf6a57ff26adf9d90682c98"
   },
   {
     "protocol": {
@@ -671,7 +675,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "ETTh1",
       "script": "scripts/long_term_forecast/ETT_script/TimesNet_ETTh1.sh",
-      "script_sha256": "fb9ee460c6325e602eeaba1f6bf65f612dc81973fafe2cebebeb741e1997db8a",
+      "script_sha256": "8490506e32ef9ee8f3a62a4286b35be552a3035d243d87104bd02e9cc381922e",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -819,10 +823,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTh1.csv"
     ],
-    "id": "c33829b174f62c68af2e8cc2b88022e0b08b1adb7f51db6a6e33e92c0bc9aa44"
+    "id": "4b39f077254e0654556c8cddbcd34d3cb38a8439046389bbcf28c9780c3de445"
   },
   {
     "protocol": {
@@ -836,7 +841,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "ETTh1",
       "script": "scripts/long_term_forecast/ETT_script/TimesNet_ETTh1.sh",
-      "script_sha256": "fb9ee460c6325e602eeaba1f6bf65f612dc81973fafe2cebebeb741e1997db8a",
+      "script_sha256": "8490506e32ef9ee8f3a62a4286b35be552a3035d243d87104bd02e9cc381922e",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -984,10 +989,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTh1.csv"
     ],
-    "id": "e424efe03e79d60d4e8accbdf044bb33b8a77011af60715883b2cc2e91e023dc"
+    "id": "69ff26461fbc281e3f3913c5c4af57125bff817d3b3b4392901ddbd20471b08b"
   },
   {
     "protocol": {
@@ -1001,7 +1007,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "ETTh1",
       "script": "scripts/long_term_forecast/ETT_script/TimesNet_ETTh1.sh",
-      "script_sha256": "fb9ee460c6325e602eeaba1f6bf65f612dc81973fafe2cebebeb741e1997db8a",
+      "script_sha256": "8490506e32ef9ee8f3a62a4286b35be552a3035d243d87104bd02e9cc381922e",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -1149,10 +1155,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTh1.csv"
     ],
-    "id": "04a5745f5a1b6fadc4b60c3ec81087a2bc917cef6097c8d5e0f4d7afc2f56a69"
+    "id": "08a2b5723e929fd5078e17e398446f6a673f76ec2635459610511091c0b03b0a"
   },
   {
     "protocol": {
@@ -1166,7 +1173,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "ETTh1",
       "script": "scripts/long_term_forecast/ETT_script/TimesNet_ETTh1.sh",
-      "script_sha256": "fb9ee460c6325e602eeaba1f6bf65f612dc81973fafe2cebebeb741e1997db8a",
+      "script_sha256": "8490506e32ef9ee8f3a62a4286b35be552a3035d243d87104bd02e9cc381922e",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -1314,10 +1321,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTh1.csv"
     ],
-    "id": "276fbf7498849314dcfafe9c6e218787e41b241d2d333bd80cd13baa57ff5d07"
+    "id": "cdf8a55169ee2043e891f75f5a3ea1c74552461d75e88f743656deba484184f3"
   },
   {
     "protocol": {
@@ -1331,7 +1339,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "ETTh2",
       "script": "scripts/long_term_forecast/ETT_script/TimesNet_ETTh2.sh",
-      "script_sha256": "fc98f2896a2fd847774fd9ffe24db4b80dd2ec367fd025cf6b6b6a5b4e7b42c3",
+      "script_sha256": "91168f9bad8eac1fbad9b971a4c47778f9437cfeb61b18ab96d2ac9314687aa7",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -1479,10 +1487,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTh2.csv"
     ],
-    "id": "c2d9c011c1cd2acda00cca4b2ed8488e769a5b84f27f120ec733ef00db0ff143"
+    "id": "b4106d6d8e357e4b8b195f23016d87305960e04dc228b52a1f561559ca98c619"
   },
   {
     "protocol": {
@@ -1496,7 +1505,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "ETTh2",
       "script": "scripts/long_term_forecast/ETT_script/TimesNet_ETTh2.sh",
-      "script_sha256": "fc98f2896a2fd847774fd9ffe24db4b80dd2ec367fd025cf6b6b6a5b4e7b42c3",
+      "script_sha256": "91168f9bad8eac1fbad9b971a4c47778f9437cfeb61b18ab96d2ac9314687aa7",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -1644,10 +1653,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTh2.csv"
     ],
-    "id": "828d263840806e32a020244f669bf4fc596eb1105bb2adc8dfb9e14efad7cf5d"
+    "id": "582164ba6bdcb58a7c782190bb248459c1e16b8df212507e62f8c0324bf35e43"
   },
   {
     "protocol": {
@@ -1661,7 +1671,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "ETTh2",
       "script": "scripts/long_term_forecast/ETT_script/TimesNet_ETTh2.sh",
-      "script_sha256": "fc98f2896a2fd847774fd9ffe24db4b80dd2ec367fd025cf6b6b6a5b4e7b42c3",
+      "script_sha256": "91168f9bad8eac1fbad9b971a4c47778f9437cfeb61b18ab96d2ac9314687aa7",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -1809,10 +1819,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTh2.csv"
     ],
-    "id": "383cc48b6a0c2bfbdb9ac7cffe87e065e0469a782e49b018be778af6f42040b4"
+    "id": "fdeabf76ca87de3ff0192127c58937c15e44470ba393b647052f513f3afdd913"
   },
   {
     "protocol": {
@@ -1826,7 +1837,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "ETTh2",
       "script": "scripts/long_term_forecast/ETT_script/TimesNet_ETTh2.sh",
-      "script_sha256": "fc98f2896a2fd847774fd9ffe24db4b80dd2ec367fd025cf6b6b6a5b4e7b42c3",
+      "script_sha256": "91168f9bad8eac1fbad9b971a4c47778f9437cfeb61b18ab96d2ac9314687aa7",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -1974,10 +1985,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTh2.csv"
     ],
-    "id": "46ed613b2ea1b0d3c73c0bb85a9a5ccce86161a793a47aa9ace3e5bad2827494"
+    "id": "e1b5c34658ad6901982b21563013876454db3f10a5b21451e43ad7edd8fb3524"
   },
   {
     "protocol": {
@@ -1991,7 +2003,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "ETTm1",
       "script": "scripts/long_term_forecast/ETT_script/TimesNet_ETTm1.sh",
-      "script_sha256": "743f863a8484b6455fa3afe4b1f34faa86da28abedd22b006d38857518cf103a",
+      "script_sha256": "a72e68ea4e4ad2032e1490bb1e9c75ed010c3fb042b108d9be7ad855104b0dd8",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -2139,10 +2151,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTm1.csv"
     ],
-    "id": "488b341a4705efa4b1682ddafb2764a431295e9f66d8679bfcb703259d056b65"
+    "id": "f854424528f0ba7dadb7eb751f9867643045c71834b0157c234586c37d19a74f"
   },
   {
     "protocol": {
@@ -2156,7 +2169,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "ETTm1",
       "script": "scripts/long_term_forecast/ETT_script/TimesNet_ETTm1.sh",
-      "script_sha256": "743f863a8484b6455fa3afe4b1f34faa86da28abedd22b006d38857518cf103a",
+      "script_sha256": "a72e68ea4e4ad2032e1490bb1e9c75ed010c3fb042b108d9be7ad855104b0dd8",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -2304,10 +2317,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTm1.csv"
     ],
-    "id": "6350caed5f67163721d20850f1d3a7f8504dca5e13872ef9a6808f5ba3e79259"
+    "id": "e75be8a40cf6250ef7905fdc932647dc39ad912d0dd20eb03ea8cdc30554bd1b"
   },
   {
     "protocol": {
@@ -2321,7 +2335,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "ETTm1",
       "script": "scripts/long_term_forecast/ETT_script/TimesNet_ETTm1.sh",
-      "script_sha256": "743f863a8484b6455fa3afe4b1f34faa86da28abedd22b006d38857518cf103a",
+      "script_sha256": "a72e68ea4e4ad2032e1490bb1e9c75ed010c3fb042b108d9be7ad855104b0dd8",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -2471,10 +2485,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTm1.csv"
     ],
-    "id": "2af71ff3716a9cdaf6370f3c1553234feee5b4ddcb258d4d6d2ac1de2a1e9a63"
+    "id": "99ead67e3f1ff0be2581992e4c1b2d1f340f04c649468304f5f95787e2ea21fc"
   },
   {
     "protocol": {
@@ -2488,7 +2503,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "ETTm1",
       "script": "scripts/long_term_forecast/ETT_script/TimesNet_ETTm1.sh",
-      "script_sha256": "743f863a8484b6455fa3afe4b1f34faa86da28abedd22b006d38857518cf103a",
+      "script_sha256": "a72e68ea4e4ad2032e1490bb1e9c75ed010c3fb042b108d9be7ad855104b0dd8",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -2636,10 +2651,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTm1.csv"
     ],
-    "id": "cfa6baa45af5b9118a9ad141d4ca858bfb1f59a7152092a4fb8dd679d14fece6"
+    "id": "e999ceaa386d612a91ff2cedfa5e1ff44a7eab6b8345783a17e39b9ec360304c"
   },
   {
     "protocol": {
@@ -2653,7 +2669,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "ETTm2",
       "script": "scripts/long_term_forecast/ETT_script/TimesNet_ETTm2.sh",
-      "script_sha256": "e8597f52a59ea4e435a95e231e6330ba8033df43ccea3a9760f21111beec38c9",
+      "script_sha256": "a11016292fba948153b84e018d6289ac048715b5809c63a22bb309d32033a74f",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -2801,10 +2817,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTm2.csv"
     ],
-    "id": "03afab6fc52a55928826cda72d83fa63764b0582578d49fced9ce9a2973eed1f"
+    "id": "fa3a3261a53caf97e79a5fcdb3b7536d97dda92964dd480f32f5e8dcc54cd75e"
   },
   {
     "protocol": {
@@ -2818,7 +2835,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "ETTm2",
       "script": "scripts/long_term_forecast/ETT_script/TimesNet_ETTm2.sh",
-      "script_sha256": "e8597f52a59ea4e435a95e231e6330ba8033df43ccea3a9760f21111beec38c9",
+      "script_sha256": "a11016292fba948153b84e018d6289ac048715b5809c63a22bb309d32033a74f",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -2968,10 +2985,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTm2.csv"
     ],
-    "id": "49e6416713fe1b633a23a867b092765aa3a6ff9039251dfab230f295a887a141"
+    "id": "9ed03399f1bd5c1fa3367e1f3b8a67f5ee297d41e63f48349a4ab28f91e1fc10"
   },
   {
     "protocol": {
@@ -2985,7 +3003,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "ETTm2",
       "script": "scripts/long_term_forecast/ETT_script/TimesNet_ETTm2.sh",
-      "script_sha256": "e8597f52a59ea4e435a95e231e6330ba8033df43ccea3a9760f21111beec38c9",
+      "script_sha256": "a11016292fba948153b84e018d6289ac048715b5809c63a22bb309d32033a74f",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -3133,10 +3151,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTm2.csv"
     ],
-    "id": "3ad1880ae5a6ede5353ab099df7d90460958c7bc8d7f5fe92416f2a03e3e1eca"
+    "id": "3d1c5482e2e410d852137390d25607c44eb796f9ee1247e40410fba27f072e6c"
   },
   {
     "protocol": {
@@ -3150,7 +3169,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "ETTm2",
       "script": "scripts/long_term_forecast/ETT_script/TimesNet_ETTm2.sh",
-      "script_sha256": "e8597f52a59ea4e435a95e231e6330ba8033df43ccea3a9760f21111beec38c9",
+      "script_sha256": "a11016292fba948153b84e018d6289ac048715b5809c63a22bb309d32033a74f",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -3300,10 +3319,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTm2.csv"
     ],
-    "id": "11253f8aa8767300b7a2849eeae7cd4f1c067686e90cb0baf21a3222aa242bbf"
+    "id": "9ba88423204a8570802a5b0b441b9c067784bd18f614f10ff482b51f6cb83856"
   },
   {
     "protocol": {
@@ -3317,7 +3337,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "Exchange",
       "script": "scripts/long_term_forecast/Exchange_script/TimesNet.sh",
-      "script_sha256": "98e29ea3afef07a36b20bfc2114ca89bea0e8b3d13a95b65c3f3ab2af789eafa",
+      "script_sha256": "713ac204f8c30c6dca2a8750b83f754eb8d8fff1aa2111ed473c77c3e83d2903",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -3465,10 +3485,11 @@
       },
       "data_subdir": "exchange_rate"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "exchange_rate/exchange_rate.csv"
     ],
-    "id": "fcba2e65d49d1b1e8490c7124679881e9b4457d3d2370732e7105cebf56aba61"
+    "id": "7908490fa06277cb15773b1fa02fdf697295e29b4aa52a64c9e5186cf9307f03"
   },
   {
     "protocol": {
@@ -3482,7 +3503,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "Exchange",
       "script": "scripts/long_term_forecast/Exchange_script/TimesNet.sh",
-      "script_sha256": "98e29ea3afef07a36b20bfc2114ca89bea0e8b3d13a95b65c3f3ab2af789eafa",
+      "script_sha256": "713ac204f8c30c6dca2a8750b83f754eb8d8fff1aa2111ed473c77c3e83d2903",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -3630,10 +3651,11 @@
       },
       "data_subdir": "exchange_rate"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "exchange_rate/exchange_rate.csv"
     ],
-    "id": "f8dc14e771f110ac89e4ff0312acadaec0db41f9b201f48bb96cbbe5407d85bb"
+    "id": "9a0ba11c8674d3787039f921338b23e589d6a02bc36afec20d8788556daa316c"
   },
   {
     "protocol": {
@@ -3647,7 +3669,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "Exchange",
       "script": "scripts/long_term_forecast/Exchange_script/TimesNet.sh",
-      "script_sha256": "98e29ea3afef07a36b20bfc2114ca89bea0e8b3d13a95b65c3f3ab2af789eafa",
+      "script_sha256": "713ac204f8c30c6dca2a8750b83f754eb8d8fff1aa2111ed473c77c3e83d2903",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -3797,10 +3819,11 @@
       },
       "data_subdir": "exchange_rate"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "exchange_rate/exchange_rate.csv"
     ],
-    "id": "19bbf84557e53da6855703423546c6f2791929d6efbc6bd69f3cb08b2524a5d6"
+    "id": "6c977a67da9b6696ab7365973ff4f985260efe4796a50e8c473daae8ca8e9a39"
   },
   {
     "protocol": {
@@ -3814,7 +3837,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "Exchange",
       "script": "scripts/long_term_forecast/Exchange_script/TimesNet.sh",
-      "script_sha256": "98e29ea3afef07a36b20bfc2114ca89bea0e8b3d13a95b65c3f3ab2af789eafa",
+      "script_sha256": "713ac204f8c30c6dca2a8750b83f754eb8d8fff1aa2111ed473c77c3e83d2903",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -3964,10 +3987,11 @@
       },
       "data_subdir": "exchange_rate"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "exchange_rate/exchange_rate.csv"
     ],
-    "id": "5a0c1cdc30609b980fd5f723954f781d5db75fd7f15531b8e3b4fdda59e69f0e"
+    "id": "3bb7fc5f74ef59379a61368e12340741a96f80e0e01d65e4e243a75f2365440c"
   },
   {
     "protocol": {
@@ -3981,7 +4005,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "ILI",
       "script": "scripts/long_term_forecast/ILI_script/TimesNet.sh",
-      "script_sha256": "e7d6639b88940294a8772956a2c8e2b1fcb7098a3a807763fac8c0aad7e2ad24",
+      "script_sha256": "8e9e591c2fa5f26b371cdde48e8bcbd3840b82abc6b4b6c9416bed30392545db",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -4129,10 +4153,11 @@
       },
       "data_subdir": "illness"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "illness/national_illness.csv"
     ],
-    "id": "9996d84eba2941fcfd712b81a0c5470fef009a7a2fd4214053394209094f3446"
+    "id": "ba9b986e059c16caae80600b1ae1189390b4d5a44fe99b2914b5f51f8f0ef691"
   },
   {
     "protocol": {
@@ -4146,7 +4171,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "ILI",
       "script": "scripts/long_term_forecast/ILI_script/TimesNet.sh",
-      "script_sha256": "e7d6639b88940294a8772956a2c8e2b1fcb7098a3a807763fac8c0aad7e2ad24",
+      "script_sha256": "8e9e591c2fa5f26b371cdde48e8bcbd3840b82abc6b4b6c9416bed30392545db",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -4294,10 +4319,11 @@
       },
       "data_subdir": "illness"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "illness/national_illness.csv"
     ],
-    "id": "b3136dc41d3682e028f965e6f04be5796041bba9d3c5ca3f5805f6d8060a4e67"
+    "id": "11c175a50660b3e5e048a60653f88145b968af8b190b0c9b979490272ff39327"
   },
   {
     "protocol": {
@@ -4311,7 +4337,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "ILI",
       "script": "scripts/long_term_forecast/ILI_script/TimesNet.sh",
-      "script_sha256": "e7d6639b88940294a8772956a2c8e2b1fcb7098a3a807763fac8c0aad7e2ad24",
+      "script_sha256": "8e9e591c2fa5f26b371cdde48e8bcbd3840b82abc6b4b6c9416bed30392545db",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -4459,10 +4485,11 @@
       },
       "data_subdir": "illness"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "illness/national_illness.csv"
     ],
-    "id": "7de7000dc6a65e47ccea98c1b184a94838656722907907f03ac1a5ed293ce009"
+    "id": "75a6b93742008d954b2b658d4bc72f940547395d39ce54321890328fcde64562"
   },
   {
     "protocol": {
@@ -4476,7 +4503,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "ILI",
       "script": "scripts/long_term_forecast/ILI_script/TimesNet.sh",
-      "script_sha256": "e7d6639b88940294a8772956a2c8e2b1fcb7098a3a807763fac8c0aad7e2ad24",
+      "script_sha256": "8e9e591c2fa5f26b371cdde48e8bcbd3840b82abc6b4b6c9416bed30392545db",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -4624,10 +4651,11 @@
       },
       "data_subdir": "illness"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "illness/national_illness.csv"
     ],
-    "id": "562296c5d758c105c16dea83146bc3ad932b8a2a8e4983bc741470d51da26160"
+    "id": "2f7b3eeacfee1ba1059be5b23b79fde80be444c4ca65e2237058fee90c561b44"
   },
   {
     "protocol": {
@@ -4641,7 +4669,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "Traffic",
       "script": "scripts/long_term_forecast/Traffic_script/TimesNet.sh",
-      "script_sha256": "b38a58b760a71413c6e94314b85ed89dfba9fc6b60c5399c870d8e6f3fc641d5",
+      "script_sha256": "786de168b86040c1dd7eba27d71fa051a5e582e1525d504528a8bd6f533d8633",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -4789,10 +4817,11 @@
       },
       "data_subdir": "traffic"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "traffic/traffic.csv"
     ],
-    "id": "49ba287d88ba7f918c1b4daa6120ae9edfe411b006713ae59cbfdcf3c7b98dd6"
+    "id": "af8dcc0ccbad18ee1527729ae6cc7dc92e1fd3d59b310e6ce8e412f6796c1203"
   },
   {
     "protocol": {
@@ -4806,7 +4835,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "Traffic",
       "script": "scripts/long_term_forecast/Traffic_script/TimesNet.sh",
-      "script_sha256": "b38a58b760a71413c6e94314b85ed89dfba9fc6b60c5399c870d8e6f3fc641d5",
+      "script_sha256": "786de168b86040c1dd7eba27d71fa051a5e582e1525d504528a8bd6f533d8633",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -4954,10 +4983,11 @@
       },
       "data_subdir": "traffic"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "traffic/traffic.csv"
     ],
-    "id": "960a2d86c11ca8c7b45877824153b30dd50085de72f0cab35f04ceb873ad3c15"
+    "id": "e23b0b35b308c443db0e5fe26c9f8c59f33f90b685360c648948fdb5b7d45282"
   },
   {
     "protocol": {
@@ -4971,7 +5001,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "Traffic",
       "script": "scripts/long_term_forecast/Traffic_script/TimesNet.sh",
-      "script_sha256": "b38a58b760a71413c6e94314b85ed89dfba9fc6b60c5399c870d8e6f3fc641d5",
+      "script_sha256": "786de168b86040c1dd7eba27d71fa051a5e582e1525d504528a8bd6f533d8633",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -5119,10 +5149,11 @@
       },
       "data_subdir": "traffic"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "traffic/traffic.csv"
     ],
-    "id": "bb92d148c7399079f24f4327e0404236e53628ffbfcb8fc6802cb61e3f71ec3d"
+    "id": "1018f354ed1e8a3a5c0a1f94b829e61a73c15b7f6a34e09778814a394a8f881f"
   },
   {
     "protocol": {
@@ -5136,7 +5167,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "Traffic",
       "script": "scripts/long_term_forecast/Traffic_script/TimesNet.sh",
-      "script_sha256": "b38a58b760a71413c6e94314b85ed89dfba9fc6b60c5399c870d8e6f3fc641d5",
+      "script_sha256": "786de168b86040c1dd7eba27d71fa051a5e582e1525d504528a8bd6f533d8633",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -5284,10 +5315,11 @@
       },
       "data_subdir": "traffic"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "traffic/traffic.csv"
     ],
-    "id": "55fc15dad781c8e1a11a6defe6549beb36599e861da0abbf7deb7dc633859797"
+    "id": "eeee76f9f8b0aa8a745fc806982014e18bf9f298c457e48b7f6ea5ab5fbfe778"
   },
   {
     "protocol": {
@@ -5301,7 +5333,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "Weather",
       "script": "scripts/long_term_forecast/Weather_script/TimesNet.sh",
-      "script_sha256": "25905dad5e94dd46e2c0d66b2f7f66a99975f52f1ba26a15f9e63b62c6bb24e0",
+      "script_sha256": "b8d26eac0653e9e0fee08ae1ddb689f07e9524f604e378766c4464bd3b589654",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -5449,10 +5481,11 @@
       },
       "data_subdir": "weather"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "weather/weather.csv"
     ],
-    "id": "52d7bec53ac7be279361ee125816e9e1ee0050c46d4bbd9165fb7ee26a1b7c28"
+    "id": "8f63deb07306e64586737e74e52a0fb9e1bbf9b0fae870b681a895c3564d4dd7"
   },
   {
     "protocol": {
@@ -5466,7 +5499,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "Weather",
       "script": "scripts/long_term_forecast/Weather_script/TimesNet.sh",
-      "script_sha256": "25905dad5e94dd46e2c0d66b2f7f66a99975f52f1ba26a15f9e63b62c6bb24e0",
+      "script_sha256": "b8d26eac0653e9e0fee08ae1ddb689f07e9524f604e378766c4464bd3b589654",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -5616,10 +5649,11 @@
       },
       "data_subdir": "weather"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "weather/weather.csv"
     ],
-    "id": "fd53d0a9d4ddec0e9dd551d21bc64a1deb43d5b902469a3ce8a7eb913898e835"
+    "id": "d858c9771ed858ae6324568eaf930d7ae4fece8081feeb691689d4fe1beff188"
   },
   {
     "protocol": {
@@ -5633,7 +5667,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "Weather",
       "script": "scripts/long_term_forecast/Weather_script/TimesNet.sh",
-      "script_sha256": "25905dad5e94dd46e2c0d66b2f7f66a99975f52f1ba26a15f9e63b62c6bb24e0",
+      "script_sha256": "b8d26eac0653e9e0fee08ae1ddb689f07e9524f604e378766c4464bd3b589654",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -5781,10 +5815,11 @@
       },
       "data_subdir": "weather"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "weather/weather.csv"
     ],
-    "id": "39217f4fceada164613b5d4400da7a60bd37b7fa0c75844b6d1ca1f50bdc2fc4"
+    "id": "c7c253b31afd5fe5d243aa1aa5d362b95d8b1d6ddd8ce81d901344e5910df474"
   },
   {
     "protocol": {
@@ -5798,7 +5833,7 @@
       "task_tsl": "long_term_forecast",
       "dataset": "Weather",
       "script": "scripts/long_term_forecast/Weather_script/TimesNet.sh",
-      "script_sha256": "25905dad5e94dd46e2c0d66b2f7f66a99975f52f1ba26a15f9e63b62c6bb24e0",
+      "script_sha256": "b8d26eac0653e9e0fee08ae1ddb689f07e9524f604e378766c4464bd3b589654",
       "args": [
         "--task_name",
         "long_term_forecast",
@@ -5948,10 +5983,11 @@
       },
       "data_subdir": "weather"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "weather/weather.csv"
     ],
-    "id": "66061db0410d9b074dbdbfded707b48b9ea796c6db12518b5b9d7a57d919251c"
+    "id": "610f633e0eb47484432b895ba01e230fec33308d04719758d046218fd6a5c9a3"
   },
   {
     "protocol": {
@@ -5965,7 +6001,7 @@
       "task_tsl": "short_term_forecast",
       "dataset": "M4-Monthly",
       "script": "scripts/short_term_forecast/TimesNet_M4.sh",
-      "script_sha256": "372949fb46709207ddc5a1ca944e88d9bc71ade581d5fe520247469da19e3180",
+      "script_sha256": "d2cd09c44fc7becbd4bf454443954a685fc09506728c7707f636c2aee7ba3200",
       "args": [
         "--task_name",
         "short_term_forecast",
@@ -6113,13 +6149,14 @@
       },
       "data_subdir": "m4"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "m4/M4-info.csv",
       "m4/training.npz",
       "m4/test.npz",
       "m4/submission-Naive2.csv"
     ],
-    "id": "d10ce60fcfb46a687a25da8a36e0e6d92f03b383528a962f00423659f40d8511"
+    "id": "053537bf0922ad9ad3e9adcb3e9e385d9b645a19e0149f476c56b9f2f700e3a6"
   },
   {
     "protocol": {
@@ -6133,7 +6170,7 @@
       "task_tsl": "short_term_forecast",
       "dataset": "M4-Yearly",
       "script": "scripts/short_term_forecast/TimesNet_M4.sh",
-      "script_sha256": "372949fb46709207ddc5a1ca944e88d9bc71ade581d5fe520247469da19e3180",
+      "script_sha256": "d2cd09c44fc7becbd4bf454443954a685fc09506728c7707f636c2aee7ba3200",
       "args": [
         "--task_name",
         "short_term_forecast",
@@ -6281,13 +6318,14 @@
       },
       "data_subdir": "m4"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "m4/M4-info.csv",
       "m4/training.npz",
       "m4/test.npz",
       "m4/submission-Naive2.csv"
     ],
-    "id": "988bd872cde3c018561b3ba522c9accfdf827c1d7cc33f4b5e8e2eda5cc26042"
+    "id": "f2f70356cdd6ae9991c5e5e3428d27371c43f96f0088e79f307b9eaae7078c06"
   },
   {
     "protocol": {
@@ -6301,7 +6339,7 @@
       "task_tsl": "short_term_forecast",
       "dataset": "M4-Quarterly",
       "script": "scripts/short_term_forecast/TimesNet_M4.sh",
-      "script_sha256": "372949fb46709207ddc5a1ca944e88d9bc71ade581d5fe520247469da19e3180",
+      "script_sha256": "d2cd09c44fc7becbd4bf454443954a685fc09506728c7707f636c2aee7ba3200",
       "args": [
         "--task_name",
         "short_term_forecast",
@@ -6449,13 +6487,14 @@
       },
       "data_subdir": "m4"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "m4/M4-info.csv",
       "m4/training.npz",
       "m4/test.npz",
       "m4/submission-Naive2.csv"
     ],
-    "id": "da777c50450e43b4f762dec418400b52951aaa2cacf6f00204c136c81d50f872"
+    "id": "46284f7506ece973116d94363e627623f6abcabcf3c01999109ef775b95daaf9"
   },
   {
     "protocol": {
@@ -6469,7 +6508,7 @@
       "task_tsl": "short_term_forecast",
       "dataset": "M4-Daily",
       "script": "scripts/short_term_forecast/TimesNet_M4.sh",
-      "script_sha256": "372949fb46709207ddc5a1ca944e88d9bc71ade581d5fe520247469da19e3180",
+      "script_sha256": "d2cd09c44fc7becbd4bf454443954a685fc09506728c7707f636c2aee7ba3200",
       "args": [
         "--task_name",
         "short_term_forecast",
@@ -6617,13 +6656,14 @@
       },
       "data_subdir": "m4"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "m4/M4-info.csv",
       "m4/training.npz",
       "m4/test.npz",
       "m4/submission-Naive2.csv"
     ],
-    "id": "c4a16be3a5aee2bad959a7cfb0986369fa5216c9f3d19156905be8b37aec1096"
+    "id": "e8d933bd95b4b664cf645bfbb2496594fdc7b75ece4f354f54b586f3ab9798d4"
   },
   {
     "protocol": {
@@ -6637,7 +6677,7 @@
       "task_tsl": "short_term_forecast",
       "dataset": "M4-Weekly",
       "script": "scripts/short_term_forecast/TimesNet_M4.sh",
-      "script_sha256": "372949fb46709207ddc5a1ca944e88d9bc71ade581d5fe520247469da19e3180",
+      "script_sha256": "d2cd09c44fc7becbd4bf454443954a685fc09506728c7707f636c2aee7ba3200",
       "args": [
         "--task_name",
         "short_term_forecast",
@@ -6785,13 +6825,14 @@
       },
       "data_subdir": "m4"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "m4/M4-info.csv",
       "m4/training.npz",
       "m4/test.npz",
       "m4/submission-Naive2.csv"
     ],
-    "id": "c5a4e7ffe6bd5bae4b34b3fcbbee404ec6ca268db6e5e48a66e20beaca3e5de2"
+    "id": "a5ac5d83b93d2e70d1308d8682a7ec7ad1301bbe2f288a78c3da7dea6600fb61"
   },
   {
     "protocol": {
@@ -6805,7 +6846,7 @@
       "task_tsl": "short_term_forecast",
       "dataset": "M4-Hourly",
       "script": "scripts/short_term_forecast/TimesNet_M4.sh",
-      "script_sha256": "372949fb46709207ddc5a1ca944e88d9bc71ade581d5fe520247469da19e3180",
+      "script_sha256": "d2cd09c44fc7becbd4bf454443954a685fc09506728c7707f636c2aee7ba3200",
       "args": [
         "--task_name",
         "short_term_forecast",
@@ -6953,13 +6994,14 @@
       },
       "data_subdir": "m4"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "m4/M4-info.csv",
       "m4/training.npz",
       "m4/test.npz",
       "m4/submission-Naive2.csv"
     ],
-    "id": "c825ab1bb388607cb8c07068d599ad5898c1e6578345ed11370c959873970ffc"
+    "id": "be3a88ef023c7b83eb16dbc11340290d131fd9e073d8ec5d9b9d134c846d9f56"
   },
   {
     "protocol": {
@@ -6973,7 +7015,7 @@
       "task_tsl": "imputation",
       "dataset": "ECL",
       "script": "scripts/imputation/ECL_script/TimesNet.sh",
-      "script_sha256": "e67558d1e80d340d752c8aa15d10d13b4e7b630b035c650959d5e4fa6a696006",
+      "script_sha256": "9399e9d50c69392ce46af24ee7c95b2be91637b5413f3d3fdef59b916918a758",
       "args": [
         "--task_name",
         "imputation",
@@ -7127,10 +7169,11 @@
       },
       "data_subdir": "electricity"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "electricity/electricity.csv"
     ],
-    "id": "c59db9b91b1dfaa38f73c13a83366cba1ca8d1e68733bfc25a04213b144de3c4"
+    "id": "274b96bfdc9f85992790041a0b7f22e0c83e05f52a49aab314519ad11d6ebab8"
   },
   {
     "protocol": {
@@ -7144,7 +7187,7 @@
       "task_tsl": "imputation",
       "dataset": "ECL",
       "script": "scripts/imputation/ECL_script/TimesNet.sh",
-      "script_sha256": "e67558d1e80d340d752c8aa15d10d13b4e7b630b035c650959d5e4fa6a696006",
+      "script_sha256": "9399e9d50c69392ce46af24ee7c95b2be91637b5413f3d3fdef59b916918a758",
       "args": [
         "--task_name",
         "imputation",
@@ -7298,10 +7341,11 @@
       },
       "data_subdir": "electricity"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "electricity/electricity.csv"
     ],
-    "id": "b74e32239bc720e80d66427c6a2df34e53c2e6b856984498f06736c07f6bdf4c"
+    "id": "50705e4873159da50e0ba5029c4ecd29abb8a851f76153a94b59c11b1736983e"
   },
   {
     "protocol": {
@@ -7315,7 +7359,7 @@
       "task_tsl": "imputation",
       "dataset": "ECL",
       "script": "scripts/imputation/ECL_script/TimesNet.sh",
-      "script_sha256": "e67558d1e80d340d752c8aa15d10d13b4e7b630b035c650959d5e4fa6a696006",
+      "script_sha256": "9399e9d50c69392ce46af24ee7c95b2be91637b5413f3d3fdef59b916918a758",
       "args": [
         "--task_name",
         "imputation",
@@ -7469,10 +7513,11 @@
       },
       "data_subdir": "electricity"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "electricity/electricity.csv"
     ],
-    "id": "4f7d2673e081b0b01a3777c3c9ed78fd97b9f12223d3b33ea0bcede690ae8fd4"
+    "id": "d8dcebcd9c45bda4fe2147d0d66a473b07e3acc31a4e26a8bbeff240c2d85e83"
   },
   {
     "protocol": {
@@ -7486,7 +7531,7 @@
       "task_tsl": "imputation",
       "dataset": "ECL",
       "script": "scripts/imputation/ECL_script/TimesNet.sh",
-      "script_sha256": "e67558d1e80d340d752c8aa15d10d13b4e7b630b035c650959d5e4fa6a696006",
+      "script_sha256": "9399e9d50c69392ce46af24ee7c95b2be91637b5413f3d3fdef59b916918a758",
       "args": [
         "--task_name",
         "imputation",
@@ -7640,10 +7685,11 @@
       },
       "data_subdir": "electricity"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "electricity/electricity.csv"
     ],
-    "id": "be723da0c56b9ca560f786a65a1ebce455e674723881483f566830273d9be5b9"
+    "id": "cbf3ebb628e00e99fadad010fc321403ef231b26feb9d997bd3a34e0d69b6280"
   },
   {
     "protocol": {
@@ -7657,7 +7703,7 @@
       "task_tsl": "imputation",
       "dataset": "ETTh1",
       "script": "scripts/imputation/ETT_script/TimesNet_ETTh1.sh",
-      "script_sha256": "f4ca91424ec9960857b583816b864592c3fe4abf145edefa5790365e04f679a8",
+      "script_sha256": "28c54dcd37d942507797d2f635080a6c2998d40af0636e4406393cbb811ab7b3",
       "args": [
         "--task_name",
         "imputation",
@@ -7811,10 +7857,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTh1.csv"
     ],
-    "id": "731cfe19f0e06a580f7ed216bfbe3e6efa7a04f7cc01b949533f73bbe892167a"
+    "id": "0e11483bb299c9c24e16a88bd82a93e2192b0e38ffce4fd9d8e374a048dca4d5"
   },
   {
     "protocol": {
@@ -7828,7 +7875,7 @@
       "task_tsl": "imputation",
       "dataset": "ETTh1",
       "script": "scripts/imputation/ETT_script/TimesNet_ETTh1.sh",
-      "script_sha256": "f4ca91424ec9960857b583816b864592c3fe4abf145edefa5790365e04f679a8",
+      "script_sha256": "28c54dcd37d942507797d2f635080a6c2998d40af0636e4406393cbb811ab7b3",
       "args": [
         "--task_name",
         "imputation",
@@ -7982,10 +8029,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTh1.csv"
     ],
-    "id": "dbc6e920fe4e76b4c89814150c5e84ebcf3edb6e9e49e1bf439027ecae4e2678"
+    "id": "fd29da52ff6e5b1d0512d8b15c31534c08308fee7106ac6b61df6fa77f519501"
   },
   {
     "protocol": {
@@ -7999,7 +8047,7 @@
       "task_tsl": "imputation",
       "dataset": "ETTh1",
       "script": "scripts/imputation/ETT_script/TimesNet_ETTh1.sh",
-      "script_sha256": "f4ca91424ec9960857b583816b864592c3fe4abf145edefa5790365e04f679a8",
+      "script_sha256": "28c54dcd37d942507797d2f635080a6c2998d40af0636e4406393cbb811ab7b3",
       "args": [
         "--task_name",
         "imputation",
@@ -8153,10 +8201,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTh1.csv"
     ],
-    "id": "0f78171327e64f33ff1f02b75d4f8a39f234e520846719258a01c3603a5a89a5"
+    "id": "d40d3d4e06b591160382d5e78a1a501105eb59300a802f9f429db37eef1f20b2"
   },
   {
     "protocol": {
@@ -8170,7 +8219,7 @@
       "task_tsl": "imputation",
       "dataset": "ETTh1",
       "script": "scripts/imputation/ETT_script/TimesNet_ETTh1.sh",
-      "script_sha256": "f4ca91424ec9960857b583816b864592c3fe4abf145edefa5790365e04f679a8",
+      "script_sha256": "28c54dcd37d942507797d2f635080a6c2998d40af0636e4406393cbb811ab7b3",
       "args": [
         "--task_name",
         "imputation",
@@ -8324,10 +8373,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTh1.csv"
     ],
-    "id": "df1c8d13e3730b88b04699bd499e87366e148f0a39908d10b393d77e641217f9"
+    "id": "c9653d7f00f0e44acc50a7170bbd7b410fa71c2a12a0f9e352a48744b8a86461"
   },
   {
     "protocol": {
@@ -8341,7 +8391,7 @@
       "task_tsl": "imputation",
       "dataset": "ETTh2",
       "script": "scripts/imputation/ETT_script/TimesNet_ETTh2.sh",
-      "script_sha256": "b3f2c69b9331c3e553379559cea7231dd644e3e4c4dab4e3f18979c03c839fa9",
+      "script_sha256": "e5c6445bc5c63e27d01e647fa1bd41e75b141a7df984d923f3fe441aa1dc2df3",
       "args": [
         "--task_name",
         "imputation",
@@ -8495,10 +8545,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTh2.csv"
     ],
-    "id": "24f762d932cab6ba317438a8c039737c933fc221801e299cbb9afe5e1f9965d7"
+    "id": "848ae437a22c8dfb4cf21ac3e50770a16d778bd7aaaf414c741712cca6ac5e20"
   },
   {
     "protocol": {
@@ -8512,7 +8563,7 @@
       "task_tsl": "imputation",
       "dataset": "ETTh2",
       "script": "scripts/imputation/ETT_script/TimesNet_ETTh2.sh",
-      "script_sha256": "b3f2c69b9331c3e553379559cea7231dd644e3e4c4dab4e3f18979c03c839fa9",
+      "script_sha256": "e5c6445bc5c63e27d01e647fa1bd41e75b141a7df984d923f3fe441aa1dc2df3",
       "args": [
         "--task_name",
         "imputation",
@@ -8666,10 +8717,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTh2.csv"
     ],
-    "id": "83c40b5cd2ac6b48e6e296ba6e508c81434ddaa24b89508fa5e23c8fe9a7c578"
+    "id": "61d5c7ef09825eecc1c3148b9c664379608d932c47b10b82d445690b0105ab0f"
   },
   {
     "protocol": {
@@ -8683,7 +8735,7 @@
       "task_tsl": "imputation",
       "dataset": "ETTh2",
       "script": "scripts/imputation/ETT_script/TimesNet_ETTh2.sh",
-      "script_sha256": "b3f2c69b9331c3e553379559cea7231dd644e3e4c4dab4e3f18979c03c839fa9",
+      "script_sha256": "e5c6445bc5c63e27d01e647fa1bd41e75b141a7df984d923f3fe441aa1dc2df3",
       "args": [
         "--task_name",
         "imputation",
@@ -8837,10 +8889,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTh2.csv"
     ],
-    "id": "bcb8a8c6807be4bcef4081aaa239c0522930c6c561a07b0873f9e74a049d3601"
+    "id": "186152004299b15a8e7a2814ca7bf30bc5e45919b4753b46bc2b617d95b777de"
   },
   {
     "protocol": {
@@ -8854,7 +8907,7 @@
       "task_tsl": "imputation",
       "dataset": "ETTh2",
       "script": "scripts/imputation/ETT_script/TimesNet_ETTh2.sh",
-      "script_sha256": "b3f2c69b9331c3e553379559cea7231dd644e3e4c4dab4e3f18979c03c839fa9",
+      "script_sha256": "e5c6445bc5c63e27d01e647fa1bd41e75b141a7df984d923f3fe441aa1dc2df3",
       "args": [
         "--task_name",
         "imputation",
@@ -9008,10 +9061,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTh2.csv"
     ],
-    "id": "806856e3d15ad774ea95e251155dd02ce1abcd2081ce2d185d70a9ceded94dc2"
+    "id": "d2c7bcbd1c2572781f4f9b7971a7d38203f680c7186ca9bdb42ed9f264c4a031"
   },
   {
     "protocol": {
@@ -9025,7 +9079,7 @@
       "task_tsl": "imputation",
       "dataset": "ETTm1",
       "script": "scripts/imputation/ETT_script/TimesNet_ETTm1.sh",
-      "script_sha256": "a5d005aa2dd815b3a3eccef9910927eab97387b47a6906dc4df5e3d428287d96",
+      "script_sha256": "fcfa6bac0211668b196b907efec1071587772098322c8a31d22f53647f28e4c6",
       "args": [
         "--task_name",
         "imputation",
@@ -9179,10 +9233,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTm1.csv"
     ],
-    "id": "af62619c680deedead70169db9a8015a15e0c671f4d771869063eacd83bf6012"
+    "id": "5c91c52fe473d79895c8d20789600b18873bc1d5f227d77ce5e3a0dade39ea2a"
   },
   {
     "protocol": {
@@ -9196,7 +9251,7 @@
       "task_tsl": "imputation",
       "dataset": "ETTm1",
       "script": "scripts/imputation/ETT_script/TimesNet_ETTm1.sh",
-      "script_sha256": "a5d005aa2dd815b3a3eccef9910927eab97387b47a6906dc4df5e3d428287d96",
+      "script_sha256": "fcfa6bac0211668b196b907efec1071587772098322c8a31d22f53647f28e4c6",
       "args": [
         "--task_name",
         "imputation",
@@ -9350,10 +9405,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTm1.csv"
     ],
-    "id": "a4d960774456a89673346bce1275ada48e137b24633a0ff0c21268e9b54b7cec"
+    "id": "f94f5a983ea29c965b1e2e774a6cb5226636f44fcac40fdf01fa4bc9b420e936"
   },
   {
     "protocol": {
@@ -9367,7 +9423,7 @@
       "task_tsl": "imputation",
       "dataset": "ETTm1",
       "script": "scripts/imputation/ETT_script/TimesNet_ETTm1.sh",
-      "script_sha256": "a5d005aa2dd815b3a3eccef9910927eab97387b47a6906dc4df5e3d428287d96",
+      "script_sha256": "fcfa6bac0211668b196b907efec1071587772098322c8a31d22f53647f28e4c6",
       "args": [
         "--task_name",
         "imputation",
@@ -9521,10 +9577,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTm1.csv"
     ],
-    "id": "41f55d12bade401f521f181ddfec23dd0cc42371a57a428a8d09b6c9393b2415"
+    "id": "1352a85b6fc0cfd212d7a2ceba3a9ccf5d2ccef76a72d22c2da5eacf9cc2fd2c"
   },
   {
     "protocol": {
@@ -9538,7 +9595,7 @@
       "task_tsl": "imputation",
       "dataset": "ETTm1",
       "script": "scripts/imputation/ETT_script/TimesNet_ETTm1.sh",
-      "script_sha256": "a5d005aa2dd815b3a3eccef9910927eab97387b47a6906dc4df5e3d428287d96",
+      "script_sha256": "fcfa6bac0211668b196b907efec1071587772098322c8a31d22f53647f28e4c6",
       "args": [
         "--task_name",
         "imputation",
@@ -9692,10 +9749,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTm1.csv"
     ],
-    "id": "afbc2c47b6c6c6efbb4f7627bf85da0fbf804159548456711d36cec97586ff12"
+    "id": "bce0669787def3cdcf705c019e9b109e6df9a41bf589fa83fe040a4d7a2f26b6"
   },
   {
     "protocol": {
@@ -9709,7 +9767,7 @@
       "task_tsl": "imputation",
       "dataset": "ETTm2",
       "script": "scripts/imputation/ETT_script/TimesNet_ETTm2.sh",
-      "script_sha256": "b6b579bbeec40a000ce705f7abc3158a4f28298fbef0e187d54d1c29d53d6175",
+      "script_sha256": "3284efa921cd37f6ed02e8a285abb680722f0eed1a6248f14ff90e1b874273aa",
       "args": [
         "--task_name",
         "imputation",
@@ -9863,10 +9921,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTm2.csv"
     ],
-    "id": "8f4ea79128a5e6d872618f04e5947c2c5912a84e0f753ba9b36a87eaf8de50ab"
+    "id": "656cf36545ae726249de9ff57044465384e8a6966306cb720ee84a30ea07312a"
   },
   {
     "protocol": {
@@ -9880,7 +9939,7 @@
       "task_tsl": "imputation",
       "dataset": "ETTm2",
       "script": "scripts/imputation/ETT_script/TimesNet_ETTm2.sh",
-      "script_sha256": "b6b579bbeec40a000ce705f7abc3158a4f28298fbef0e187d54d1c29d53d6175",
+      "script_sha256": "3284efa921cd37f6ed02e8a285abb680722f0eed1a6248f14ff90e1b874273aa",
       "args": [
         "--task_name",
         "imputation",
@@ -10034,10 +10093,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTm2.csv"
     ],
-    "id": "94de9789e0ff1fb26fe1bab09478cea151d5098b66eea6708d765cd26d5e3c07"
+    "id": "038390c6d2174d1d66cc614c6f59d01948f83fb451112a1a18954ff8558c59ea"
   },
   {
     "protocol": {
@@ -10051,7 +10111,7 @@
       "task_tsl": "imputation",
       "dataset": "ETTm2",
       "script": "scripts/imputation/ETT_script/TimesNet_ETTm2.sh",
-      "script_sha256": "b6b579bbeec40a000ce705f7abc3158a4f28298fbef0e187d54d1c29d53d6175",
+      "script_sha256": "3284efa921cd37f6ed02e8a285abb680722f0eed1a6248f14ff90e1b874273aa",
       "args": [
         "--task_name",
         "imputation",
@@ -10205,10 +10265,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTm2.csv"
     ],
-    "id": "835cf09aa34c795c3fef6275a3ed77512a59611cc165a341d138fc8a378c299f"
+    "id": "fbbd05a1bfca7b07ca0750593cfff4937fc4a5b47abb6e7f91e5e53bb07967bd"
   },
   {
     "protocol": {
@@ -10222,7 +10283,7 @@
       "task_tsl": "imputation",
       "dataset": "ETTm2",
       "script": "scripts/imputation/ETT_script/TimesNet_ETTm2.sh",
-      "script_sha256": "b6b579bbeec40a000ce705f7abc3158a4f28298fbef0e187d54d1c29d53d6175",
+      "script_sha256": "3284efa921cd37f6ed02e8a285abb680722f0eed1a6248f14ff90e1b874273aa",
       "args": [
         "--task_name",
         "imputation",
@@ -10376,10 +10437,11 @@
       },
       "data_subdir": "ETT-small"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "ETT-small/ETTm2.csv"
     ],
-    "id": "ebd305fcb792e787df7f29cd2a1ad914a141ccdcd5e1715af87a2fffed2d7010"
+    "id": "4afd2ff355301e3e586f5e65fbc8651085c349e49a2330a2a54db58a199dea15"
   },
   {
     "protocol": {
@@ -10393,7 +10455,7 @@
       "task_tsl": "imputation",
       "dataset": "Weather",
       "script": "scripts/imputation/Weather_script/TimesNet.sh",
-      "script_sha256": "215a0d8be7668d767e1b5675a6e023ba8a493cf1c8a058b8b66f5a87005c70fa",
+      "script_sha256": "aef9befbddb0d5ce95ac0a0a0a220c48588d8e1c4c6497f5c59262badd1129f2",
       "args": [
         "--task_name",
         "imputation",
@@ -10547,10 +10609,11 @@
       },
       "data_subdir": "weather"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "weather/weather.csv"
     ],
-    "id": "aa53c02e79b1384e8ad1a6f675c307cd94b60e8867ef87b83e13657d1002ddd0"
+    "id": "11214a28c96e6d335237a4421253d8c709fdbe20c4b06e8a3b41751b93a90f08"
   },
   {
     "protocol": {
@@ -10564,7 +10627,7 @@
       "task_tsl": "imputation",
       "dataset": "Weather",
       "script": "scripts/imputation/Weather_script/TimesNet.sh",
-      "script_sha256": "215a0d8be7668d767e1b5675a6e023ba8a493cf1c8a058b8b66f5a87005c70fa",
+      "script_sha256": "aef9befbddb0d5ce95ac0a0a0a220c48588d8e1c4c6497f5c59262badd1129f2",
       "args": [
         "--task_name",
         "imputation",
@@ -10718,10 +10781,11 @@
       },
       "data_subdir": "weather"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "weather/weather.csv"
     ],
-    "id": "75ec8fce1b44358b4dba2d7005d8f3e39d7291257a75020bb03705c15d28f0bc"
+    "id": "f2e102dd1f6e7184a0e83514981a3436be4648a2332164988e21a5598b63b461"
   },
   {
     "protocol": {
@@ -10735,7 +10799,7 @@
       "task_tsl": "imputation",
       "dataset": "Weather",
       "script": "scripts/imputation/Weather_script/TimesNet.sh",
-      "script_sha256": "215a0d8be7668d767e1b5675a6e023ba8a493cf1c8a058b8b66f5a87005c70fa",
+      "script_sha256": "aef9befbddb0d5ce95ac0a0a0a220c48588d8e1c4c6497f5c59262badd1129f2",
       "args": [
         "--task_name",
         "imputation",
@@ -10889,10 +10953,11 @@
       },
       "data_subdir": "weather"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "weather/weather.csv"
     ],
-    "id": "1aadda950632264234a1eabf4ca5436624670e6d7226e523c119d5a85b0bf8ce"
+    "id": "dad6cfeba98953df0d0762974735c384559a9771f3a769522d8f8ab7e7356b02"
   },
   {
     "protocol": {
@@ -10906,7 +10971,7 @@
       "task_tsl": "imputation",
       "dataset": "Weather",
       "script": "scripts/imputation/Weather_script/TimesNet.sh",
-      "script_sha256": "215a0d8be7668d767e1b5675a6e023ba8a493cf1c8a058b8b66f5a87005c70fa",
+      "script_sha256": "aef9befbddb0d5ce95ac0a0a0a220c48588d8e1c4c6497f5c59262badd1129f2",
       "args": [
         "--task_name",
         "imputation",
@@ -11060,10 +11125,11 @@
       },
       "data_subdir": "weather"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "weather/weather.csv"
     ],
-    "id": "ddf673ee80314d57a037014ef661e4edc5a1ebc97e1983c4b0fcdce406d8bf14"
+    "id": "e177e4f85083b65dd61487fb240dddb113f3e3143e1cd484663332e04d77be7c"
   },
   {
     "protocol": {
@@ -11077,7 +11143,7 @@
       "task_tsl": "anomaly_detection",
       "dataset": "MSL",
       "script": "scripts/anomaly_detection/MSL/TimesNet.sh",
-      "script_sha256": "767ed50237ad4c8af73735336ce59413ef20ac2659e9c74a65e819a932e94286",
+      "script_sha256": "6d7537724f99f9857f95564bf6e858823dbbf7643ef013e85e943743312c477a",
       "args": [
         "--task_name",
         "anomaly_detection",
@@ -11217,12 +11283,13 @@
       },
       "data_subdir": "MSL"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "MSL/MSL_train.npy",
       "MSL/MSL_test.npy",
       "MSL/MSL_test_label.npy"
     ],
-    "id": "31eee6e98970b60ab363e06018678d8b3c10ef7c6e87d0ab3c661685850f85e3"
+    "id": "4df8ea73a29cc683be56763f4e67767b6850fe440550c607a57f95e97edf1a64"
   },
   {
     "protocol": {
@@ -11236,7 +11303,7 @@
       "task_tsl": "anomaly_detection",
       "dataset": "PSM",
       "script": "scripts/anomaly_detection/PSM/TimesNet.sh",
-      "script_sha256": "72dfe4bdd0115e1e980c6b3887515fcc25cde831a380c509cf3bee212bfa760c",
+      "script_sha256": "5959a165ae55210dad41c7a592456d4fe35ae02d7ca6e85de82404ed168c0278",
       "args": [
         "--task_name",
         "anomaly_detection",
@@ -11376,12 +11443,13 @@
       },
       "data_subdir": "PSM"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "PSM/train.csv",
       "PSM/test.csv",
       "PSM/test_label.csv"
     ],
-    "id": "009e5d6795d3c4e2918db8908a958c1e8e7ca9e6b30ed4b0b46de108f0b17c3d"
+    "id": "16b80ca3799f1752d9473a22296c5b09e6442ccebfcd35eac306c1b4de162141"
   },
   {
     "protocol": {
@@ -11395,7 +11463,7 @@
       "task_tsl": "anomaly_detection",
       "dataset": "SMAP",
       "script": "scripts/anomaly_detection/SMAP/TimesNet.sh",
-      "script_sha256": "099c82deab9d12e19a0692d3010f0f89857e804f5e0cca896628c90e61e92215",
+      "script_sha256": "79fa08e7dcc544c7ecacd13dfacf425845ff3ae4f6f9abfe439052657b6a822b",
       "args": [
         "--task_name",
         "anomaly_detection",
@@ -11535,12 +11603,13 @@
       },
       "data_subdir": "SMAP"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "SMAP/SMAP_train.npy",
       "SMAP/SMAP_test.npy",
       "SMAP/SMAP_test_label.npy"
     ],
-    "id": "23a0529bebbbdd90d3454ffcb07daf083179f88552e90b01bf6ca37428e143a8"
+    "id": "e4bc2950a98a5619167d33af04c9bc153d4b7eacfdee7c94b6691b194b1d4a6c"
   },
   {
     "protocol": {
@@ -11554,7 +11623,7 @@
       "task_tsl": "anomaly_detection",
       "dataset": "SMD",
       "script": "scripts/anomaly_detection/SMD/TimesNet.sh",
-      "script_sha256": "f107f02cefeb691ff07e09f48894ecda1f2d9f983cf802d25821173015d19b23",
+      "script_sha256": "8cc1422bb32924317e4f2af2638f9c494fdf62a0e13362e0af45362ce4bfffe4",
       "args": [
         "--task_name",
         "anomaly_detection",
@@ -11694,12 +11763,13 @@
       },
       "data_subdir": "SMD"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "SMD/SMD_train.npy",
       "SMD/SMD_test.npy",
       "SMD/SMD_test_label.npy"
     ],
-    "id": "92b92043beb61ff4043363b60c1a09d117f9ebcb8a576e3620f5d7dd83449f87"
+    "id": "dfabc6f110555a708c5847e399767e9a973d40aa17bbb7ed835f62ac31098227"
   },
   {
     "protocol": {
@@ -11713,7 +11783,7 @@
       "task_tsl": "anomaly_detection",
       "dataset": "SWaT",
       "script": "scripts/anomaly_detection/SWAT/TimesNet.sh",
-      "script_sha256": "cf52ba77c4c529b555c3c235659ecbef54237e24045c62996ada87f595787edf",
+      "script_sha256": "e6ee435fb59855097921fee24dbc2f75f787308a55e450cf819db8704d9db63b",
       "args": [
         "--task_name",
         "anomaly_detection",
@@ -11853,11 +11923,12 @@
       },
       "data_subdir": "SWaT"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "SWaT/swat_train2.csv",
       "SWaT/swat2.csv"
     ],
-    "id": "08e0aa650499ce8c5d4ad81f599cf1ddab1c753986c0cc43dd15ea5c08c014e0"
+    "id": "e2d067160cc1dd22dd5e276f8a85ed3eea598ae00c3163059c628256ed0e594d"
   },
   {
     "protocol": {
@@ -11871,7 +11942,7 @@
       "task_tsl": "anomaly_detection",
       "dataset": "SWaT",
       "script": "scripts/anomaly_detection/SWAT/TimesNet.sh",
-      "script_sha256": "cf52ba77c4c529b555c3c235659ecbef54237e24045c62996ada87f595787edf",
+      "script_sha256": "e6ee435fb59855097921fee24dbc2f75f787308a55e450cf819db8704d9db63b",
       "args": [
         "--task_name",
         "anomaly_detection",
@@ -12011,11 +12082,12 @@
       },
       "data_subdir": "SWaT"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "SWaT/swat_train2.csv",
       "SWaT/swat2.csv"
     ],
-    "id": "d42b482024df9e575b2fdf54883afa6092b216261ee5a67359d6850fa3735318"
+    "id": "8522ae956562add31c19e904fa97ed8fc47960bfb48e23e405c6dcd522a0b7ca"
   },
   {
     "protocol": {
@@ -12029,7 +12101,7 @@
       "task_tsl": "anomaly_detection",
       "dataset": "SWaT",
       "script": "scripts/anomaly_detection/SWAT/TimesNet.sh",
-      "script_sha256": "cf52ba77c4c529b555c3c235659ecbef54237e24045c62996ada87f595787edf",
+      "script_sha256": "e6ee435fb59855097921fee24dbc2f75f787308a55e450cf819db8704d9db63b",
       "args": [
         "--task_name",
         "anomaly_detection",
@@ -12169,11 +12241,12 @@
       },
       "data_subdir": "SWaT"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "SWaT/swat_train2.csv",
       "SWaT/swat2.csv"
     ],
-    "id": "1a0250182b40be3a1383184bf31aae034f8795f535bc3b8a334594fd6bbcc152"
+    "id": "bdd2573169e0e402e2ad3224727e79363c60e5d801d19c3dc815a02ab70ec01f"
   },
   {
     "protocol": {
@@ -12187,7 +12260,7 @@
       "task_tsl": "anomaly_detection",
       "dataset": "SWaT",
       "script": "scripts/anomaly_detection/SWAT/TimesNet.sh",
-      "script_sha256": "cf52ba77c4c529b555c3c235659ecbef54237e24045c62996ada87f595787edf",
+      "script_sha256": "e6ee435fb59855097921fee24dbc2f75f787308a55e450cf819db8704d9db63b",
       "args": [
         "--task_name",
         "anomaly_detection",
@@ -12327,11 +12400,12 @@
       },
       "data_subdir": "SWaT"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "SWaT/swat_train2.csv",
       "SWaT/swat2.csv"
     ],
-    "id": "dc70fbb63b0f122ca7267dbbc9f9c22756f3a7637040a0dae04288f403ecf483"
+    "id": "341c26a799c706f1a056fd6ec8d4a0e139739c92959a3e1e398d9d269799bff9"
   },
   {
     "protocol": {
@@ -12345,7 +12419,7 @@
       "task_tsl": "anomaly_detection",
       "dataset": "SWaT",
       "script": "scripts/anomaly_detection/SWAT/TimesNet.sh",
-      "script_sha256": "cf52ba77c4c529b555c3c235659ecbef54237e24045c62996ada87f595787edf",
+      "script_sha256": "e6ee435fb59855097921fee24dbc2f75f787308a55e450cf819db8704d9db63b",
       "args": [
         "--task_name",
         "anomaly_detection",
@@ -12485,11 +12559,12 @@
       },
       "data_subdir": "SWaT"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "SWaT/swat_train2.csv",
       "SWaT/swat2.csv"
     ],
-    "id": "113e95cc2331aa50def507f73648b354818359574154796d29a08ddd71c7b89f"
+    "id": "758692aea99ac70b70e310c30d4f533db6580fe041ced78a349b515cb778e239"
   },
   {
     "protocol": {
@@ -12503,7 +12578,7 @@
       "task_tsl": "anomaly_detection",
       "dataset": "SWaT",
       "script": "scripts/anomaly_detection/SWAT/TimesNet.sh",
-      "script_sha256": "cf52ba77c4c529b555c3c235659ecbef54237e24045c62996ada87f595787edf",
+      "script_sha256": "e6ee435fb59855097921fee24dbc2f75f787308a55e450cf819db8704d9db63b",
       "args": [
         "--task_name",
         "anomaly_detection",
@@ -12643,11 +12718,12 @@
       },
       "data_subdir": "SWaT"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "SWaT/swat_train2.csv",
       "SWaT/swat2.csv"
     ],
-    "id": "53eb4ea540c746ef964494ea484220c797df6bd8dd0e9381531d0bf1ea6aa957"
+    "id": "19a0f14d29b70c3960d797ae6cf5e081e260274976c740dadd2e5b5f68c44500"
   },
   {
     "protocol": {
@@ -12661,7 +12737,7 @@
       "task_tsl": "anomaly_detection",
       "dataset": "SWaT",
       "script": "scripts/anomaly_detection/SWAT/TimesNet.sh",
-      "script_sha256": "cf52ba77c4c529b555c3c235659ecbef54237e24045c62996ada87f595787edf",
+      "script_sha256": "e6ee435fb59855097921fee24dbc2f75f787308a55e450cf819db8704d9db63b",
       "args": [
         "--task_name",
         "anomaly_detection",
@@ -12801,11 +12877,12 @@
       },
       "data_subdir": "SWaT"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "SWaT/swat_train2.csv",
       "SWaT/swat2.csv"
     ],
-    "id": "468780a18fcf001558c1d62f9dacf5a9aab6b4377654c7db482d717e193145a6"
+    "id": "e7609baec67b4b98e255d5c35cc2d75d05ca5e9f3c1efa14b2c4373148a96eb1"
   },
   {
     "protocol": {
@@ -12819,7 +12896,7 @@
       "task_tsl": "anomaly_detection",
       "dataset": "SWaT",
       "script": "scripts/anomaly_detection/SWAT/TimesNet.sh",
-      "script_sha256": "cf52ba77c4c529b555c3c235659ecbef54237e24045c62996ada87f595787edf",
+      "script_sha256": "e6ee435fb59855097921fee24dbc2f75f787308a55e450cf819db8704d9db63b",
       "args": [
         "--task_name",
         "anomaly_detection",
@@ -12959,11 +13036,12 @@
       },
       "data_subdir": "SWaT"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "SWaT/swat_train2.csv",
       "SWaT/swat2.csv"
     ],
-    "id": "a1d1e006036a53abb69a0074038a29906cb746cc1af7df498f6b2f564893a04d"
+    "id": "04db3f0a1cf0ee1cef15de9182464dd760db3b634f7e24551fab5a029009de7f"
   },
   {
     "protocol": {
@@ -12977,7 +13055,7 @@
       "task_tsl": "classification",
       "dataset": "EthanolConcentration",
       "script": "scripts/classification/TimesNet.sh",
-      "script_sha256": "ccb2910fe5bfd9ac7371058d741f733cf23fa652c3b0f4b9d714ed5cc1741f34",
+      "script_sha256": "3694ce11e690bf7bf1f094753efaae1c92e0fe7b249c3e27e7a6d3355dca022f",
       "args": [
         "--task_name",
         "classification",
@@ -13113,11 +13191,12 @@
       },
       "data_subdir": "EthanolConcentration"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "EthanolConcentration/EthanolConcentration_TRAIN.ts",
       "EthanolConcentration/EthanolConcentration_TEST.ts"
     ],
-    "id": "279e5ee0762d09ef5b49756d61dab0f6104bf7a9ec20a4668b81de77330e1867"
+    "id": "a683002e9c60680c5ce334c3136d90703198081345aa4e5558503ed603fd3541"
   },
   {
     "protocol": {
@@ -13131,7 +13210,7 @@
       "task_tsl": "classification",
       "dataset": "FaceDetection",
       "script": "scripts/classification/TimesNet.sh",
-      "script_sha256": "ccb2910fe5bfd9ac7371058d741f733cf23fa652c3b0f4b9d714ed5cc1741f34",
+      "script_sha256": "3694ce11e690bf7bf1f094753efaae1c92e0fe7b249c3e27e7a6d3355dca022f",
       "args": [
         "--task_name",
         "classification",
@@ -13269,11 +13348,12 @@
       },
       "data_subdir": "FaceDetection"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "FaceDetection/FaceDetection_TRAIN.ts",
       "FaceDetection/FaceDetection_TEST.ts"
     ],
-    "id": "b058175984bea65107abd3e5b610d2a135a72299afb5184edbd1514610c6716c"
+    "id": "93e381e2f1099dacaeab7bf39c35eebc4a06f9f79c7204013a4b94ce9670aca5"
   },
   {
     "protocol": {
@@ -13287,7 +13367,7 @@
       "task_tsl": "classification",
       "dataset": "Handwriting",
       "script": "scripts/classification/TimesNet.sh",
-      "script_sha256": "ccb2910fe5bfd9ac7371058d741f733cf23fa652c3b0f4b9d714ed5cc1741f34",
+      "script_sha256": "3694ce11e690bf7bf1f094753efaae1c92e0fe7b249c3e27e7a6d3355dca022f",
       "args": [
         "--task_name",
         "classification",
@@ -13423,11 +13503,12 @@
       },
       "data_subdir": "Handwriting"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "Handwriting/Handwriting_TRAIN.ts",
       "Handwriting/Handwriting_TEST.ts"
     ],
-    "id": "218969953c705f671b9c64b31630ecf0870921d7af2e96a2112bf0b8b6c59a7b"
+    "id": "d02fd5beb1ac0c154579a0011192729134327aa8a12e583aa09555e6e667f2cf"
   },
   {
     "protocol": {
@@ -13441,7 +13522,7 @@
       "task_tsl": "classification",
       "dataset": "Heartbeat",
       "script": "scripts/classification/TimesNet.sh",
-      "script_sha256": "ccb2910fe5bfd9ac7371058d741f733cf23fa652c3b0f4b9d714ed5cc1741f34",
+      "script_sha256": "3694ce11e690bf7bf1f094753efaae1c92e0fe7b249c3e27e7a6d3355dca022f",
       "args": [
         "--task_name",
         "classification",
@@ -13577,11 +13658,12 @@
       },
       "data_subdir": "Heartbeat"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "Heartbeat/Heartbeat_TRAIN.ts",
       "Heartbeat/Heartbeat_TEST.ts"
     ],
-    "id": "09f0e6427c539ed9a6b284d58ec441a7d86696199a6767f7c1363a144410a8a5"
+    "id": "975206953c91e04cadcf9f00d34bb3c8bdb843ba804586502ab9e2fcdd90d48f"
   },
   {
     "protocol": {
@@ -13595,7 +13677,7 @@
       "task_tsl": "classification",
       "dataset": "JapaneseVowels",
       "script": "scripts/classification/TimesNet.sh",
-      "script_sha256": "ccb2910fe5bfd9ac7371058d741f733cf23fa652c3b0f4b9d714ed5cc1741f34",
+      "script_sha256": "3694ce11e690bf7bf1f094753efaae1c92e0fe7b249c3e27e7a6d3355dca022f",
       "args": [
         "--task_name",
         "classification",
@@ -13731,11 +13813,12 @@
       },
       "data_subdir": "JapaneseVowels"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "JapaneseVowels/JapaneseVowels_TRAIN.ts",
       "JapaneseVowels/JapaneseVowels_TEST.ts"
     ],
-    "id": "ca98a38d7c95b4ba4dc02e0fdcc2dd454edbf5c887f6637bca639369fa9bbd92"
+    "id": "713c4934d8f5edfac0f6aaf0c72064b2b9d1a57054f34bc7f888903a6743f784"
   },
   {
     "protocol": {
@@ -13749,7 +13832,7 @@
       "task_tsl": "classification",
       "dataset": "PEMS-SF",
       "script": "scripts/classification/TimesNet.sh",
-      "script_sha256": "ccb2910fe5bfd9ac7371058d741f733cf23fa652c3b0f4b9d714ed5cc1741f34",
+      "script_sha256": "3694ce11e690bf7bf1f094753efaae1c92e0fe7b249c3e27e7a6d3355dca022f",
       "args": [
         "--task_name",
         "classification",
@@ -13885,11 +13968,12 @@
       },
       "data_subdir": "PEMS-SF"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "PEMS-SF/PEMS-SF_TRAIN.ts",
       "PEMS-SF/PEMS-SF_TEST.ts"
     ],
-    "id": "d4a40d3335b15d715425998ffb3c85b50d63787c8d16ec5a2396a3ceeb85ed14"
+    "id": "b47e699827f03f16039823a5653f6e0bdcd3a371d26aa79a39a7a40e0360892f"
   },
   {
     "protocol": {
@@ -13903,7 +13987,7 @@
       "task_tsl": "classification",
       "dataset": "SelfRegulationSCP1",
       "script": "scripts/classification/TimesNet.sh",
-      "script_sha256": "ccb2910fe5bfd9ac7371058d741f733cf23fa652c3b0f4b9d714ed5cc1741f34",
+      "script_sha256": "3694ce11e690bf7bf1f094753efaae1c92e0fe7b249c3e27e7a6d3355dca022f",
       "args": [
         "--task_name",
         "classification",
@@ -14039,11 +14123,12 @@
       },
       "data_subdir": "SelfRegulationSCP1"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "SelfRegulationSCP1/SelfRegulationSCP1_TRAIN.ts",
       "SelfRegulationSCP1/SelfRegulationSCP1_TEST.ts"
     ],
-    "id": "8d43df8be5cd7d640db39318cdf7c5339f470c69b1dda25af55f8c3408cad9b6"
+    "id": "0ca442d68b8166aa4a3caebe611811f6d48157011d7b119158557a6414cfbdbb"
   },
   {
     "protocol": {
@@ -14057,7 +14142,7 @@
       "task_tsl": "classification",
       "dataset": "SelfRegulationSCP2",
       "script": "scripts/classification/TimesNet.sh",
-      "script_sha256": "ccb2910fe5bfd9ac7371058d741f733cf23fa652c3b0f4b9d714ed5cc1741f34",
+      "script_sha256": "3694ce11e690bf7bf1f094753efaae1c92e0fe7b249c3e27e7a6d3355dca022f",
       "args": [
         "--task_name",
         "classification",
@@ -14193,11 +14278,12 @@
       },
       "data_subdir": "SelfRegulationSCP2"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "SelfRegulationSCP2/SelfRegulationSCP2_TRAIN.ts",
       "SelfRegulationSCP2/SelfRegulationSCP2_TEST.ts"
     ],
-    "id": "b1bdc04500aa6a375a6b62f8b95226e2452d99fbdf038b5c6e8e4164a950b48d"
+    "id": "aee4861806068d47375fd40f2b9539848c8c3f27461e7cbc152556037801f2ca"
   },
   {
     "protocol": {
@@ -14211,7 +14297,7 @@
       "task_tsl": "classification",
       "dataset": "SpokenArabicDigits",
       "script": "scripts/classification/TimesNet.sh",
-      "script_sha256": "ccb2910fe5bfd9ac7371058d741f733cf23fa652c3b0f4b9d714ed5cc1741f34",
+      "script_sha256": "3694ce11e690bf7bf1f094753efaae1c92e0fe7b249c3e27e7a6d3355dca022f",
       "args": [
         "--task_name",
         "classification",
@@ -14347,11 +14433,12 @@
       },
       "data_subdir": "SpokenArabicDigits"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "SpokenArabicDigits/SpokenArabicDigits_TRAIN.ts",
       "SpokenArabicDigits/SpokenArabicDigits_TEST.ts"
     ],
-    "id": "9cae3cd3a82e9f21600322a47e4b40b6f4a8224fc49ac2515888f8299f1561f2"
+    "id": "f04715624d5271aab2633bc09e290d98e3ca748021a7d71fa3001ac416aba737"
   },
   {
     "protocol": {
@@ -14365,7 +14452,7 @@
       "task_tsl": "classification",
       "dataset": "UWaveGestureLibrary",
       "script": "scripts/classification/TimesNet.sh",
-      "script_sha256": "ccb2910fe5bfd9ac7371058d741f733cf23fa652c3b0f4b9d714ed5cc1741f34",
+      "script_sha256": "3694ce11e690bf7bf1f094753efaae1c92e0fe7b249c3e27e7a6d3355dca022f",
       "args": [
         "--task_name",
         "classification",
@@ -14501,10 +14588,11 @@
       },
       "data_subdir": "UWaveGestureLibrary"
     },
+    "source_hash_format": "lf-normalized-sha256",
     "files": [
       "UWaveGestureLibrary/UWaveGestureLibrary_TRAIN.ts",
       "UWaveGestureLibrary/UWaveGestureLibrary_TEST.ts"
     ],
-    "id": "b8e2eb6d1104e159dbe69ff01a37fb4367073eebc5a47246f93baeaa418d6ad0"
+    "id": "c666b2a7dcebd4366e3396d40c6112140e8875a59a97761207b44b2ec48b99ee"
   }
 ]

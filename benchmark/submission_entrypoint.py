@@ -7,7 +7,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from protocol import sha256_file
+from protocol import sha256_file, sha256_source
 
 
 def main():
@@ -16,11 +16,12 @@ def main():
     import run_benchmark
 
     spec = json.loads(Path("/input/specification.json").read_text())
-    recipes = json.loads((Path(__file__).parent / "evaluation_recipes.json").read_text())
+    from worker_preflight import verify_image
+    recipes = verify_image()
     if spec["recipe"] not in recipes:
         raise ValueError("Worker image does not contain the requested recipe; rebuild it")
     script = protocol.TSL_DIR / spec["recipe"]["experiment"]["script"]
-    if sha256_file(script) != spec["recipe"]["experiment"]["script_sha256"]:
+    if sha256_source(script) != spec["recipe"]["experiment"]["script_sha256"]:
         raise ValueError("Worker script differs from pinned recipe")
     if sha256_file("/input/submission.py") != spec["model_sha256"]:
         raise ValueError("Uploaded model checksum mismatch")

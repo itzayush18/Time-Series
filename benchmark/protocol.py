@@ -48,6 +48,11 @@ def sha256_file(path):
     return h.hexdigest()
 
 
+def sha256_source(path):
+    """Portable source identity for submission recipes (Git CRLF checkout safe)."""
+    return hashlib.sha256(Path(path).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
 def load_protocol(tsl_dir=TSL_DIR):
     protocol = json.loads((BENCHMARK_DIR / "protocol.json").read_text(encoding="utf-8"))
     commit = subprocess.check_output(["git", "-C", str(tsl_dir), "rev-parse", "HEAD"], text=True).strip()
