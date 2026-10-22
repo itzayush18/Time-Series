@@ -10,8 +10,10 @@ from .content import content_router
 from .auth import router as auth_router
 from .dataset_submissions import router as dataset_submissions_router
 from .model_submissions import router as model_submissions_router
+from .evaluations import router as evaluations_router
 
 __all__ = [
+    "evaluations_router",
     "health_router",
     "models_router",
     "datasets_router",

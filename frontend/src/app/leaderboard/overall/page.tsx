@@ -24,9 +24,7 @@ export default function OverallLeaderboardPage() {
       runs,
     ),
   }));
-  const hasScores = summaries.some((summary) =>
-    summary.rows.some((row) => row.rank !== null),
-  );
+  const hasResults = summaries.some((summary) => summary.rows.length > 0);
   const models = [
     ...new Set(
       summaries.flatMap((summary) => summary.rows.map((row) => row.model)),
@@ -58,6 +56,9 @@ export default function OverallLeaderboardPage() {
           Compare models across tasks at a glance. Each task has its own metric
           and ranking.
         </p>
+        <button onClick={retry} className="content-button mt-4">
+          Refresh results
+        </button>
       </header>
       <nav aria-label="Task leaderboards" className="flex flex-wrap gap-2">
         {tasks.map((task) => (
@@ -72,8 +73,20 @@ export default function OverallLeaderboardPage() {
       </nav>
       {error ? (
         <LeaderboardError retry={retry} />
-      ) : !hasScores ? (
-        <LeaderboardEmpty />
+      ) : !hasResults ? (
+        runs.length ? (
+          <p
+            role="status"
+            className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm leading-7 text-amber-900"
+          >
+            {runs.length} published records are available. Open a task above to
+            inspect individual experiments. Aggregate rankings require complete
+            provenance, a configured primary metric and matching comparison
+            conditions.
+          </p>
+        ) : (
+          <LeaderboardEmpty />
+        )
       ) : filtered.length ? (
         <section
           aria-label="Overall task rankings"
@@ -147,7 +160,9 @@ export default function OverallLeaderboardPage() {
                             </>
                           ) : (
                             <span className="text-sm text-slate-400">
-                              Pending
+                              {row
+                                ? `${row.coverage}/${row.total} conditions`
+                                : "No comparable results"}
                             </span>
                           )}
                         </td>
@@ -160,7 +175,8 @@ export default function OverallLeaderboardPage() {
           </div>
           <p className="border-t border-slate-100 px-5 py-4 text-xs leading-6 text-slate-500">
             Each value averages the task’s primary metric over the same
-            benchmark conditions. Open a task to see coverage.
+            benchmark conditions. Coverage can differ between tasks. Open a task
+            to see the comparison scope and every individual result.
           </p>
         </section>
       ) : (

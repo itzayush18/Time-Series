@@ -1,6 +1,6 @@
 # Time Series Leaderboard
 
-A platform for comparing time series models across **forecasting, imputation, classification and anomaly detection**. Built with Next.js 16, FastAPI and PostgreSQL, with a separate GPU worker reproducing supported scripts from a pinned [Time-Series-Library](https://github.com/thuml/Time-Series-Library) checkout.
+A platform for comparing time series models across **forecasting, imputation, classification and anomaly detection**. Built with Next.js 16, FastAPI and PostgreSQL, with a separate GPU worker reproducing supported scripts from a pinned [Time-Series-Library](https://github.com/itzayush18/Time-Series-Library.git) checkout.
 
 [Setup](#local-setup) · [Database](#database-workflow) · [Deployment](#docker-deployment) · [Benchmarks](#gpu-worker) · [Checks](#development-checks)
 
@@ -152,7 +152,7 @@ The [`tsl-scripts-v2` protocol](benchmark/protocol.json) pins TSL commit `4e938a
 
 The 27 planned models are Autoformer, Crossformer, DLinear, ETSformer, FEDformer, FiLM, Informer, KANAD, Koopa, LightTS, MICN, Mamba, MambaSimple, MultiPatchFormer, Nonstationary_Transformer, PAttn, PatchTST, Pyraformer, Reformer, SegRNN, TSMixer, TiDE, TimeMixer, TimeXer, TimesNet, Transformer and iTransformer. Per-task counts overlap; a model is not necessarily evaluated on every dataset in that task. `--plan` prints the exact coverage and reports 16 blocked script/reason entries, including WPMixer's source-edit requirements, unsupported shell helpers, malformed arguments, a missing model module, MambaSL checkpoint evaluation and a nonstandard M4 path. FiLM's four ECL forecasting recipes are excluded because `features=S` supplies one channel while its affine parameters use `enc_in=321`, broadcasting the input and output across 321 channels. Changing that recipe needs a reviewed protocol rather than an automatic setting correction. Helper-script rejection does not remove experiments already found in individual scripts. Zero-shot, augmentation and exogenous-script coverage require separate protocols.
 
-The [benchmark coverage report](BENCHMARK_COVERAGE.md) lists the exact model/dataset combinations and run counts for each task, plus a dated runtime/results snapshot. Use `python benchmark/run_benchmark.py --plan` for current planned coverage. CPU-only model/task and dataset coverage checks live in `benchmark/tests/test_model_compatibility.py`.
+The [benchmark coverage report](BENCHMARK_COVERAGE.md) lists the exact model/dataset combinations and run counts for each task, plus a dated runtime/results snapshot. Use `python benchmark/run_benchmark.py --plan` for current planned coverage.
 
 | Task | Metrics | Primary metric |
 | --- | --- | --- |
@@ -262,19 +262,85 @@ Runs record dataset/script hashes, settings, worker source hashes, installed pac
 
 Experiments run sequentially under a checkout lock. Successful runs resume only when experiment identity matches and all required final test metrics are finite and valid; failed runs are retried. Worker-code changes produce new identities. Only successful results with complete provenance upload, and upload is a separate command. Concurrent workers need separate checkouts and output directories. Do not edit dataset files during verification or training.
 
+Run `.venv/bin/python benchmark/run_benchmark.py` without filters for the complete plan. Results accumulate in `benchmark/results/results.json` after each experiment. Then run `.venv/bin/python benchmark/upload_results.py --dry_run` to validate the file offline and `.venv/bin/python benchmark/upload_results.py` to publish it through `API_URL` using `BENCHMARK_API_TOKEN` from root `benchmark.env`. The uploader creates missing models; datasets, tasks, metrics and task metric configuration must already exist in the API database. Repeating an upload updates matching experiment/metric rows. A dry run checks the file, not API connectivity or catalogue readiness.
+
+To run **all long-term forecasting recipes only** (585 experiments, 26 models, nine dataset labels), use a dedicated result file. Run these commands from the repository root inside tmux on the GPU worker:
+
+```sh
+tmux new -s long-term-benchmarks
+.venv/bin/python benchmark/run_benchmark.py --tasks long_term --verify
+.venv/bin/python benchmark/run_benchmark.py --tasks long_term --results_file benchmark/results/long_term/results.json
+```
+
+Detach with Ctrl+B, then D; reattach with `tmux attach -t long-term-benchmarks`. Once results are ready, publish that same file:
+
+```sh
+.venv/bin/python benchmark/upload_results.py --results_file benchmark/results/long_term/results.json --dry_run
+.venv/bin/python benchmark/upload_results.py --results_file benchmark/results/long_term/results.json
+```
+
+Set `API_URL` to the backend connected to your intended database and provide a valid admin `BENCHMARK_API_TOKEN` in root `benchmark.env`. Only successful, valid experiments upload. Reuse the same result file to resume; results in other output files are not automatically reused. Run only one worker per checkout.
+
+The frontend reads results from the API, never from the worker's JSON file. Refresh the leaderboard or use **Refresh results** after uploading. Task pages expose individual experiments with dataset, lookback, horizon, mask rate, evaluation setup and metric filters, run fingerprints and CSV export. All published scores remain accessible when aggregate coverage differs. Aggregate rankings use identical conditions for every ranked model; if nobody covers the union of all conditions, the largest group with an identical coverage footprint defines the comparison. Selection uses coverage, never scores. Other models remain visible without a rank. Historical records without provenance are labelled and excluded from rankings, and previous reruns are available separately.
+
 **Comparison rules and evaluation limits:** compare the same protocol, dataset file hashes, task, features/target, lookback, horizon, mask rate and metric definition. Keep software/hardware environments comparable and compare only common dataset coverage; do not select a model's easiest subsets or its best horizon. Upstream recipes use model-specific hyperparameters and training budgets, so this is recipe reproduction rather than an equal-budget tuning study. The protocol uses one training seed and does not estimate variance across seeds or guarantee identical CUDA arithmetic across machines.
 
 Pinned upstream classification uses the TEST split for early stopping and normalizes splits independently. M4 similarly uses test outcomes for validation/early stopping. Their scores therefore are **not unbiased holdout estimates**; a train-only validation protocol would need a new protocol version and fresh runs for every compared model. Anomaly evaluation chooses thresholds from combined train/test reconstruction scores, uses recipe-specific anomaly ratios, and applies label-assisted point adjustment; report its F1 as **point-adjusted F1**, and do not compare it directly with unadjusted F1. Imputation masks are randomly sampled during the upstream evaluation and are not a saved common mask across models. M4 SMAPE/MASE/OWA are scored per frequency group against Naive2; they are not the upstream combined "Others" summary.
 
 To upload a local corpus to R2 and link existing catalogue rows, run `uv run python -m app.r2_sync --source /path/to/datasets --dry-run` from `backend/`; inspect the plan, then omit `--dry-run` to sync. This command uses `backend.env`.
 
-**Current limitations:** historical rows without provenance are legacy results; database verification does not establish benchmark correctness. Public leaderboards exclude these rows from rankings. The legacy overall API uses a provisional normalization; public comparisons keep each task's metric separate. Submitted models require a future isolated evaluation queue.
+**Current limitations:** historical rows without provenance are legacy results; database verification does not establish benchmark correctness. Public leaderboards exclude these rows from rankings. The legacy overall API uses a provisional normalization; public comparisons keep each task's metric separate.
+
+## Approved model evaluations
+
+Users upload a single Python file exporting the upstream TSL `Model(configs)` class and the task's expected `forward` interface. The file must work with the pinned worker dependencies; accompanying files, package installation and network downloads are unsupported. Approval publishes the catalogue entry. In **Admin → Model Requests**, open an approved submission, choose a task, dataset and recipe under **GPU evaluation**, and click **Send to GPU worker**. Approval alone does not start training.
+
+The 88 selectable recipes cover all five tasks and retain the settings parsed from the pinned TimesNet scripts. These are reference training settings for the submitted model, not a claim that its authors supplied that recipe. Review the complete configuration in the form. Incompatible models fail visibly. Additional datasets need a reviewed loader/recipe and an R2 catalogue mapping before they can be evaluated. Regenerate the metadata after a reviewed protocol change with `python benchmark/export_recipes.py`; this only parses scripts, reports unsupported upstream coverage, and writes `backend/app/evaluation_recipes.json`. Rebuild the API and worker image together after changing it.
+
+The queue requires the following additive table in the SQL-provisioned database. New development restores use the updated private `prod.sql`. For an existing database, back it up first, apply this DDL once during deployment (do not reset it), then export and run `app.db verify --compare` with writes paused. API startup does not create the table. Persistent server deployments should introduce the migration baseline described above before deploying schema changes.
+
+```sql
+CREATE TABLE "evaluation_jobs" (
+    "uuid" UUID NOT NULL PRIMARY KEY,
+    "status" VARCHAR(20) NOT NULL DEFAULT 'queued',
+    "specification" JSONB NOT NULL,
+    "lease_hash" VARCHAR(64),
+    "lease_expires_at" TIMESTAMPTZ,
+    "attempts" INT NOT NULL DEFAULT 0,
+    "error" TEXT,
+    "report_hash" VARCHAR(64),
+    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "requested_by_id" INT REFERENCES "users" ("id") ON DELETE SET NULL,
+    "submission_id" INT NOT NULL REFERENCES "model_submissions" ("id") ON DELETE CASCADE
+);
+CREATE INDEX "idx_evaluation__status_e676ec" ON "evaluation_jobs" ("status");
+```
+
+Set a dedicated random `EVALUATION_WORKER_TOKEN` of at least 32 characters in both the API's `backend.env` and the GPU supervisor's `benchmark.env`. It grants only the worker queue endpoints; it is neither an admin login nor the signing key. Use HTTPS for a remote `API_URL`. Keep database credentials, signing keys and admin passwords off the GPU machine. Give its R2 credentials read access only to the dataset bucket.
+
+On a **dedicated Linux GPU worker** with NVIDIA Container Toolkit and the existing pinned worker environment, build and run:
+
+```sh
+docker build -f benchmark/Dockerfile.evaluation -t time-series-evaluation:local .
+# benchmark.env: API_URL=https://your-api.example, EVALUATION_WORKER_TOKEN=...,
+# EVALUATION_IMAGE=time-series-evaluation:local and the R2 configuration above.
+python benchmark/evaluation_worker.py
+# Process at most one queued job (useful for deployment verification):
+python benchmark/evaluation_worker.py --once
+```
+
+Run the supervisor under your process manager so it restarts after machine restarts. It polls every ten seconds; the API needs no inbound access to the GPU machine. Each job runs in a new container with a read-only root, no network, no credentials, an unprivileged user, dropped capabilities, a read-only model/dataset mount and disposable scratch space. Defaults are GPU 0, eight CPU cores, 32 GiB RAM, 24 GiB scratch, a six-hour deadline and a 64 MiB log limit; adjust the worker flags for your hardware. Use separate worker checkouts and GPU assignments for concurrency. Uploaded Python is executable code: use a dedicated disposable host/VM without unrelated workloads; a Docker container is not a complete hostile multi-tenant security boundary.
+
+Job claims are transactional. Heartbeats renew five-minute leases; an expired lease can be reclaimed up to three times before the job fails. Cancellation prevents publication and stops the container at the next heartbeat. Editing, rejecting, deleting or re-reviewing the approved submission invalidates its outstanding job snapshot. The same active/completed request is deduplicated; a failed or cancelled request can be queued again. Completion retries are idempotent. Publication checks successful execution, the complete finite metric set, model/dataset hashes, configuration and run identity, then commits all metrics and the job status in one transaction. Only the trusted supervisor holds the worker credential; uploaded code never receives it. These checks establish traceability, not independent proof that arbitrary model code behaved honestly during scoring.
+
+Successful results use the existing `/results` data source, so opening/reloading the task, model and overall leaderboard pages shows them automatically. Submitted runs have a distinct `submission-v1` protocol identity and are never presented as untouched upstream-model runs. Model hashes stay in provenance but do not split otherwise compatible submitted models into separate comparison groups. Ranking still requires the same dataset/conditions and compatible protocol/environment; incomplete coverage can appear as an unranked model with individual experiment results. Queue the remaining required recipes to build comparable coverage. No live GPU execution or production database update is performed by the implementation checks on a development laptop.
 
 ## Development checks
 
-From `backend/`: `uv run pytest`. API tests rebuild only `ts_leaderboard_test`; create that disposable database first. From `frontend/`: `npm test`, `npm run lint` and `npm run build`. Frontend tests cover experiment grouping, aggregate coverage, reruns, metric direction, missing values, historical records, shared search and research-area classification. From root, with worker test dependencies installed: `python -m pytest benchmark/tests` (fixtures only; no training). Worker tests need pytest, NumPy `2.1.2`, pandas `2.3.3` and python-dotenv `1.0.0`; PyTorch, CUDA and model dependencies are not required. They cover all 150 classification recipe filename mappings against the pinned loader, final metric rejection, M4 scoring/adaptation, dependency preflight, scheduler visibility, provenance/upload payloads, failed-run retry and successful-run resume. They do not replace a GPU training smoke run for each selected model/task.
+From `frontend/`, run `npm run lint` and `npm run build`. From root, run `python benchmark/run_benchmark.py --plan` to inspect protocol coverage without training. On the GPU worker, `--verify-data` checks dataset files and hashes, and `--verify` additionally checks CUDA and selected model/task imports. These checks do not establish that every training recipe completes successfully. First-party automated test suites and temporary browser review artifacts were removed at the user’s request; avoid validation writes to application databases.
 
-The public overview shows planned protocol coverage. `/leaderboard` links task rankings and `/leaderboard/overall` compares models across tasks. Task pages default to an overall ranking, with an optional dataset selection. Both views read `/tasks/config` and `/results`; they remain empty until comparable results with complete run provenance exist. Each score averages the configured primary metric across the same dataset/setup/lookback/horizon/mask conditions, following the metric's direction. Protocols, environments and seeds stay separate. The reference cohort is chosen by complete-model coverage, then dataset/condition/model coverage and recency, without using metric values. Incomplete or incompatible models remain unranked; reruns use the latest recorded run per model and condition. No historical or fabricated scores are substituted.
+The public overview shows planned protocol coverage. `/leaderboard` links task rankings and `/leaderboard/overall` compares models across tasks. Task pages default to an overall ranking, with an optional dataset selection and an individual experiment view. Both views read `/tasks/config` and `/results`; individual records remain accessible even when no aggregate ranking is available. Each aggregate score averages the configured primary metric across the same dataset/setup/lookback/horizon/mask conditions, following the metric's direction. Protocols, environments and seeds stay separate. The reference cohort is chosen by complete-model coverage, then dataset/condition/model coverage and recency, without using metric values; when necessary, a shared coverage footprint defines the comparison as described above. Incomplete or incompatible models remain unranked; reruns use the latest recorded run per model and condition. Historical records are labelled and never substituted for benchmark scores with provenance.
 
 The public header contains the single shared search input: it filters current listings and links to models, tasks, datasets, guides and papers. Paper research areas are limited to long-term forecasting, short-term forecasting, anomaly detection, classification and imputation. Legacy categories are interpreted from their labels and paper titles without rewriting the catalogue; unspecified forecasting horizons appear in both forecasting areas. Papers without task evidence remain in the unfiltered collection. Admin edits require choosing one of the five areas.
 

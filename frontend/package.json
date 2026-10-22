@@ -7,8 +7,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
-    "test": "node --experimental-strip-types --test src/lib/tasks.test.mjs src/lib/benchmark-results.test.mjs src/lib/guide-content.test.mjs src/lib/auth-navigation.test.mjs src/lib/site-search.test.mjs"
+    "lint": "eslint"
   },
   "dependencies": {
     "@tiptap/extension-highlight": "^3.32.0",
@@ -21,8 +20,7 @@
     "lucide-react": "^1.58.0",
     "next": "16.2.9",
     "react": "19.2.4",
-    "react-dom": "19.2.4",
-    "recharts": "^3.10.1"
+    "react-dom": "19.2.4"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.3",

@@ -448,7 +448,7 @@ export default function SubmissionForm({
           </h2>
           <p className="mb-4 mt-2 text-xs leading-6 text-slate-500">
             {isModel
-              ? "Attach a Python (.py) model file, up to 500 MB."
+              ? "Attach a Python (.py) model file, up to 500 MB, exporting TSL’s Model(configs) class and the forward interface for your selected tasks. Evaluation uses fixed recipes after admin approval; extra files, downloads and dependency installation are not supported."
               : "Attach a data file or archive, up to 500 MB. CSV, TSV, Parquet, JSON, ZIP, TAR.GZ, TGZ, H5, NPZ, NC and TXT are supported."}
           </p>
           <label className="content-label" htmlFor={`submission-file-${kind}`}>

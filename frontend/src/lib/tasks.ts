@@ -88,19 +88,6 @@ export function taskTheme(name: string): TaskTheme {
   return PALETTE[PINNED_SLOTS[canonical] ?? hashName(canonical) % PALETTE.length];
 }
 
-/** `↓ lower is better` / `↑ higher is better` for a metric's direction. */
-export function directionLabel(higherIsBetter: boolean): string {
-  return higherIsBetter ? '↑ higher is better' : '↓ lower is better';
-}
-
-/**
- * Metric value -> 0-100 index, mirroring RankingService.get_overall_leaderboard
- * so a chart and the leaderboard cannot disagree. Change both together.
- */
-export function normaliseScore(value: number, higherIsBetter: boolean): number {
-  return higherIsBetter ? value * 100 : Math.max(0, 1 - value) * 100;
-}
-
 /** Metric names a task accepts, ranking metric first. */
 export function metricNames(config: TaskConfig | undefined): string[] {
   if (!config) return [];

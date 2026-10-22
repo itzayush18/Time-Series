@@ -5,6 +5,7 @@ provenance and version the protocol whenever their evaluation behavior changes.
 """
 import argparse
 import importlib
+import os
 import runpy
 import sys
 
@@ -47,6 +48,18 @@ def install_adapters():
     Dataset_M4.__read_data__ = read_m4_series
     Exp_Basic._acquire_device = acquire_device
     Exp_Classification._select_criterion = classification_criterion
+    if os.environ.get("SUBMISSION_MODEL_NAME"):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("uploaded_submission", "/input/submission.py")
+        module = importlib.util.module_from_spec(spec)
+        sys.modules["uploaded_submission"] = module
+        spec.loader.exec_module(module)
+        original_scan = Exp_Basic._scan_models_directory
+
+        def scan(experiment):
+            return {**original_scan(experiment), os.environ["SUBMISSION_MODEL_NAME"]: "uploaded_submission"}
+
+        Exp_Basic._scan_models_directory = scan
 
 
 def check_imports(models, tasks):
@@ -67,6 +80,10 @@ def check_imports(models, tasks):
 
 
 def main():
+    global TSL_DIR
+    if os.environ.get("SUBMISSION_TSL_DIR"):
+        from pathlib import Path
+        TSL_DIR = Path(os.environ["SUBMISSION_TSL_DIR"])
     sys.path.insert(0, str(TSL_DIR))
     if sys.argv[1:2] == ["--check-imports"]:
         parser = argparse.ArgumentParser()

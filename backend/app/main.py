@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.database import init_db, close_db
 from app.auth import sync_superadmin_from_env
 from app.routes import (
+    evaluations_router,
     health_router,
     models_router,
     datasets_router,
@@ -58,6 +59,7 @@ app.add_middleware(
 )
 
 app.include_router(health_router)
+app.include_router(evaluations_router)
 app.include_router(auth_router)
 app.include_router(dataset_submissions_router)
 app.include_router(model_submissions_router)

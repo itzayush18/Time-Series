@@ -103,7 +103,7 @@ export default function TaskLeaderboardTable({
                 </th>
                 <td className="px-5 py-4 text-right font-mono text-slate-800">
                   {row.score === null
-                    ? "Pending"
+                    ? "Not comparable"
                     : formatMetric(row.score, metric.name)}
                 </td>
                 <td className="whitespace-nowrap px-5 py-4 text-right text-slate-500">
@@ -119,7 +119,10 @@ export default function TaskLeaderboardTable({
         average {metric.name} across the same {summary.comparisons} benchmark
         conditions
         {summary.datasets > 1 ? ` on ${summary.datasets} datasets` : ""}.
-        Incomplete coverage stays unranked.
+        {summary.sharedCoverage &&
+          " The comparison uses the coverage shared by the largest group of models with identical conditions."}
+        {" "}Models without every selected condition stay unranked. All published
+        scores are available in individual experiments below.
       </p>
     </section>
   );

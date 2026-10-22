@@ -48,12 +48,16 @@ function setupId(value: unknown): string {
 
 function setupIdentity(p: BenchmarkProvenance): unknown {
   const config = p.config ?? {};
+  // Uploaded model bytes identify the run, not the shared evaluation setup.
+  const environment = p.environment ? Object.fromEntries(
+    Object.entries(p.environment).filter(([key]) => key !== "submission_sha256"),
+  ) : undefined;
   return {
     protocol: p.protocol,
     dataset_files: [...(p.dataset_files ?? [])].sort((a, b) =>
       a.path < b.path ? -1 : a.path > b.path ? 1 : 0,
     ),
-    environment: p.environment,
+    environment,
     seed: p.training_seed ?? p.protocol?.training_seed,
     features: config.features,
     target: config.target,
@@ -215,6 +219,35 @@ export function sortBenchmarkRuns(
   });
 }
 
+/** A repeat replaces an older result only within the same model and conditions. */
+export function latestBenchmarkRuns(runs: BenchmarkRun[]): BenchmarkRun[] {
+  const latest = new Map<string, BenchmarkRun>();
+  for (const run of runs) {
+    const key =
+      run.legacy || run.conflicts
+        ? run.key
+        : stable([
+            run.model,
+            run.task,
+            run.dataset,
+            run.setupKey,
+            run.lookback,
+            run.horizon,
+            run.maskRate,
+          ]);
+    const previous = latest.get(key);
+    const time = (item: BenchmarkRun) => Date.parse(item.createdAt) || 0;
+    if (
+      !previous ||
+      time(run) > time(previous) ||
+      (time(run) === time(previous) && run.key.localeCompare(previous.key) > 0)
+    ) {
+      latest.set(key, run);
+    }
+  }
+  return [...latest.values()];
+}
+
 export function setupLabel(run: BenchmarkRun): string {
   if (run.legacy) return "Historical records · no run provenance";
   const p = run.provenance;
@@ -244,6 +277,7 @@ export interface TaskLeaderboard {
   rows: OverallModelResult[];
   datasets: number;
   comparisons: number;
+  sharedCoverage?: boolean;
 }
 
 /**
@@ -301,20 +335,60 @@ export function overallTaskLeaderboard(
         modelRuns.set(cell, run);
       models.set(run.model, modelRuns);
     }
+    // Different upstream recipes need not cover the union of every model's
+    // conditions. If nobody does, select a coverage footprint shared by at
+    // least two models, using coverage alone (never metric values).
+    let comparisonCells = cells;
+    const completeModel = [...models.values()].some((modelRuns) =>
+      [...cells].every((cell) =>
+        Number.isFinite(modelRuns.get(cell)?.metrics[metric.name]),
+      ),
+    );
+    if (!completeModel) {
+      const footprints = new Map<
+        string,
+        { cells: Set<string>; count: number }
+      >();
+      for (const modelRuns of models.values()) {
+        const available = [...modelRuns]
+          .filter(([, run]) => Number.isFinite(run.metrics[metric.name]))
+          .map(([cell]) => cell)
+          .sort();
+        if (!available.length) continue;
+        const signature = stable(available);
+        const footprint = footprints.get(signature) ?? {
+          cells: new Set(available),
+          count: 0,
+        };
+        footprint.count++;
+        footprints.set(signature, footprint);
+      }
+      const shared = [...footprints]
+        .filter(([, item]) => item.count >= 2)
+        .sort(
+          ([aKey, a], [bKey, b]) =>
+            b.count - a.count ||
+            b.cells.size - a.cells.size ||
+            aKey.localeCompare(bKey),
+        )[0];
+      if (shared) comparisonCells = shared[1].cells;
+    }
     const rows: OverallModelResult[] = [...models].map(([model, modelRuns]) => {
-      const values = [...modelRuns.values()]
+      const values = [...comparisonCells]
+        .map((cell) => modelRuns.get(cell))
+        .filter((run): run is BenchmarkRun => !!run)
         .map((run) => run.metrics[metric.name])
         .filter(Number.isFinite);
-      const complete = values.length === cells.size;
+      const complete = values.length === comparisonCells.size;
       const average = complete
-        ? values.reduce((sum, value) => sum + value / cells.size, 0)
+        ? values.reduce((sum, value) => sum + value / comparisonCells.size, 0)
         : null;
       return {
         model,
         rank: null,
         score: average !== null && Number.isFinite(average) ? average : null,
         coverage: values.length,
-        total: cells.size,
+        total: comparisonCells.size,
       };
     });
     rows.sort((a, b) => {
@@ -339,8 +413,23 @@ export function overallTaskLeaderboard(
     return {
       key,
       rows,
-      datasets: new Set(cohort.map((run) => run.dataset)).size,
-      comparisons: cells.size,
+      datasets: new Set(
+        cohort
+          .filter((run) =>
+            comparisonCells.has(
+              stable([
+                run.dataset,
+                run.setupKey,
+                run.lookback,
+                run.horizon,
+                run.maskRate,
+              ]),
+            ),
+          )
+          .map((run) => run.dataset),
+      ).size,
+      comparisons: comparisonCells.size,
+      sharedCoverage: comparisonCells !== cells,
       complete: rows.filter((row) => row.rank !== null).length,
       latest: cohort.reduce(
         (latest, run) => Math.max(latest, Date.parse(run.createdAt) || 0),
@@ -378,6 +467,7 @@ export function overallTaskLeaderboard(
     rows: [...selected.rows, ...pendingModels],
     datasets: selected.datasets,
     comparisons: selected.comparisons,
+    ...(selected.sharedCoverage ? { sharedCoverage: true } : {}),
   };
 }
 

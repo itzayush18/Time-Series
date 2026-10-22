@@ -4,6 +4,7 @@ import React, { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import PageLoading from "@/components/PageLoading";
 import AdminLayout from "@/components/admin/AdminLayout";
+import EvaluationPanel from "@/components/admin/EvaluationPanel";
 import AdminDialog, { ConfirmAction } from "@/components/Dialog";
 import {
   adminApi,
@@ -436,6 +437,7 @@ function ModelRequestsContent() {
             )}
             {/* Modal Body */}
             <div className="p-6 overflow-y-auto space-y-6 flex-1 text-xs">
+              <EvaluationPanel key={selectedSub.uuid} submission={selectedSub} />
               {/* DELETION REQUEST NOTICE */}
               {selectedSub.approval_status === "deletion_requested" && (
                 <div className="bg-amber-50 border border-amber-300 rounded-2xl p-4 text-amber-900">

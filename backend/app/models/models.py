@@ -2,6 +2,24 @@ import uuid
 from tortoise import fields
 from tortoise.models import Model as TortoiseModel
 
+
+class EvaluationJob(TortoiseModel):
+    uuid = fields.UUIDField(primary_key=True, default=uuid.uuid4)
+    submission = fields.ForeignKeyField("models.ModelSubmission", related_name="evaluations", on_delete=fields.CASCADE)
+    requested_by = fields.ForeignKeyField("models.User", related_name="evaluations", null=True, on_delete=fields.SET_NULL)
+    status = fields.CharField(max_length=20, default="queued", db_index=True)
+    specification = fields.JSONField()
+    lease_hash = fields.CharField(max_length=64, null=True)
+    lease_expires_at = fields.DatetimeField(null=True)
+    attempts = fields.IntField(default=0)
+    error = fields.TextField(null=True)
+    report_hash = fields.CharField(max_length=64, null=True)
+    created_at = fields.DatetimeField(auto_now_add=True)
+    updated_at = fields.DatetimeField(auto_now=True)
+
+    class Meta:
+        table = "evaluation_jobs"
+
 class Model(TortoiseModel):
     id = fields.IntField(primary_key=True)
     name = fields.CharField(max_length=255, unique=True, db_index=True)

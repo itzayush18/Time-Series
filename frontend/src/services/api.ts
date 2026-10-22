@@ -3,6 +3,34 @@ import { loginUrl } from '@/lib/auth-navigation';
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
+export interface EvaluationRecipe {
+  id: string;
+  task: string;
+  dataset: string;
+  config: Record<string, string | number | boolean | null>;
+}
+
+export interface EvaluationJob {
+  uuid: string;
+  status: 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
+  task: string;
+  dataset: string;
+  recipe_id: string;
+  attempts: number;
+  error: string | null;
+  created_at: string;
+  lease_expires_at: string | null;
+}
+
+export const evaluationApi = {
+  recipes: () => fetchAPI<EvaluationRecipe[]>('/admin/evaluations/recipes', { headers: getAuthHeader() }),
+  jobs: (uuid: string) => fetchAPI<EvaluationJob[]>(`/admin/evaluations?submission_uuid=${encodeURIComponent(uuid)}`, { headers: getAuthHeader(), cache: 'no-store' }),
+  enqueue: (uuid: string, recipe: string) => fetchAPI<EvaluationJob>('/admin/evaluations', {
+    method: 'POST', headers: getAuthHeader(), body: JSON.stringify({ submission_uuid: uuid, recipe_id: recipe }),
+  }),
+  cancel: (uuid: string) => fetchAPI<EvaluationJob>(`/admin/evaluations/${uuid}/cancel`, { method: 'POST', headers: getAuthHeader() }),
+};
+
 export interface TaskSummary {
   task_name: string;
   description: string;
@@ -278,7 +306,7 @@ export interface TaskConfig {
 
 export const api = {
   getTasksSummary: () => fetchAPI<TaskSummary[]>('/tasks/summary'),
-  getTaskConfigs: () => fetchAPI<TaskConfig[]>('/tasks/config'),
+  getTaskConfigs: () => fetchAPI<TaskConfig[]>('/tasks/config', { cache: 'no-store' }),
   getOverallLeaderboard: () => fetchAPI<OverallLeaderboardEntry[]>('/leaderboard/overall'),
   getLeaderboard: (task: string, dataset: string, metric: string) =>
     fetchAPI<LeaderboardEntry[]>(`/leaderboard?task=${encodeURIComponent(task)}&dataset=${encodeURIComponent(dataset)}&metric=${encodeURIComponent(metric)}`),
@@ -293,7 +321,7 @@ export const api = {
     if (filters?.task) params.append('task', filters.task);
     if (filters?.metric) params.append('metric', filters.metric);
     const queryString = params.toString();
-    return fetchAPI<ResultRead[]>(`/results${queryString ? `?${queryString}` : ''}`);
+    return fetchAPI<ResultRead[]>(`/results${queryString ? `?${queryString}` : ''}`, { cache: 'no-store' });
   },
   getStats: () => fetchAPI<DashboardStats>('/stats'),
   getDatasetByName: (name: string) => fetchAPI<DatasetRead>(`/datasets/${encodeURIComponent(name)}`),

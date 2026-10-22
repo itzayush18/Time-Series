@@ -1,0 +1,13 @@
+# Build on the GPU host from repository root. Keep the host runtime and image
+# on matching reviewed dependency versions; record the resulting image digest.
+FROM python:3.12-slim-bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential libgomp1 git && rm -rf /var/lib/apt/lists/*
+WORKDIR /opt/benchmark
+COPY benchmark/requirements.txt /opt/benchmark/requirements.txt
+COPY benchmark/tsl/requirements.txt /opt/benchmark/tsl/requirements.txt
+RUN pip install --no-cache-dir -r /opt/benchmark/requirements.txt
+COPY benchmark/*.py benchmark/protocol.json /opt/benchmark/
+COPY benchmark/tsl /opt/benchmark/tsl
+COPY backend/app/evaluation_recipes.json /opt/benchmark/evaluation_recipes.json
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1
+CMD ["python", "/opt/benchmark/submission_entrypoint.py"]

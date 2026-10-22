@@ -265,12 +265,6 @@ h1, h2, h3, h4, h5, h6 {
   animation: fadeIn 0.35s ease-out forwards;
 }
 
-.recharts-responsive-container,
-.recharts-surface,
-.recharts-wrapper {
-  outline: none !important;
-}
-
 /* Custom Sidebar scrollbar styling that matches the dark/amber theme */
 .sidebar-scrollbar::-webkit-scrollbar {
   width: 6px;

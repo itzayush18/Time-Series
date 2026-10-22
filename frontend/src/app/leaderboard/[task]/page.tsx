@@ -6,6 +6,7 @@ import { useParams, usePathname, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { TaskIcon } from "@/components/BenchmarkUI";
 import PageLoading from "@/components/PageLoading";
+import BenchmarkExperiments from "@/components/BenchmarkExperiments";
 import TaskLeaderboardTable, {
   LeaderboardEmpty,
   LeaderboardError,
@@ -20,7 +21,8 @@ function TaskPage() {
   const pathname = usePathname();
   const params = useSearchParams();
   const { query } = useSiteSearch();
-  const { configs, tasks, runs, loading, error, retry } = useLeaderboard();
+  const { configs, tasks, runs, results, loading, error, retry } =
+    useLeaderboard();
   const resolved = resolveTaskName(configs, requested);
   const name = canonicalTaskName(resolved);
   const task =
@@ -56,10 +58,33 @@ function TaskPage() {
       ? requestedDataset
       : "";
   const summary = taskLeaderboard(task, config, runs, dataset);
-  const hasScores = summary.rows.some((row) => row.rank !== null);
+  const selectedRuns = runs.filter(
+    (run) => run.task === task.name && (!dataset || run.dataset === dataset),
+  );
+  const metrics = [
+    ...new Map(
+      [
+        ...(config?.metrics ?? []),
+        ...results
+          .filter((row) => row.task.name === task.name)
+          .map((row) => ({
+            ...row.metric,
+            is_primary: row.metric.name === config?.primary_metric,
+          })),
+      ].map((metric) => [metric.name, metric]),
+    ).values(),
+  ];
   const changeDataset = (value: string) => {
-    const next = value ? `?${new URLSearchParams({ dataset: value })}` : "";
-    window.history.replaceState(null, "", `${pathname}${next}`);
+    const next = new URLSearchParams(params.toString());
+    if (value) next.set("dataset", value);
+    else next.delete("dataset");
+    for (const key of ["lookback", "horizon", "mask", "setup", "page"])
+      next.delete(key);
+    window.history.replaceState(
+      null,
+      "",
+      `${pathname}${next.size ? `?${next}` : ""}`,
+    );
   };
 
   return (
@@ -96,6 +121,9 @@ function TaskPage() {
             Task guide
             <ArrowUpRight className="h-4 w-4" />
           </Link>
+          <button onClick={retry} className="content-button">
+            Refresh results
+          </button>
         </div>
       </header>
       <div className="flex flex-wrap items-end justify-between gap-5 border-t border-slate-200 pt-6">
@@ -126,14 +154,31 @@ function TaskPage() {
           </select>
         </label>
       </div>
-      {hasScores && summary.metric ? (
+      {summary.rows.length > 0 && summary.metric ? (
         <TaskLeaderboardTable
           summary={summary}
           metric={summary.metric}
           query={query}
         />
-      ) : (
+      ) : selectedRuns.length === 0 ? (
         <LeaderboardEmpty />
+      ) : (
+        <p
+          role="status"
+          className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm leading-6 text-amber-900"
+        >
+          {selectedRuns.every((run) => run.legacy)
+            ? "Historical results are available below. Rankings require benchmark results with complete run provenance."
+            : "Results are available below. An aggregate ranking needs a configured primary metric and comparable runs."}
+        </p>
+      )}
+      {selectedRuns.length > 0 && (
+        <BenchmarkExperiments
+          runs={selectedRuns}
+          metrics={metrics}
+          primaryMetric={config?.primary_metric}
+          query={query}
+        />
       )}
     </div>
   );
